@@ -1,7 +1,8 @@
 import { describe, it, expect } from 'vitest';
 import {
     BEST_STATS, newRunStats, summarizeRun, defaultBests, sanitizeBests, recordBests, formatDuration,
-    TOP_RUNS, sanitizeTopRuns, recordTopRun,
+    TOP_RUNS, sanitizeTopRuns, recordTopRun, renameTopRun,
+    RUN_NAME_MAX, filterRunNameInput, sanitizeRunName,
 } from '../src/bests';
 
 describe('bests', () => {
@@ -85,7 +86,7 @@ describe('bests', () => {
 });
 
 describe('top runs', () => {
-    const run = (banked, extra = {}) => ({ ...defaultBests(), banked, ...extra });
+    const run = (banked, extra = {}) => ({ ...defaultBests(), banked, name: 'RUN 1', ...extra });
 
     it('files runs best first and says where each landed', () => {
         let list = [];
@@ -141,5 +142,51 @@ describe('top runs', () => {
             run(50), run(400), run(250)]);
         expect(clean.map(r => r.banked)).toEqual([400, 300, 250, 200, 100]);
         expect(clean.length).toBe(TOP_RUNS);
+    });
+
+    it('a stored run without a name reads as an empty name', () => {
+        const { name, ...nameless } = run(300);
+        expect(name).toBe('RUN 1');
+        expect(sanitizeTopRuns([nameless])[0].name).toBe('');
+    });
+
+    it('files the run under its name, cleaned', () => {
+        const { topRuns } = recordTopRun([], run(900, { name: '  ace  of   spades ' }));
+        expect(topRuns[0].name).toBe('ACE OF SPADES'.slice(0, RUN_NAME_MAX).trim());
+    });
+});
+
+describe('run names', () => {
+    const run = (banked, extra = {}) => ({ ...defaultBests(), banked, name: 'RUN 1', ...extra });
+
+    it('filters typing to upper case and characters the font draws', () => {
+        expect(filterRunNameInput('ace')).toBe('ACE');
+        expect(filterRunNameInput('niño!')).toBe('NIÑO!');
+        expect(filterRunNameInput('a—b“c')).toBe('ABC');
+        expect(filterRunNameInput('a  b ')).toBe('A  B ');
+        expect(filterRunNameInput('x'.repeat(20))).toHaveLength(RUN_NAME_MAX);
+    });
+
+    it('cleans a name for keeping: spaces collapsed and trimmed', () => {
+        expect(sanitizeRunName('  big   score  ')).toBe('BIG SCORE');
+        expect(sanitizeRunName('——')).toBe('');
+        expect(sanitizeRunName(42)).toBe('');
+        expect(sanitizeRunName(undefined)).toBe('');
+        // Cut to the maximum without leaving a space at the end
+        expect(sanitizeRunName('ABCDEFGHIJK LMN')).toBe('ABCDEFGHIJK');
+    });
+
+    it('renames the run at a place', () => {
+        const list = [run(900), run(500, { name: 'RUN 2' })];
+        const renamed = renameTopRun(list, 2, 'viper');
+        expect(renamed.map(r => r.name)).toEqual(['RUN 1', 'VIPER']);
+        expect(list[1].name).toBe('RUN 2'); // the given list is left alone
+    });
+
+    it('keeps the old name for an empty name or a place not on the list', () => {
+        const list = [run(900)];
+        expect(renameTopRun(list, 1, '   ')[0].name).toBe('RUN 1');
+        expect(renameTopRun(list, 3, 'ACE')).toEqual(list);
+        expect(renameTopRun(list, null, 'ACE')).toEqual(list);
     });
 });

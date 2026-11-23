@@ -24,7 +24,8 @@ describe('storage', () => {
         const storage = makeFakeStorage();
         const save = defaultSave();
         save.bests.banked = 1234;
-        save.topRuns = [{ ...defaultSave().bests, banked: 1234 }];
+        save.topRuns = [{ ...defaultSave().bests, banked: 1234, name: 'ACE' }];
+        save.runsPlayed = 3;
         writeSave(storage, save);
 
         const loaded = loadSave(storage);
@@ -76,10 +77,19 @@ describe('storage', () => {
     it('round-trips the top runs; an old save reads an empty list', () => {
         const storage = makeFakeStorage();
         const save = defaultSave();
-        save.topRuns = [{ ...defaultSave().bests, banked: 900, timeSurvived: 60 }];
+        save.topRuns = [{ ...defaultSave().bests, banked: 900, timeSurvived: 60, name: 'RUN 4' }];
         writeSave(storage, save);
         expect(loadSave(storage).topRuns).toEqual(save.topRuns);
         expect(sanitizeSave({ version: SAVE_VERSION, banked: 5 }).topRuns).toEqual([]);
+    });
+
+    it('counts runs played; an old or junk count reads as 0', () => {
+        expect(defaultSave().runsPlayed).toBe(0);
+        expect(sanitizeSave({ version: SAVE_VERSION, runsPlayed: 7 }).runsPlayed).toBe(7);
+        expect(sanitizeSave({ version: SAVE_VERSION, runsPlayed: 7.9 }).runsPlayed).toBe(7);
+        expect(sanitizeSave({ version: SAVE_VERSION }).runsPlayed).toBe(0);
+        expect(sanitizeSave({ version: SAVE_VERSION, runsPlayed: -2 }).runsPlayed).toBe(0);
+        expect(sanitizeSave({ version: SAVE_VERSION, runsPlayed: 'lots' }).runsPlayed).toBe(0);
     });
 
     it('writeSave with a throwing setItem does not throw', () => {

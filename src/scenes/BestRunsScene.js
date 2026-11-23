@@ -1,18 +1,19 @@
 import Phaser from 'phaser';
 import { loadSave, getBrowserStorage } from '../storage';
-import { TOP_RUNS, formatDuration } from '../bests';
+import { TOP_RUNS, RUN_NAME_MAX, formatDuration } from '../bests';
 import { label, panel, dim, money, UI_COLORS, createMenu, cityBackdrop } from '../ui/ui';
 import { bindPad } from '../gamepad';
 import { t } from '../i18n';
 import { useStage } from '../screen';
 
-// The table's columns after the place number: which run stat each shows, its
-// heading, and how to print it. Biggest deposit is left out: it never beats
-// the banked total beside it, and the Spanish headings need the room.
+// The table's columns after the place number and the run's name: which run
+// stat each shows, its heading, and how to print it. Biggest deposit and time
+// at 5 stars are left out to make room for the name: the first never beats
+// the banked total beside it, and both still have their records on the
+// game-over panel.
 const COLUMNS = [
     { key: 'banked', heading: 'runs.banked', format: money },
     { key: 'longestChase', heading: 'runs.chase', format: formatDuration },
-    { key: 'timeAtFiveStars', heading: 'runs.fiveStars', format: formatDuration },
     { key: 'policeDestroyed', heading: 'runs.police', format: String },
     { key: 'diamondsStolen', heading: 'runs.diamonds', format: String },
     { key: 'timeSurvived', heading: 'runs.time', format: formatDuration },
@@ -59,17 +60,23 @@ export class BestRunsScene extends Phaser.Scene {
     }
 
     // Headings, then one row per place. Places nobody has reached yet show
-    // dashes, so the table keeps its shape from the first run. Each column is
-    // as wide as its widest text and the spare width is shared out between
-    // them, so the layout holds in either language.
+    // dashes, so the table keeps its shape from the first run. The name
+    // column, left-aligned after the place number, is always wide enough for
+    // the longest name. Each stat column is as wide as its widest text and
+    // the spare width is shared out between them, so the layout holds in
+    // either language.
     drawTable(runs) {
+        const placeW = 48;
+        const nameX = TABLE_LEFT + placeW;
         const rows = [];
         for (let i = 0; i < TOP_RUNS; i++) {
             const run = runs[i];
             rows.push(COLUMNS.map(({ key, format }) => (run ? format(run[key]) : '-')));
         }
 
-        // Every cell built right-aligned at x 0; laid out once all are measured
+        // Every stat cell built right-aligned at x 0; laid out once all are
+        // measured
+        label(this, nameX, HEADER_Y, t('runs.name'), { color: UI_COLORS.dim });
         const headings = COLUMNS.map(({ heading }) =>
             label(this, 0, HEADER_Y, t(heading), { color: UI_COLORS.dim }).setOrigin(1, 0));
         const cells = rows.map((row, i) => {
@@ -78,15 +85,16 @@ export class BestRunsScene extends Phaser.Scene {
             const colour = !run ? UI_COLORS.faint : i === 0 ? UI_COLORS.gold : UI_COLORS.white;
             label(this, TABLE_LEFT, y, String(i + 1), { size: 24, color: run ? UI_COLORS.red : UI_COLORS.faint })
                 .setOrigin(0, 0.25);
+            label(this, nameX, y, (run && run.name) || '-', { color: colour });
             return row.map((text) => label(this, 0, y, text, { color: colour }).setOrigin(1, 0));
         });
 
-        const placeW = 48;
+        const nameW = RUN_NAME_MAX * 16;
         const widths = COLUMNS.map((_, c) =>
             Math.max(headings[c].width, ...cells.map((row) => row[c].width)));
-        const spare = TABLE_RIGHT - TABLE_LEFT - placeW - widths.reduce((a, b) => a + b, 0);
+        const spare = TABLE_RIGHT - nameX - nameW - widths.reduce((a, b) => a + b, 0);
         const gap = Math.max(16, Math.floor(spare / COLUMNS.length));
-        let x = TABLE_LEFT + placeW;
+        let x = nameX + nameW;
         widths.forEach((w, c) => {
             x += gap + w;
             headings[c].setX(x);

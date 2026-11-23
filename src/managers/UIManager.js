@@ -5,6 +5,7 @@ import { label, panel, icon, money, UI_COLORS, dim, createMenu } from '../ui/ui'
 import { controlHint, touchControlsActive } from '../ui/touchControls';
 import { t } from '../i18n';
 import { BEST_STATS, formatDuration } from '../bests';
+import { NameField } from '../ui/nameField';
 
 const HUD_DEPTH = 100;
 
@@ -34,6 +35,7 @@ export class UIManager {
         this.fuelTween = null;
         this.gameOverBox = null;
         this.gameOverDim = null;
+        this.nameField = null;
 
         // HUD pixels, scaled up on a phone (see HudSpace). Containers ignore
         // their children's depth, so each depth gets a layer of its own.
@@ -367,16 +369,21 @@ export class UIManager {
     // `reason` is a GameState code (only 'busted' since an empty tank stopped
     // costing a life). `record` is GameScene.recordRunBests():
     // { summary, bests, newBests, rank }.
-    showGameOver(reason, record) {
+    // `record` is what GameScene.recordRunBests returned (null draws no run
+    // summary). A run that made the top runs also gets a box to name it;
+    // ENTER in that box calls `restart`.
+    showGameOver(reason, record, restart) {
         const scene = this.scene;
         const { width, height } = this.space;
 
         // The dim covers the whole canvas outside the HUD layers
         this.gameOverDim = dim(scene, 0.75).setDepth(190);
 
-        // 680 tall still fits a phone held sideways (960 / 1.125 HUD px)
+        // 736 tall (with the name box) still fits a phone held sideways
+        // (960 / 1.125 HUD px)
+        const named = !!(record && record.rank);
         const pw = 720;
-        const ph = 680;
+        const ph = named ? 736 : 680;
         const top = -ph / 2;
         const box = scene.add.container(width / 2, height / 2).setScrollFactor(0);
         this.gameOverLayer.add(box);
@@ -391,7 +398,12 @@ export class UIManager {
         box.add(label(scene, 0, top + 82, t('gameOver.title'), { size: 48, color: UI_COLORS.red }).setOrigin(0.5));
         box.add(label(scene, 0, top + 138, t(`gameOver.${reason}`), { size: 24, color: UI_COLORS.gold }).setOrigin(0.5));
 
-        if (record) this.addRunSummary(box, top + 180, record);
+        let y = top + 180;
+        if (named) {
+            this.addNameBox(box, y, record.name, restart);
+            y += 56;
+        }
+        if (record) this.addRunSummary(box, y, record);
 
         // Drop-in entrance
         box.y = -ph;
@@ -405,6 +417,41 @@ export class UIManager {
             container: box,
         });
         box.add(label(scene, 0, top + ph - 76, t(controlHint('gameOver.hint')), { size: 16, color: UI_COLORS.dim }).setOrigin(0.5));
+    }
+
+    // NAME and a box holding the run's name, which the player can change
+    // before restarting. The box is an HTML input laid over the panel (see
+    // NameField); this draws its frame.
+    addNameBox(box, y, name, restart) {
+        const scene = this.scene;
+        const fieldH = 40;
+        const fieldW = 256; // 12 characters of 16px, plus the padding
+        const padX = 16;
+        const fieldX = 328 - fieldW; // right edge lines up with the BEST column
+
+        box.add(label(scene, -328, y + fieldH / 2, t('gameOver.name'), { color: UI_COLORS.dim }).setOrigin(0, 0.5));
+        box.add(scene.add.rectangle(fieldX, y, fieldW, fieldH, 0x0a0b11, 0.75)
+            .setOrigin(0).setStrokeStyle(2, 0xffc933));
+
+        this.nameField = new NameField(scene, {
+            value: name,
+            width: fieldW - padX * 2,
+            onEnter: restart,
+            // Canvas pixels are HUD pixels times the HUD scale (HudSpace)
+            place: () => {
+                const s = this.space.uiScale;
+                return { x: s * (box.x + fieldX + padX), y: s * (box.y + y + fieldH / 2 - 12), scale: s };
+            },
+        });
+    }
+
+    // What the name box holds, with the box removed; null when there's no box
+    takeRunName() {
+        if (!this.nameField) return null;
+        const name = this.nameField.value;
+        this.nameField.destroy();
+        this.nameField = null;
+        return name;
     }
 
     // The run's numbers next to the records, one row per stat. A record this

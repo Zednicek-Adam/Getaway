@@ -14,7 +14,7 @@ import { GameState } from '../GameState';
 import { newWallet } from '../garage';
 import { loadSave, writeSave, getBrowserStorage } from '../storage';
 import { oppositeOf } from '../turnQueue';
-import { summarizeRun, recordBests, recordTopRun } from '../bests';
+import { summarizeRun, recordBests, recordTopRun, renameTopRun } from '../bests';
 import { explosion, sparkBurst, smokePuff, floatText, rearVector, CarTrail } from '../fx';
 import { money, UI_COLORS } from '../ui/ui';
 import { bindPad } from '../gamepad';
@@ -156,9 +156,16 @@ export class GameScene extends Phaser.Scene {
         // Set once this run's bests are written, so a game over followed by
         // the restart doesn't write them twice
         this.bestsRecorded = false;
+        // This run's place in the top runs once it's recorded, for naming it
+        this.runRank = null;
         // A run quit from the pause menu (restart or main menu) still counts
-        // toward the bests, it just has no summary panel
-        this.events.once('shutdown', () => this.recordRunBests());
+        // toward the bests, it just has no summary panel and keeps its
+        // default name. After a game over, whatever the name box holds when
+        // the scene closes is the run's name.
+        this.events.once('shutdown', () => {
+            this.recordRunBests();
+            this.nameRun(this.uiManager.takeRunName());
+        });
     }
 
     update(time, delta) {
@@ -627,41 +634,49 @@ export class GameScene extends Phaser.Scene {
         });
     }
 
-    // Fold this run into the saved bests and top runs and write them. Returns
-    // the run's summary, which records fell and its place in the top runs
-    // (null if it missed the list); null if this run was already recorded.
+    // Fold this run into the saved bests and top runs and write them. The run
+    // goes in under its default name, RUN 7 for the seventh run played.
+    // Returns the run's summary, which records fell, its place in the top
+    // runs (null if it missed the list) and its name; null if this run was
+    // already recorded.
     recordRunBests() {
         if (this.bestsRecorded) return null;
         this.bestsRecorded = true;
+        this.save.runsPlayed += 1;
+        const name = t('runs.defaultName', { n: this.save.runsPlayed });
         const summary = summarizeRun(this.state.run);
         const { bests, newBests } = recordBests(this.save.bests, summary);
-        const { topRuns, rank } = recordTopRun(this.save.topRuns, summary);
+        const { topRuns, rank } = recordTopRun(this.save.topRuns, { ...summary, name });
         this.save.bests = bests;
         this.save.topRuns = topRuns;
+        this.runRank = rank;
         writeSave(this.storage, this.save);
-        return { summary, bests, newBests, rank };
+        return { summary, bests, newBests, rank, name };
+    }
+
+    // Save the name typed for this run, if it made the top runs and has a
+    // name box. A box left empty keeps the default name.
+    nameRun(name) {
+        if (!this.runRank || name == null) return;
+        this.save.topRuns = renameTopRun(this.save.topRuns, this.runRank, name);
+        writeSave(this.storage, this.save);
     }
 
     handleGameOver(reason) {
         this.gameOver = true;
-        this.uiManager.showGameOver(reason, this.recordRunBests());
 
-        // Simple click to restart
-        this.input.once('pointerdown', () => {
-            this.scene.restart();
-        });
-        // Also enter key
-        this.input.keyboard.once('keydown-ENTER', () => {
-            this.scene.restart();
-        });
-        // Or A / START on a gamepad. Bound only now, so a button held through
-        // the crash has to be pressed again to restart.
+        // A click or tap, ENTER (in the name box too) or pad A / START. The
+        // pad is bound only now, so a button held through the crash has to
+        // be pressed again to restart.
         let restarting = false;
         const restart = () => {
             if (restarting) return;
             restarting = true;
             this.scene.restart();
         };
+        this.uiManager.showGameOver(reason, this.recordRunBests(), restart);
+        this.input.once('pointerdown', restart);
+        this.input.keyboard.once('keydown-ENTER', restart);
         bindPad(this, { a: restart, start: restart });
     }
 

@@ -1,4 +1,5 @@
-// Versioned persistent save — personal bests and the top runs.
+// Versioned persistent save — personal bests, the top runs and how many
+// runs have been played.
 // Pure and Phaser-free; storage is injected so this is unit-testable.
 //
 // Money and garage upgrades used to live here too. Every run now starts at
@@ -14,6 +15,7 @@ export function defaultSave() {
         version: SAVE_VERSION,
         bests: defaultBests(),
         topRuns: [],
+        runsPlayed: 0, // every run ever ended; numbers the default run names
     };
 }
 
@@ -25,12 +27,14 @@ export function sanitizeSave(raw) {
         return defaultSave();
     }
 
-    // Bests and top runs came after v1 shipped: a save without them reads as
-    // zeroes and an empty list, with no version bump
+    // Bests, top runs and the run count came after v1 shipped: a save
+    // without them reads as zeroes and an empty list, with no version bump
+    const runsPlayed = Math.floor(Number(raw.runsPlayed));
     return {
         version: SAVE_VERSION,
         bests: sanitizeBests(raw.bests),
         topRuns: sanitizeTopRuns(raw.topRuns),
+        runsPlayed: Number.isFinite(runsPlayed) && runsPlayed > 0 ? runsPlayed : 0,
     };
 }
 

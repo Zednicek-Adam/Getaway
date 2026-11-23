@@ -61,9 +61,17 @@ BEST RUNS on the main menu lists your five best whole runs, ranked by money
 banked. A run has to bank something to make the list, and on a tie the older
 run keeps its place. When a run makes it, the game-over panel says where it
 landed, and the main menu shows the best run's takings as the score to beat.
-Bests and the list are the only things saved in `localStorage`. A run quit
-from the pause menu ends like a bust: it counts toward both, and its money and
-upgrades are gone.
+
+A run that makes the list gets a name, shown in its own column on BEST RUNS so
+players sharing a device can tell their runs apart. It starts as RUN 7 for the
+seventh run played. The game-over panel has a box to change it, up to 12
+characters. On a keyboard the box is ready to type in as soon as the panel
+appears, and ENTER saves the name and restarts. On a phone, tap the box to
+bring up the keyboard. A gamepad player keeps the default name.
+
+Bests, the list and the count of runs played are the only things saved in
+`localStorage`. A run quit from the pause menu ends like a bust: it counts
+toward both and keeps its default name, and its money and upgrades are gone.
 
 ## Controls
 
@@ -230,7 +238,7 @@ src/
   i18n.js           every on-screen string in English and Spanish, language switch
   GameState.js      pure run state — money, lives, fuel, stars, armor
   garage.js         upgrade pricing and derived-stat math
-  bests.js          run summary, personal-best records and the top runs
+  bests.js          run summary, personal-best records, the top runs and run names
   storage.js        versioned localStorage save with sanitising loader
   pathfinding.js    BFS used by police AI
   turnQueue.js      the buffered-turn queue
@@ -240,7 +248,8 @@ src/
                     Collectible, Bomb, Rocket, Roadblock
   scenes/           Boot, Menu, Game, Pause, Garage, Instructions, Credits,
                     BestRuns
-  ui/               shared look: pixel text, 9-slice panels, button menus
+  ui/               shared look: pixel text, 9-slice panels, button menus,
+                    touch controls, the run-name text box
   generated/        art.json manifest written by tools/generate_art.py
 test/               vitest suites for the Phaser-free modules
 tools/              the pixel-art generator (Python)
