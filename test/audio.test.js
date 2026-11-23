@@ -2,7 +2,7 @@ import { describe, it, expect } from 'vitest';
 import { readFileSync, readdirSync } from 'node:fs';
 import { join } from 'node:path';
 import {
-    AUDIO_KEY, AUDIO_MODES, loadAudioMode, saveAudioMode, nextAudioMode, musicAllowed, sfxAllowed,
+    AUDIO_KEY, AUDIO_MODES, DEFAULT_AUDIO_MODE, loadAudioMode, saveAudioMode, nextAudioMode, musicAllowed, sfxAllowed,
 } from '../src/audio/audioSettings';
 import { SFX, noteFreq } from '../src/audio/sfxRecipes';
 import { LOOPS, PATROL_SIREN, SWAT_SIREN, HEARING, spatialMix } from '../src/audio/loopRecipes';
@@ -21,16 +21,17 @@ const throwingStorage = {
 };
 
 describe('audio settings', () => {
-    it('defaults to everything on', () => {
-        expect(loadAudioMode(memoryStorage())).toBe('on');
-        expect(loadAudioMode(memoryStorage({ [AUDIO_KEY]: 'loud' }))).toBe('on');
-        expect(loadAudioMode(throwingStorage)).toBe('on');
+    it('defaults to sound effects only', () => {
+        expect(DEFAULT_AUDIO_MODE).toBe('sfx');
+        expect(loadAudioMode(memoryStorage())).toBe('sfx');
+        expect(loadAudioMode(memoryStorage({ [AUDIO_KEY]: 'loud' }))).toBe('sfx');
+        expect(loadAudioMode(throwingStorage)).toBe('sfx');
     });
 
     it('round-trips a saved mode', () => {
         const storage = memoryStorage();
-        saveAudioMode(storage, 'sfx');
-        expect(loadAudioMode(storage)).toBe('sfx');
+        saveAudioMode(storage, 'on');
+        expect(loadAudioMode(storage)).toBe('on');
         expect(() => saveAudioMode(throwingStorage, 'off')).not.toThrow();
     });
 

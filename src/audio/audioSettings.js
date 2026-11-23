@@ -4,6 +4,8 @@
 
 export const AUDIO_KEY = 'getaway-audio';
 export const AUDIO_MODES = ['on', 'sfx', 'off'];
+// A first visit plays sound effects but no music; the player can turn it on
+export const DEFAULT_AUDIO_MODE = 'sfx';
 
 export function musicAllowed(mode) {
     return mode === 'on';
@@ -13,7 +15,7 @@ export function sfxAllowed(mode) {
     return mode !== 'off';
 }
 
-// A saved mode wins; anything unreadable or unknown means everything on
+// A saved mode wins; anything unreadable or unknown means the default
 export function loadAudioMode(storage) {
     try {
         const saved = storage.getItem(AUDIO_KEY);
@@ -21,7 +23,7 @@ export function loadAudioMode(storage) {
     } catch {
         // unreadable storage: fall through to the default
     }
-    return AUDIO_MODES[0];
+    return DEFAULT_AUDIO_MODE;
 }
 
 export function saveAudioMode(storage, mode) {

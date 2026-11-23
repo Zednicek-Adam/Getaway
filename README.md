@@ -123,10 +123,10 @@ silent, just as their lights are dark. Roadblocks clank down, and a SWAT van
 that survives a hit rings like armour. All of it goes quiet under the pause
 menu and the garage.
 
-The SOUND button on the title screen and in the pause menu cycles ON ->
-SFX ONLY -> OFF. The choice is saved in `localStorage`. Browsers keep a
-page silent until its first click, tap or key press, so the theme starts
-then.
+The game starts on SFX ONLY: sound effects, no music. The SOUND button on
+the title screen and in the pause menu cycles ON -> SFX ONLY -> OFF, and the
+choice is saved in `localStorage`. Browsers keep a page silent until its
+first click, tap or key press, so with music on the theme starts then.
 
 ## Pickups
 
