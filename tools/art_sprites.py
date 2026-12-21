@@ -548,7 +548,7 @@ BIG_DROP = ['...##...', '...##...', '..####..', '.######.', '########', '#####.#
 
 def safehouse():
     a, (x0, y0, x1, y1, fy) = _landmark_building(
-        hexc('#4a3b35'), hexc('#c8932a'), hexc('#7a4a36'), GOLD, BIG_DOLLAR)
+        hexc('#231e41'), hexc('#ffc33d'), hexc('#7d333e'), GOLD, BIG_DOLLAR)
     # Roller door
     a.rect(x0 + 6, fy + 2, 14, 5, hexc('#8a8f99'))
     for y in range(fy + 2, y1 + 1, 2):
@@ -565,7 +565,7 @@ def safehouse():
 
 def fuel_station():
     a, (x0, y0, x1, y1, fy) = _landmark_building(
-        hexc('#e8ecef'), hexc('#3fbf5f'), hexc('#d8dde2'), hexc('#2f9e4a'), BIG_DROP,
+        hexc('#13393a'), hexc('#63f483'), hexc('#236659'), hexc('#68ffac'), BIG_DROP,
         awning=(hexc('#3fbf5f'), hexc('#f2f2f2')))
     # pumps under the canopy edge
     for px in (x0 + 5, x1 - 6):

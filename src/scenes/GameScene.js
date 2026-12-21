@@ -4,6 +4,7 @@ import { CONFIG } from '../config';
 import { Job, keyOf, planJob, distance } from '../campaign';
 import { Run } from '../run';
 import { collectibleWeights } from '../garage';
+import { Atmosphere } from '../objects/Atmosphere';
 import { Driver } from '../objects/Driver';
 import { Collectible } from '../objects/Collectible';
 import { DiamondCar } from '../objects/DiamondCar';
@@ -50,11 +51,13 @@ export class GameScene extends Phaser.Scene {
         this.placeLoot();
 
         this.setupCameras();
+        this.atmosphere = new Atmosphere(this);
         this.uiManager = new UIManager(this);
         this.navigation = new Navigation(this);
         this.touchControls = new TouchControls(this);
         onScreenResize(this, () => {
             this.resizeViews();
+            this.atmosphere.relayout();
             this.uiManager.relayout();
             this.touchControls.relayout();
             this.refreshHud();
@@ -213,6 +216,7 @@ export class GameScene extends Phaser.Scene {
         if (this.run.versus && this.run.timer <= 0) return this.finish('time');
         this.leadCameras(delta);
         this.navigation.update(delta);
+        this.atmosphere.update();
         this.driveSounds.update(this, this.listeners);
         this.policeSounds.update({
             units: this.policeManager.units, helicopter: this.policeManager.helicopter,
@@ -249,7 +253,8 @@ export class GameScene extends Phaser.Scene {
         const goal = this.job.goal;
         if (!goal) return;
         const car = driver.car;
-        const hit = this.job.visit(driver.index, rolling ? goal.x : car.gridX, rolling ? goal.y : car.gridY,
+        const { x, y } = rolling ? goal : driver.landed;
+        const hit = this.job.visit(driver.index, x, y,
             { horn: driver.honked, vault: rolling || this.railManager.vaultOpen });
         if (!hit) return;
         driver.prize(hit.payout + hit.bonus, hit.heat);

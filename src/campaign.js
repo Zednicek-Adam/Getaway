@@ -176,7 +176,8 @@ export class Job {
         const bonus = goal.limit && this.remaining > 0 ? 750 : 0;
         this.index++;
         this.deadline = this.goal?.limit ? this.elapsed + this.goal.limit : 0;
-        this.carrier = ['tape', 'battery', 'vault'].includes(goal.type) || this.goal?.type === 'home' ? driver : null;
+        this.carrier = ['tape', 'battery', 'vault'].includes(goal.type) ||
+            (goal.type === 'crate' && this.goal?.type === 'home') ? driver : null;
         return { ...goal, bonus };
     }
 

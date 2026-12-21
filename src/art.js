@@ -36,8 +36,10 @@ const SHEETS = {
 };
 
 const IMAGES = {
-    city: 'city.png',
+    ...Object.fromEntries(manifest.regions.map(id => ['city-' + id, 'city_' + id + '.png'])),
     glow: 'glow.png',
+    headlights: 'headlights.png',
+    vignette: 'vignette.png',
     spotlight: 'spotlight.png',
     scorch: 'scorch.png',
     shadow: 'shadow.png',

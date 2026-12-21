@@ -19,6 +19,8 @@ export class Train {
         this.sprites = kinds.map(() => scene.add.sprite(0, 0, 'train', 0).setDepth(1.2));
         this.lamp = scene.add.image(0, 0, 'glow').setTint(0xffdf83).setBlendMode('ADD').setDepth(1.3).setScale(2.6);
         this.vaultLight = scene.add.image(0, 0, 'glow').setTint(0xffb52f).setBlendMode('ADD').setDepth(1.26);
+        this.beam = scene.add.image(0, 0, 'headlights').setOrigin(0.5, 1).setScale(1.55)
+            .setDepth(0.36).setBlendMode('ADD');
         this.smokeTimer = 0;
         this.update(0);
     }
@@ -34,7 +36,10 @@ export class Train {
         });
 
         const p = line.pointAtArc(this.run.head + 0.15);
-        this.lamp.setPosition(p.x * TILE_SIZE, p.y * TILE_SIZE);
+        const x = p.x * TILE_SIZE + p.dx * 19;
+        const y = p.y * TILE_SIZE + p.dy * 19;
+        this.lamp.setPosition(x, y).setAlpha(0.76);
+        this.beam.setPosition(x, y).setRotation(Math.atan2(p.dx, -p.dy));
         const vault = this.sprites[1];
         this.vaultLight.setPosition(vault.x, vault.y)
             .setVisible(this.run.bullion).setScale(this.run.vaultOpen ? 3.2 : 1.8)
@@ -58,6 +63,7 @@ export class Train {
 
     destroy() {
         this.sprites.forEach(s => s.destroy());
+        this.beam.destroy();
         this.lamp.destroy();
         this.vaultLight.destroy();
     }

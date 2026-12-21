@@ -203,39 +203,40 @@ BASE = {
     'F': hexc('#1c1e26'), 'f': hexc('#5a5d68'),
 }
 
+# Gold Line's streamliner, with a wraparound windshield and a cream chevron.
 LOCO = [
-    "..YYYYYYYYYY..",
-    ".YWYYKYYKYYWY.",
-    "YYYYKYYYYKYYYY",
-    "YYYKYYYYYYKYYY",
-    "LBBBBBBBBBBBBD",
-    "LGgggggggggggD",
-    "Lggggggggggggd",
-    "LBBBBBBBBBBBBD",
-    "LBRRRRRRRRRRBD",
-    "LBRrrrrrrrrRBD",
-    "LBRRRRRRRRRRBD",
-    "LwBBBBBBBBBBwD",
-    "LwBFfFfFfFfBwD",
-    "LwBfFfFfFfFBwD",
-    "LwBFfFfFfFfBwD",
-    "LwBBBBBBBBBBwD",
-    "LwBB.FFFF.BBwD",
-    "LwBBFffffFBBwD",
-    "LwBBFfFFfFBBwD",
-    "LwBBFffffFBBwD",
-    "LwBB.FFFF.BBwD",
-    "LwBBBBBBBBBBwD",
-    "LwBBKKBBKKBBwD",
-    "LwBBKKBBKKBBwD",
-    "LwBBBBBBBBBBwD",
-    "LCCCCCCCCCCCCD",
-    "LTBBBBBBBBBBTD",
-    ".DDDDDDDDDDDD.",
+    "....YYYYYY....",
+    "...LYYWWYYL...",
+    "..LYYWWWWYYL..",
+    ".LYYYBBBBYYYL.",
+    "LYYYBBRRBBYYYL",
+    "LYBBRRRRRRBBYL",
+    "LBggggGGggggBL",
+    "LBgGGgggggggBL",
+    "LYBBggggggBBYL",
+    "LRYYBBBBBBYYRD",
+    "LBRRYYYYYYRRBD",
+    "LBBBRRRRRRBBBD",
+    "LYBBFFFFFFBBYD",
+    "LYBFfFfFfFFBYD",
+    "LYBBFFFFFFBBYD",
+    "LYBBBBBBBBBBYD",
+    "LYBB.FFFF.BBYD",
+    "LYBBFffffFBBYD",
+    "LYBBFfFFfFBBYD",
+    "LYBBFffffFBBYD",
+    "LYBB.FFFF.BBYD",
+    "LYBBBBBBBBBBYD",
+    "LYBBKKBBKKBBYD",
+    "LYBBKKBBKKBBYD",
+    "LYBBBBBBBBBBYD",
+    "LRYYYYYYYYYYRD",
+    "LTBKKKKKKKKBTD",
+    ".YBBBBBBBBBBY.",
 ]
-LOCO_PAL = {'B': hexc('#2f7a4f'), 'L': hexc('#4fa86a'), 'D': hexc('#1d4f33'),
-            'd': hexc('#1d2a44'), 'R': hexc('#3b8a5c'), 'r': hexc('#2a6643'),
-            'C': hexc('#efe6c8')}
+LOCO_PAL = {'B': hexc('#23314f'), 'L': hexc('#fff0a5'), 'D': hexc('#a85827'),
+            'R': hexc('#ce472f'), 'g': hexc('#159ca8'), 'G': hexc('#80f4e3'),
+            'Y': hexc('#ffae32')}
 
 BOXCAR = ([".LBBBBBBBBBBD.", "LBBBBBBBBBBBBD", "LBwwwwwwwwwwBD", "LBBBBBBBBBBBBD", "LbbbbbbbbbbbbD"]
           + [("LbbbbbwwbbbbbD" if i % 3 == 0 else "LBBBBBwwBBBBBD") for i in range(1, 18)]
@@ -305,7 +306,7 @@ BULLION = [
     "YSSSSSSSSSSSSy",
     ".yyyyyyyyyyyy.",
 ]
-BULL_PAL = {'S': hexc('#5a6070'), 's': hexc('#4a505c'), 'V': spr.GOLD, 'v': spr.GOLD_D, 'W': spr.GOLD_L}
+BULL_PAL = {'S': hexc('#243257'), 's': hexc('#182039'), 'V': spr.GOLD, 'v': spr.GOLD_D, 'W': spr.GOLD_L}
 # Vault open: the hatch slides back on a dark hold stacked with gold bars
 BULL_OPEN_ROWS = {
     11: "YSSSKKKKKKSSSy",
@@ -366,8 +367,8 @@ STATION_PURPLE = hexc('#9f6bf0')
 
 def station():
     a, (x0, y0, x1, y1, fy) = spr._landmark_building(
-        hexc('#3f5a48'), hexc('#efe6c8'), hexc('#8a4a3a'), hexc('#efe6c8'), BIG_TRAIN,
-        awning=(hexc('#2f7a4f'), hexc('#efe6c8')))
+        hexc('#31255e'), hexc('#c18cff'), hexc('#43315e'), hexc('#fff9dc'), BIG_TRAIN,
+        awning=(hexc('#a564ff'), hexc('#ffbd4a')))
     # Clock over the door
     a.disc(16, fy + 4, 2.2, hexc('#efe6c8'))
     a.set(16, fy + 3, hexc('#22242c'))

@@ -38,8 +38,6 @@ export class Driver {
         this.nearGate = null;
         this.lastGate = null;
         this.pumpStopArmed = this.dryWarned = this.noCashShown = false;
-        this.lastKnown = null;
-        this.lastCell = null;
         this.lastDirection = DIRECTIONS.DOWN;
         this.honked = false;
         this.nextTaunt = 0;
@@ -58,7 +56,7 @@ export class Driver {
         this.input = new InputManager(scene, index, scene.split, () => scene.openGarage(this), () => scene.pauseRun());
     }
 
-    get atHome() { return this.map.isBasePad(this.car.gridX, this.car.gridY); }
+    get atHome() { return this.map.isBasePad(this.landed.x, this.landed.y); }
 
     resetCar() {
         const { x, y } = this.map.base.pad;
@@ -72,7 +70,8 @@ export class Driver {
         c.reverseTap.reset();
         c.waitingForInput = true;
         c.updatePosition(0);
-        this.lastCell = this.lastGate = this.nearGate = this.lastKnown = null;
+        this.landed = { x, y };
+        this.lastGate = this.nearGate = this.arrival = null;
         this.straight = 0;
         this.state.fuel = this.state.maxFuel;
         this.pumpStopArmed = false;
@@ -87,6 +86,9 @@ export class Driver {
     }
 
     brakeAt(x, y) {
+        // A mid-tile U-turn swaps both endpoints for interpolation. Only a
+        // completed move should collect its loot or count towards a job.
+        this.arrival = { x, y };
         if (this.map.isBasePad(x, y)) return true;
         const goal = this.scene.job.goal;
         if (at(goal, x, y) && ['tower', 'vault', 'tape'].includes(goal.type)) return true;
@@ -207,10 +209,12 @@ export class Driver {
     // are continuous so a player can wait there for a train or the next refill.
     enterTile() {
         const { car, rail, map, state } = this;
-        const x = car.gridX, y = car.gridY;
-        const key = x + ',' + y;
-        if (key === this.lastCell) return;
-        this.lastCell = key;
+        if (!this.arrival) return;
+        const { x, y } = this.arrival;
+        const previous = this.landed;
+        this.landed = this.arrival;
+        this.arrival = null;
+        if (at(previous, x, y)) return;
         this.straight++;
         if (this.atHome && state.carried > 0) this.deposit();
 
@@ -221,14 +225,15 @@ export class Driver {
             sfx('splash');
         }
         if (map.isCrossing(x, y)) {
-            this.nearGate = { index: rail.line.indexOf(x, y), fromX: x, fromY: y };
+            this.nearGate = { index: rail.line.indexOf(x, y), previous };
         } else if (this.nearGate) {
-            const { index } = this.nearGate;
+            const { index, previous: from } = this.nearGate;
             this.nearGate = null;
             // Pay on the *far* side, once per crossing per pass of the train.
             const id = index + '/' + rail.run.lap;
-            if (!map.isRail(x, y) && rail.run.msUntilArrival(index) < 1900 &&
-                !rail.occupied.has(index) && this.lastGate !== id && car.isMoving) {
+            if (!at(from, x, y) && !map.isRail(from.x, from.y) && !map.isRail(x, y) &&
+                rail.run.msUntilArrival(index) < 1900 &&
+                !rail.occupied.has(index) && this.lastGate !== id) {
                 this.lastGate = id;
                 this.prize(300, 1);
                 state.pickupNitro();

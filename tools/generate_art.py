@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Regenerates every pixel-art asset the game loads.
+"""Regenerates the game's pixel art apart from the illustrated title backdrop.
 
     python tools/generate_art.py
 
@@ -67,10 +67,12 @@ def main():
     MANIFEST.parent.mkdir(parents=True, exist_ok=True)
     manifest = {}
 
-    # City
-    tiles, city = art_city.build_city_tiles()
-    city.update(save_tileset(tiles, 'city.png'))
-    manifest['city'] = city
+    # Same autotile and frontage contract in every region.
+    for region in art_city.REGIONS:
+        tiles, city = art_city.build_city_tiles(region)
+        city.update(save_tileset(tiles, f'city_{region}.png'))
+        assert city == manifest.setdefault('city', city), region
+    manifest['regions'] = list(art_city.REGIONS)
 
     # Railway: track tiles keyed by the loop's local move signature, plus the
     # rails-over-road overlay for crossings (src/railway.js, MapManager.render)
@@ -122,6 +124,8 @@ def main():
     save_sheet(spr.flame_frames(), 'flame.png')
     save_sheet(spr.rocket_frames(), 'rocket.png')
     save(spr.glow(), 'glow.png')
+    save(art_radio.headlights(), 'headlights.png')
+    save(art_radio.vignette(), 'vignette.png', scale=1)
     save(spr.spotlight(), 'spotlight.png')
     save(spr.scorch(), 'scorch.png')
     save(spr.blob_shadow(), 'shadow.png')
@@ -140,11 +144,6 @@ def main():
     save_sheet(art_rail.crossing_frames(), 'crossing.png')
     save(art_rail.station(), 'station.png')
     save(art_rail.station_pad(), 'pad_station.png')
-
-    # UI
-    save(spr.panel(hexc('#454b63'), hexc('#6a7190'), hexc('#2a2e3f')), 'panel.png')
-    save(spr.panel(hexc('#c8932a'), hexc('#ffe07a'), hexc('#7a5214'), fill=(34, 28, 22, 242)), 'panel_gold.png')
-    save(spr.panel(hexc('#9c2a2a'), hexc('#e0605a'), hexc('#5a1414'), fill=(30, 16, 22, 242)), 'panel_red.png')
 
     # Station ID. The illustrated key art (midnight.png) ships separately.
     save(art_radio.portrait(), 'mina.png', scale=MENU)

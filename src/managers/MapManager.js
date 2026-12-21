@@ -534,7 +534,7 @@ export class MapManager {
             tileWidth: TILE_SIZE,
             tileHeight: TILE_SIZE
         });
-        const tiles = map.addTilesetImage('city', 'city', TILE_SIZE, TILE_SIZE, ART.city.margin, ART.city.spacing);
+        const tiles = map.addTilesetImage('city', 'city-' + this.region.id, TILE_SIZE, TILE_SIZE, ART.city.margin, ART.city.spacing);
         const tileLayer = map.createLayer(0, tiles, 0, 0);
         tileLayer.setDepth(0); // Ground layer
 
@@ -581,7 +581,10 @@ export class MapManager {
         const px = landmark.pad.x * TILE_SIZE + TILE_SIZE / 2;
         const py = landmark.pad.y * TILE_SIZE + TILE_SIZE / 2;
         const pad = this.scene.add.image(px, py, padKey).setDepth(0.1);
-        this.scene.tweens.add({
+        const tint = { padBase: 0xffbe47, padFuel: 0x75ee7e, padStation: 0xd192ff }[padKey];
+        this.scene.add.image(bx, by - 6, 'glow').setTint(tint).setScale(1.85)
+            .setBlendMode('ADD').setDepth(0.14).setAlpha(0.37);
+        if (!this.scene.reduced) this.scene.tweens.add({
             targets: pad, alpha: 0.55, duration: 900, yoyo: true, repeat: -1, ease: 'Sine.easeInOut',
         });
 

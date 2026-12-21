@@ -1,6 +1,29 @@
 """Custom speed lettering and Mina's little studio monitor portrait."""
 from PIL import Image, ImageDraw, ImageFilter
 
+def headlights():
+    """Twin falloff cones. The frame pivots at the car's nose facing up."""
+    im = Image.new('RGBA', (80, 72))
+    for y in range(72):
+        intensity = ((y + 1) / 72) ** 1.55
+        width = 4 + (72 - y) * .32
+        for x in range(80):
+            d = abs(abs(x - 40) - 6 - (72 - y) * .0625) / width
+            alpha = max(0, 1 - d * d) * intensity
+            if alpha > .018:
+                im.putpixel((x, y), (255, 242, 174, int(alpha * 180)))
+    return im
+
+
+def vignette():
+    im = Image.new('RGBA', (192, 144))
+    for y in range(144):
+        for x in range(192):
+            edge = ((x - 96) / 96) ** 4 + ((y - 72) / 72) ** 4
+            im.putpixel((x, y), (9, 8, 39, min(168, int(edge * 110))))
+    return im
+
+
 # Broad, cut-off corners cast a shadow down and to the left.
 TYPE = {
     'G': ['0111110','1100011','1100000','1101111','1100011','1100011','0111110'],

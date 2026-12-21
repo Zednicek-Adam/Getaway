@@ -75,6 +75,7 @@ export class Collectible {
         this.visual.setPosition(cx, cy - 2).setDepth(0.3);
 
         // Pop in, then bob gently (shadow breathes in sync)
+        if (scene.reduced) return;
         this.visual.setScale(0);
         scene.tweens.add({ targets: this.visual, scale: 1, duration: 260, ease: 'Back.easeOut' });
         const phase = Math.random() * 600;
