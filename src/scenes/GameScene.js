@@ -11,8 +11,10 @@ import { Rocket } from '../objects/Rocket';
 import { DiamondCar } from '../objects/DiamondCar';
 import { CONFIG } from '../config';
 import { GameState } from '../GameState';
+import { newWallet } from '../garage';
 import { loadSave, writeSave, getBrowserStorage } from '../storage';
 import { oppositeOf } from '../turnQueue';
+import { summarizeRun, recordBests, recordTopRun, renameTopRun } from '../bests';
 import { explosion, sparkBurst, smokePuff, floatText, rearVector, CarTrail } from '../fx';
 import { money, UI_COLORS } from '../ui/ui';
 import { bindPad } from '../gamepad';
@@ -41,10 +43,13 @@ export class GameScene extends Phaser.Scene {
     }
 
     create() {
-        // Game State (recreated on every restart) — seeded from the persistent save
+        // Game State (recreated on every restart). Every run starts at $0 with
+        // a stock car: the money and upgrades live in this run's wallet and
+        // go when it ends. Only the bests and top runs are saved.
         this.storage = getBrowserStorage();
         this.save = loadSave(this.storage);
-        this.state = new GameState({ banked: this.save.banked, upgrades: this.save.upgrades });
+        this.wallet = newWallet();
+        this.state = new GameState({ banked: this.wallet.banked, upgrades: this.wallet.upgrades });
 
         // Map System
         this.mapManager = new MapManager(this, MAP_WIDTH, MAP_HEIGHT);
@@ -115,7 +120,7 @@ export class GameScene extends Phaser.Scene {
             if (this.gameOver) return;
             if (!this.mapManager.isBasePad(this.playerCar.gridX, this.playerCar.gridY)) return;
             this.scene.pause('GameScene');
-            this.scene.launch('GarageScene', { gameState: this.state, save: this.save, storage: this.storage });
+            this.scene.launch('GarageScene', { gameState: this.state, wallet: this.wallet });
         };
         this.input.keyboard.on('keydown-G', openGarage);
 
@@ -142,12 +147,10 @@ export class GameScene extends Phaser.Scene {
         // One-shot per-run hint on the first nitro pickup
         this.nitroHintShown = false;
 
-        // Pump session: the bill so far (shown when the pump stops), whether
-        // the no-cash hint has shown, and whether the bank changed since the
-        // last save write (written once per fill, not every frame)
+        // Pump session: the bill so far (shown when the pump stops) and
+        // whether the no-cash hint has shown
         this.pumpBill = 0;
         this.noCashShown = false;
-        this.bankDirty = false;
         // Out-of-fuel hint shows once per empty tank
         this.dryWarned = false;
 
@@ -157,6 +160,19 @@ export class GameScene extends Phaser.Scene {
         this.pumpTick = 0;
 
         this.gameOver = false;
+        // Set once this run's bests are written, so a game over followed by
+        // the restart doesn't write them twice
+        this.bestsRecorded = false;
+        // This run's place in the top runs once it's recorded, for naming it
+        this.runRank = null;
+        // A run quit from the pause menu (restart or main menu) still counts
+        // toward the bests, it just has no summary panel and keeps its
+        // default name. After a game over, whatever the name box holds when
+        // the scene closes is the run's name.
+        this.events.once('shutdown', () => {
+            this.recordRunBests();
+            this.nameRun(this.uiManager.takeRunName());
+        });
 
         // Every run, restarts included, starts the loop from the top
         playMusic('gameplay', { restart: true });
@@ -271,8 +287,7 @@ export class GameScene extends Phaser.Scene {
         // pad banks the carried money first
         if (this.mapManager.isBasePad(this.playerCar.gridX, this.playerCar.gridY) && this.state.carried > 0) {
             const amount = this.state.deposit();
-            this.save.banked = this.state.banked;
-            writeSave(this.storage, this.save);
+            this.wallet.banked = this.state.banked; // keep the garage's view in sync
             this.uiManager.showToast(t('toast.banked', { amount: money(amount) }));
             floatText(this, this.playerCar.visual.x, this.playerCar.visual.y, `+${money(amount)}`, UI_COLORS.gold);
             sparkBurst(this, this.playerCar.visual.x, this.playerCar.visual.y, { count: 12, tint: 0xffd040 });
@@ -433,22 +448,16 @@ export class GameScene extends Phaser.Scene {
 
         this.pumpBill += pump.paid;
         if (pump.fromBank > 0) {
-            this.save.banked = this.state.banked; // keep the garage's view in sync
-            this.bankDirty = true;
+            this.wallet.banked = this.state.banked; // keep the garage's view in sync
         }
     }
 
-    // The pump stopped (tank full, or the car left): show the bill and write
-    // the bank once.
+    // The pump stopped (tank full, or the car left): show the bill
     endPumpSession() {
         if (this.pumpBill > 0) {
             const { x, y } = this.playerCar.visual;
             floatText(this, x, y, `-${money(this.pumpBill)}`, UI_COLORS.red);
             this.pumpBill = 0;
-        }
-        if (this.bankDirty) {
-            this.bankDirty = false;
-            writeSave(this.storage, this.save);
         }
     }
 
@@ -489,7 +498,8 @@ export class GameScene extends Phaser.Scene {
             if (unitsOnTile.length > 0) {
                 this.explodeAt(bomb.gridX, bomb.gridY);
                 for (const unit of unitsOnTile) {
-                    this.policeManager.damageUnit(unit, 1); // 1 hp; SWAT survives the first hit
+                    // 1 hp; SWAT survives the first hit
+                    if (this.policeManager.damageUnit(unit, 1)) this.state.onPoliceDestroyed();
                 }
                 this.state.onPoliceBombed(); // Once per detonation (+1 star, chase refresh)
             } else if (!expired) {
@@ -549,7 +559,8 @@ export class GameScene extends Phaser.Scene {
                 (u.gridX === r.gridX && u.gridY === r.gridY) ||
                 (u.isMoving && u.targetX === r.gridX && u.targetY === r.gridY));
             if (unit) {
-                this.policeManager.damageUnit(unit, 1); // 1 hp; SWAT survives the first hit
+                // 1 hp; SWAT survives the first hit
+                if (this.policeManager.damageUnit(unit, 1)) this.state.onPoliceDestroyed();
                 this.explodeAt(r.gridX, r.gridY);
                 this.state.onPoliceBombed(); // +1 star, chase refresh (same as bombs)
                 r.destroy();
@@ -690,29 +701,52 @@ export class GameScene extends Phaser.Scene {
         });
     }
 
+    // Fold this run into the saved bests and top runs and write them. The run
+    // goes in under its default name, RUN 7 for the seventh run played.
+    // Returns the run's summary, which records fell, its place in the top
+    // runs (null if it missed the list) and its name; null if this run was
+    // already recorded.
+    recordRunBests() {
+        if (this.bestsRecorded) return null;
+        this.bestsRecorded = true;
+        this.save.runsPlayed += 1;
+        const name = t('runs.defaultName', { n: this.save.runsPlayed });
+        const summary = summarizeRun(this.state.run);
+        const { bests, newBests } = recordBests(this.save.bests, summary);
+        const { topRuns, rank } = recordTopRun(this.save.topRuns, { ...summary, name });
+        this.save.bests = bests;
+        this.save.topRuns = topRuns;
+        this.runRank = rank;
+        writeSave(this.storage, this.save);
+        return { summary, bests, newBests, rank, name };
+    }
+
+    // Save the name typed for this run, if it made the top runs and has a
+    // name box. A box left empty keeps the default name.
+    nameRun(name) {
+        if (!this.runRank || name == null) return;
+        this.save.topRuns = renameTopRun(this.save.topRuns, this.runRank, name);
+        writeSave(this.storage, this.save);
+    }
+
     handleGameOver(reason) {
         this.gameOver = true;
-        this.uiManager.showGameOver(reason);
         stopMusic(0.3);
         this.policeSounds.stopAll();
         sfx('gameOver');
 
-        // Simple click to restart
-        this.input.once('pointerdown', () => {
-            this.scene.restart();
-        });
-        // Also enter key
-        this.input.keyboard.once('keydown-ENTER', () => {
-            this.scene.restart();
-        });
-        // Or A / START on a gamepad. Bound only now, so a button held through
-        // the crash has to be pressed again to restart.
+        // A click or tap, ENTER (in the name box too) or pad A / START. The
+        // pad is bound only now, so a button held through the crash has to
+        // be pressed again to restart.
         let restarting = false;
         const restart = () => {
             if (restarting) return;
             restarting = true;
             this.scene.restart();
         };
+        this.uiManager.showGameOver(reason, this.recordRunBests(), restart);
+        this.input.once('pointerdown', restart);
+        this.input.keyboard.once('keydown-ENTER', restart);
         bindPad(this, { a: restart, start: restart });
     }
 
