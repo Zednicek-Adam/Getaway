@@ -1,22 +1,19 @@
 import { CONFIG } from './config';
 import { statsForUpgrades } from './garage';
 import { newRunStats } from './bests';
+import { CARS } from './campaign';
 
 // Pure game state — no Phaser dependencies, unit-testable.
 export class GameState {
-    constructor({ banked = 0, upgrades } = {}) {
-        const stats = statsForUpgrades(upgrades);
+    constructor({ banked = 0, upgrades, car = CARS[0], wallet, crew } = {}) {
+        this.car = car;
+        this.wallet = wallet ?? { banked };
+        this.crew = crew ?? { lives: CONFIG.PLAYER.LIVES };
+        this.applyUpgrades(upgrades);
         this.carried = 0;
-        this.banked = banked;
-        this.lives = CONFIG.PLAYER.LIVES;
-        this.moveDuration = stats.moveDuration; // derived from engine upgrade
-        this.maxFuel = stats.maxFuel;           // derived from fuelTank upgrade
         this.fuel = this.maxFuel;
         this.bombs = 0;
-        this.maxBombs = stats.maxBombs;         // derived from bombBay upgrade
         this.rockets = 0;
-        this.maxRockets = stats.maxRockets;     // derived from rocketRack upgrade
-        this.maxArmor = stats.maxArmor;         // derived from armor upgrade
         this.armor = this.startingArmor();      // rams left to soak before the next one busts you
         this.dents = 0;                         // rams soaked since the last fix; drives the smoke
         this.maxLives = CONFIG.PLAYER.MAX_LIVES;
@@ -37,8 +34,13 @@ export class GameState {
         this.run = newRunStats();               // this run's counters for the summary and bests
     }
 
-    pickupMoney() {
-        this.carried += CONFIG.ECONOMY.MONEY_VALUE;
+    get banked() { return this.wallet.banked; }
+    set banked(value) { this.wallet.banked = value; }
+    get lives() { return this.crew.lives; }
+    set lives(value) { this.crew.lives = value; }
+
+    pickupMoney(value = CONFIG.ECONOMY.MONEY_VALUE) {
+        this.carried += value;
         this.heat += 1;
         this.recomputeStars();
         this.refreshChase();
@@ -160,7 +162,7 @@ export class GameState {
     useNitro() {
         if (this.nitros <= 0 || this.isNitroActive() || this.isOutOfFuel()) return false;
         this.nitros--;
-        this.nitroRemaining = CONFIG.NITRO.DURATION_MS;
+        this.nitroRemaining = CONFIG.NITRO.DURATION_MS * (this.car.boost ?? 1);
         return true;
     }
 
@@ -356,10 +358,10 @@ export class GameState {
     // cap; the points still have to be picked up).
     applyUpgrades(upgrades) {
         const stats = statsForUpgrades(upgrades);
-        this.moveDuration = stats.moveDuration;
-        this.maxFuel = stats.maxFuel;
-        this.maxArmor = stats.maxArmor;
-        this.maxBombs = stats.maxBombs;
+        this.moveDuration = Math.round(stats.moveDuration * this.car.speed);
+        this.maxFuel = stats.maxFuel + this.car.tank - CONFIG.FUEL.MAX;
+        this.maxArmor = stats.maxArmor + this.car.plates - CONFIG.DAMAGE.MAX_ARMOR;
+        this.maxBombs = stats.maxBombs + (this.car.bombs ?? 0);
         this.maxRockets = stats.maxRockets;
     }
 

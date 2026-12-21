@@ -15,7 +15,7 @@ export class NetworkGenerator {
     // Optional railway: `barrier` holds the "x,y" keys roads may never use
     // (track), and each crossing {x, y, axis} is seeded as a short road stub
     // straight through the track, axis 'V' for a road running up-down.
-    constructor(width, height, { barrier = null, crossings = [] } = {}) {
+    constructor(width, height, { barrier = null, crossings = [], profile = {} } = {}) {
         this.width = width;
         this.height = height;
         this.barrier = barrier;
@@ -26,10 +26,10 @@ export class NetworkGenerator {
         this.dy = [-1, 0, 1, 0];
 
         // Generation parameters
-        this.MIN_INTERSECTION_SPACING = 3;
-        this.MIN_SEGMENT_LENGTH = 3;
-        this.MAX_SEGMENT_LENGTH = 7;
-        this.TARGET_ROAD_RATIO = 0.25; // ~25% of usable area should be roads
+        this.MIN_INTERSECTION_SPACING = profile.spacing ?? 3;
+        [this.MIN_SEGMENT_LENGTH, this.MAX_SEGMENT_LENGTH] = profile.segment ?? [3, 7];
+        this.TARGET_ROAD_RATIO = profile.density ?? 0.25;
+        this.bendChance = profile.bends ?? 0.6;
         this.MARGIN = 2; // Keep roads away from the very edge
     }
 
@@ -353,8 +353,8 @@ export class NetworkGenerator {
         // Decide segment style:
         // 40% straight, 35% zig-zag, 25% curved (gradual direction change)
         const style = Math.random();
-        const doZigZag = style < 0.35;
-        const doCurve = style >= 0.35 && style < 0.60;
+        const doZigZag = style < this.bendChance * 0.58;
+        const doCurve = !doZigZag && style < this.bendChance;
 
         for (let i = 0; i < targetLength; i++) {
             // Zig-zag: periodically step perpendicular

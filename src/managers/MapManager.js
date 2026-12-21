@@ -5,6 +5,7 @@ import { CONFIG } from '../config';
 import { buildGroundLayer } from '../cityLayout';
 import { RailLine } from '../railway';
 import { ART } from '../art';
+import { REGIONS, keyOf } from '../campaign';
 
 // Inclusive integer in [min, max] — replaces Phaser.Math.Between so this
 // module stays importable in plain node (tests import it directly).
@@ -13,7 +14,9 @@ function randomIntBetween(min, max) {
 }
 
 export class MapManager {
-    constructor(scene, width, height) {
+    constructor(scene, width, height, region = REGIONS[0]) {
+        this.region = region;
+        this.reserved = new Set();
         this.scene = scene;
         this.width = width;
         this.height = height;
@@ -37,6 +40,12 @@ export class MapManager {
         this.placeStation();
         this.placeFuelStations();
         this.autoTileRoads();
+        this.roads = Array.from(this.computeReachable(this.base.pad.x, this.base.pad.y), key => {
+            const [x, y] = key.split(',').map(Number);
+            return { x, y };
+        });
+        this.spawnable = this.roads.filter(({ x, y }) => !this.isBasePad(x, y) && !this.isRail(x, y) &&
+            !this.isStationPad(x, y) && !this.getFuelStationAt(x, y));
     }
 
     generateProceduralMap() {
@@ -60,7 +69,7 @@ export class MapManager {
                 ...line.cells[i],
                 axis: line.axisAt(i) === 'H' ? 'V' : 'H',
             }));
-            const generator = new NetworkGenerator(this.width, this.height, { barrier, crossings });
+            const generator = new NetworkGenerator(this.width, this.height, { barrier, crossings, profile: this.region.roads });
             this.grid = generator.generate(this.playerSpawnPoint);
 
             // Clean up any remaining dead-ends (safety net)
@@ -71,13 +80,21 @@ export class MapManager {
             this.rail.crossings = planned.filter(i => this.isRoad(line.cells[i].x, line.cells[i].y));
 
             // Verify spawn is still connected to a valid road
-            if (this.isRoad(this.playerSpawnPoint.x, this.playerSpawnPoint.y + 1) &&
-                this.rail.crossings.length >= CONFIG.TRAIN.MIN_CROSSINGS) {
-                success = true;
-                console.log(`Map successfully generated after ${attempts} attempts.`);
+            const { x, y } = this.playerSpawnPoint;
+            if (!this.isRoad(x, y + 1) || !this.isRoad(x + 1, y + 1) || !this.isRoad(x - 1, y + 1) ||
+                this.rail.crossings.length < CONFIG.TRAIN.MIN_CROSSINGS) continue;
+            const connected = this.computeReachable(x, y);
+            // A station and reachable crossings are story requirements. Throw
+            // out isolated loops before picking landmarks, including after pruning.
+            for (let ty = 0; ty < this.height; ty++) {
+                for (let tx = 0; tx < this.width; tx++) {
+                    if (this.isRoad(tx, ty) && !connected.has(tx + ',' + ty)) this.setTile(tx, ty, TILE_TYPES.GRASS);
+                }
             }
+            this.rail.crossings = this.rail.crossings.filter(i => connected.has(keyOf(line.cells[i])));
+            success = this.rail.crossings.length >= CONFIG.TRAIN.MIN_CROSSINGS &&
+                this.stationCandidates(0, 0).length > 0;
         }
-
         if (!success) {
             console.warn("NetworkGenerator failed after 50 attempts. Generating fallback.");
             this.generateFallbackMap();
@@ -88,18 +105,20 @@ export class MapManager {
 
     // A ring road outside the railway (no crossings: the train just circles)
     generateFallbackMap() {
+        // Two linked rings, with straight crossings on all four sides. Even
+        // the deterministic fallback has a station site and a connected garage.
         this.initializeGrid();
-        this.rail.crossings = [];
-        for (let y = 5; y < this.height - 5; y++) {
-            for (let x = 5; x < this.width - 5; x++) {
-                if (x === 5 || x === this.width - 6 || y === 5 || y === this.height - 6) {
-                    this.grid[y][x] = TILE_TYPES.ROAD_GENERIC;
-                }
-            }
-        }
-        for (let y = 2; y <= 5; y++) {
-            this.grid[y][this.playerSpawnPoint.x] = TILE_TYPES.ROAD_GENERIC;
-        }
+        const { x, y } = this.playerSpawnPoint;
+        const street = (ax, ay, bx, by) => {
+            for (let j = ay; j <= by; j++) for (let i = ax; i <= bx; i++) this.setTile(i, j, TILE_TYPES.ROAD_GENERIC);
+        };
+        const right = this.width - 6, bottom = this.height - 6;
+        for (const i of [5, x - 6, x + 5, right]) street(i, 5, i, bottom);
+        for (const j of [5, y - 6, y + 5, bottom]) street(5, j, right, j);
+        street(x - 6, CONFIG.TRAIN.LOOP_INSET + 1, x + 5, CONFIG.TRAIN.LOOP_INSET + 1);
+        street(x - 6, y + 1, x + 5, y + 1);
+        street(x, y, x, y + 1);
+        this.rail.crossings = this.rail.line.cells.flatMap((p, i) => this.isRoad(p.x, p.y) ? [i] : []);
     }
 
     removeDeadEnds() {
@@ -185,7 +204,7 @@ export class MapManager {
 
     // Free ground for a landmark building: neither road nor track
     isLot(x, y) {
-        return this.getTile(x, y) !== null && !this.isRoad(x, y) && !this.isRail(x, y);
+        return this.getTile(x, y) === TILE_TYPES.GRASS && !this.isRail(x, y);
     }
 
     getRandomSpawnPoint() {
@@ -467,34 +486,21 @@ export class MapManager {
     }
 
     spawnRandomCollectibles(count) {
-        let spawned = 0;
-        let attempts = 0;
-        while (spawned < count && attempts < 100) {
-            attempts++;
-            const x = randomIntBetween(1, this.width - 2);
-            const y = randomIntBetween(1, this.height - 2);
-
-            const typeCode = this.getTile(x, y);
-
-            // Check if road, no existing collectible, and keep base/station pads clear
-            if (typeCode !== null && typeCode !== TILE_TYPES.GRASS && typeCode !== TILE_TYPES.BUILDING &&
-                !this.getCollectibleAt(x, y) && !this.isBasePad(x, y) && !this.getFuelStationAt(x, y) &&
-                !this.isStationPad(x, y) && !this.isBlocked(x, y)) {
-                // Weighted type from the spawn table (fuel no longer spawns —
-                // stations are the fuel source). The rail pass only joins the
-                // table once it's unlocked, so the weights may not sum to 1.
-                const weights = this.collectibleWeights();
-                const total = Object.values(weights).reduce((a, b) => a + b, 0);
-                const type = pickCollectibleType(Math.random() * total, weights);
-
-                const item = new Collectible(this.scene, type, x, y);
-                this.collectibles.push(item);
-                spawned++;
-            }
+        // The old fixed 100 random map probes often found just 20 of 50
+        // requested spots. Draw without replacement from real, connected roads.
+        const occupied = new Set(this.collectibles.map(c => c.gridX + ',' + c.gridY));
+        const pool = this.spawnable.filter(p => !occupied.has(keyOf(p)) && !this.reserved.has(keyOf(p)) &&
+            !this.isBlocked(p.x, p.y) && !this.scene.drivers?.some(d =>
+                Math.abs(d.car.gridX - p.x) + Math.abs(d.car.gridY - p.y) <= 1));
+        const weights = { ...this.collectibleWeights(), ...this.region.loot };
+        const total = Object.values(weights).reduce((a, b) => a + b, 0);
+        for (let i = 0; i < count && pool.length; i++) {
+            const [p] = pool.splice(Math.floor(Math.random() * pool.length), 1);
+            const type = pickCollectibleType(Math.random() * total, weights);
+            this.collectibles.push(new Collectible(this.scene, type, p.x, p.y));
         }
     }
 
-    // GameScene swaps this for one that knows the garage unlocks
     collectibleWeights() {
         return CONFIG.COLLECTIBLES.WEIGHTS;
     }
