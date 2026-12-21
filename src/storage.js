@@ -1,5 +1,5 @@
 // Versioned persistent save — personal bests, the top runs and how many
-// runs have been played.
+// runs have been played, plus the rail licence.
 // Pure and Phaser-free; storage is injected so this is unit-testable.
 //
 // Money and garage upgrades used to live here too. Every run now starts at
@@ -16,6 +16,7 @@ export function defaultSave() {
         bests: defaultBests(),
         topRuns: [],
         runsPlayed: 0, // every run ever ended; numbers the default run names
+        unlocks: { railPass: false },
     };
 }
 
@@ -32,6 +33,7 @@ export function sanitizeSave(raw) {
     const runsPlayed = Math.floor(Number(raw.runsPlayed));
     return {
         version: SAVE_VERSION,
+        unlocks: { railPass: raw.unlocks?.railPass === true },
         bests: sanitizeBests(raw.bests),
         topRuns: sanitizeTopRuns(raw.topRuns),
         runsPlayed: Number.isFinite(runsPlayed) && runsPlayed > 0 ? runsPlayed : 0,
