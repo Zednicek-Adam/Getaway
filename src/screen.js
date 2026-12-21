@@ -102,13 +102,8 @@ export function stageOffset(scene) {
     };
 }
 
-// The HUD's coordinate space in a scene whose camera zooms (GameScene on a
-// touch screen). Objects pinned to the screen with scroll factor 0 still zoom
-// with the camera, about the canvas centre, so each HUD layer is a container
-// that undoes the map zoom and applies the HUD's own scale instead: a child at
-// (x, y) lands at uiScale * (x, y) on the canvas. Lay out against width x
-// height, the canvas size in HUD pixels. Children keep scroll factor 0, which
-// is what input hit-testing reads.
+// The last camera draws HUD layers with no zoom. World cameras can follow
+// independent cars without splitting buttons, messages or the central timer.
 export class HudSpace {
     constructor(scene) {
         this.scene = scene;
@@ -116,26 +111,20 @@ export class HudSpace {
         this.setScale(1);
     }
 
-    // Call after the camera zoom or the canvas size changes
+    // Call after a viewport resize
     setScale(uiScale) {
         this.uiScale = uiScale;
         this.width = this.scene.scale.width / uiScale;
         this.height = this.scene.scale.height / uiScale;
-        this.layers.forEach((layer) => this.fit(layer));
+        this.layers.forEach(layer => layer.setScale(uiScale));
     }
 
     // A container for HUD objects, drawn at `depth`
     layer(depth) {
         const layer = this.scene.add.container(0, 0).setScrollFactor(0).setDepth(depth);
+        layer.isHudLayer = true;
+        this.scene.views.forEach(view => view.ignore(layer));
         this.layers.push(layer);
-        this.fit(layer);
-        return layer;
-    }
-
-    fit(layer) {
-        const zoom = this.scene.cameras.main.zoom;
-        const { width, height } = this.scene.scale;
-        const pull = 1 - 1 / zoom;
-        layer.setPosition((width / 2) * pull, (height / 2) * pull).setScale(this.uiScale / zoom);
+        return layer.setScale(this.uiScale);
     }
 }

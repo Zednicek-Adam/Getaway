@@ -14,6 +14,9 @@ const BASE = 'art/';
 
 const SHEETS = {
     playerCar: ['car_player.png', 64, 64],
+    ...Object.fromEntries(['bolt', 'van', 'cab', 'rally', 'ghost'].map(id =>
+        ['car-' + id, ['car_' + id + '.png', 64, 64]])),
+    dispatch: ['dispatch.png', 48, 48],
     policeCar: ['car_police.png', 64, 64],
     swatVan: ['van_swat.png', 64, 64],
     diamondTruck: ['truck_diamond.png', 64, 64],
@@ -30,7 +33,6 @@ const SHEETS = {
     roadblock: ['roadblock.png', 64, 64],
     train: ['train.png', manifest.train.frameSize, manifest.train.frameSize],
     crossing: ['crossing.png', 64, 64],
-    menuCars: ['menu_cars.png', 208, 80],
 };
 
 const IMAGES = {
@@ -46,13 +48,8 @@ const IMAGES = {
     station: 'station.png',
     padStation: 'pad_station.png',
     rail: 'rail.png',
-    panel: 'panel.png',
-    panelGold: 'panel_gold.png',
-    panelRed: 'panel_red.png',
-    menuSky: 'menu_sky.png',
-    menuFar: 'menu_far.png',
-    menuNear: 'menu_near.png',
-    menuStreet: 'menu_street.png',
+    midnight: 'midnight.png',
+    mina: 'mina.png',
     logo: 'logo.png',
 };
 
@@ -88,6 +85,4 @@ export function createAnims(scene) {
     // Crossing lamps alternate while the barriers are down (frame 0/3 = arms up)
     add('crossing-h', 'crossing', 1, 2, 3);
     add('crossing-v', 'crossing', 4, 5, 3);
-    add('menu-player', 'menuCars', 0, 1, 12);
-    add('menu-police', 'menuCars', 2, 3, 6);
 }

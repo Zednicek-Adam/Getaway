@@ -13,12 +13,15 @@
 // size 16, 24px at size 24), so a translation has to fit the same space as the
 // English it replaces.
 
+import { radioText } from './radioText';
+
 export const LANG_KEY = 'getaway-lang';
 export const LANGUAGES = ['en', 'es'];
 const DEFAULT_LANGUAGE = 'en';
 
 export const STRINGS = {
     en: {
+        ...radioText('en'),
         'lang.name': 'ENGLISH',
         'boot.loading': 'LOADING',
 
@@ -184,6 +187,7 @@ export const STRINGS = {
     },
 
     es: {
+        ...radioText('es'),
         'lang.name': 'ESPAÑOL',
         'boot.loading': 'CARGANDO',
 

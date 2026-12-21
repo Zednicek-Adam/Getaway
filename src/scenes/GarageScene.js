@@ -31,10 +31,11 @@ export class GarageScene extends Phaser.Scene {
         this.gameState = data.gameState;
         this.wallet = data.wallet;
         this.onUnlock = data.onUnlock;
+        this.states = data.states;
     }
 
     create() {
-        const { width, height } = useStage(this, () => ({ gameState: this.gameState, wallet: this.wallet, onUnlock: this.onUnlock }));
+        const { width, height } = useStage(this, () => ({ gameState: this.gameState, wallet: this.wallet, onUnlock: this.onUnlock, states: this.states }));
 
         dim(this, 0.72);
 
@@ -164,8 +165,7 @@ export class GarageScene extends Phaser.Scene {
             return;
         }
         sfx('buy');
-        this.gameState.banked = this.wallet.banked;
-        this.gameState.applyUpgrades(this.wallet.upgrades);
+        this.states.forEach(state => state.applyUpgrades(this.wallet.upgrades));
         this.refreshRows();
 
         // Celebrate the newly lit pip
@@ -182,9 +182,8 @@ export class GarageScene extends Phaser.Scene {
             this.flashPriceDenied(this.selectedIndex);
             return;
         }
-        this.gameState.banked = this.wallet.banked;
         sfx('buy');
-        this.gameState.pickupRailPass();
+        this.states.forEach(state => state.pickupRailPass());
         this.onUnlock();
         this.refreshRows();
         sparkBurst(this, row.price.x - 48, row.y, { count: 10, radius: 56, tint: 0xb98af0 });

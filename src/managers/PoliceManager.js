@@ -12,65 +12,66 @@ const UNIT_TYPES = ['police', 'swat'];
 // unit count and speed to the star table each frame, tracks the player's
 // last-known position, and handles despawns and bombed-unit respawns.
 export class PoliceManager {
-    constructor(scene, mapManager, state, playerCar) {
+    constructor(scene, mapManager, drivers) {
         this.scene = scene;
         this.mapManager = mapManager;
-        this.state = state;
-        this.playerCar = playerCar;
+        this.drivers = drivers;
+        this.focus = drivers[0];
+        this.units = [];
+        this.pendingRespawns = [];
+        this.roadblocks = [];
+        this.roadblockTimer = 0;
+        this.helicopter = null;
+    }
 
-        this.units = [];           // PoliceCar / SwatVan instances
-        this.pendingRespawns = []; // { time, type } — destroyed units awaiting replacement
-        this.lastKnown = null;     // { x, y } — where the player was last seen
+    get state() { return this.focus.state; }
+    get playerCar() { return this.focus.car; }
 
-        // Escalation props — roadblocks (4+ stars) + helicopter (5 stars)
-        this.roadblocks = [];      // Roadblock instances (blocked tiles mirrored in mapManager)
-        this.roadblockTimer = 0;   // ms accumulator for the spawn cadence
-        this.helicopter = null;    // Helicopter instance while active
+    // A close suspect wins over one across town. Extra stars attract patrols
+    // from further away, so a crew member can deliberately draw off pursuit.
+    targetFor(unit) {
+        let target = this.focus;
+        let best = -Infinity;
+        for (const driver of this.drivers) {
+            if (!driver.state.isChasing()) continue;
+            const score = driver.state.stars * 4 - this.distanceTo(unit, driver);
+            if (score > best) { target = driver; best = score; }
+        }
+        return target;
+    }
+
+    distanceTo(unit, driver) {
+        return Math.abs(driver.car.gridX - unit.gridX) + Math.abs(driver.car.gridY - unit.gridY);
     }
 
     update(time, delta) {
-        // (a) Reconcile fleet size per unit type to the star table
+        this.focus = this.drivers.reduce((a, b) => {
+            const priority = d => (d.state.isChasing() ? 6 : 0) + d.state.stars;
+            return priority(b) > priority(a) ? b : a;
+        });
+        // Deferred replacements count against the quota. Counting only live
+        // units here used to replace a bombed patrol on the very next frame.
+        this.pendingRespawns = this.pendingRespawns.filter(entry => {
+            entry.remaining -= delta;
+            return entry.remaining > 0;
+        });
         for (const type of UNIT_TYPES) {
+            const pending = this.pendingRespawns.filter(p => p.type === type).length;
             const target = this.targetCount(type);
-            while (this.countOf(type) < target) {
-                this.spawnUnit(type);
-            }
+            while (this.countOf(type) + pending < target) this.spawnUnit(type);
             const surplus = this.countOf(type) - target;
-            if (surplus > 0) {
-                this.despawnFarthest(surplus, type);
-            }
+            if (surplus > 0) this.despawnFarthest(surplus, type);
         }
-
-        // (b) Per-star speed applies to regular police only, mid-move included
-        // (Car.update clamps t at 1, so a shortened duration is safe). SWAT
-        // vans keep their constructor-set duration permanently.
-        const duration = CONFIG.POLICE.BY_STARS[this.state.stars].duration;
         for (const unit of this.units) {
+            unit.driver = this.targetFor(unit);
+            unit.target = unit.driver.car;
             if (unit.unitType === 'police') {
-                unit.moveConfig.duration = duration;
+                unit.moveConfig.duration = CONFIG.POLICE.BY_STARS[unit.driver.state.stars].duration;
             }
-        }
-
-        // (c) Drive the units
-        for (const unit of this.units) {
             unit.update(time, delta);
         }
+        for (const d of this.drivers) if (this.isPlayerSpotted(d)) this.onChaseEvent(d);
 
-        // (d) Track the player's position while any unit has eyes on them
-        if (this.isPlayerSpotted()) {
-            this.lastKnown = { x: this.playerCar.gridX, y: this.playerCar.gridY };
-        }
-
-        // (e) Queued respawns whose time arrived (skip when that type is full).
-        // Entries are pushed in time order, so the head is always the earliest.
-        while (this.pendingRespawns.length > 0 && this.pendingRespawns[0].time <= time) {
-            const entry = this.pendingRespawns.shift();
-            if (this.countOf(entry.type) < this.targetCount(entry.type)) {
-                this.spawnUnit(entry.type);
-            }
-        }
-
-        // (f) Escalation — roadblocks + helicopter, gated on the star flags
         const cfg = CONFIG.POLICE.BY_STARS[this.state.stars];
 
         // Roadblocks: drop one every INTERVAL_MS while chasing at 4+, capped
@@ -89,7 +90,7 @@ export class PoliceManager {
         }
 
         // Helicopter: exists only at 5★ while chasing; follows the player in px space
-        if (cfg.heli && this.state.isChasing()) {
+        if (cfg.heli && this.state.isChasing() && !this.mapManager.region.canopy) {
             if (!this.helicopter) {
                 this.helicopter = new Helicopter(
                     this.scene, this.playerCar.visual.x, this.playerCar.visual.y - 400);
@@ -102,7 +103,8 @@ export class PoliceManager {
     }
 
     targetCount(type) {
-        return CONFIG.POLICE.BY_STARS[this.state.stars].units[type] || 0;
+        const count = CONFIG.POLICE.BY_STARS[this.state.stars].units[type] || 0;
+        return type === 'police' && this.drivers.length > 1 ? count + 1 : count;
     }
 
     countOf(type) {
@@ -110,9 +112,11 @@ export class PoliceManager {
     }
 
     spawnUnit(type) {
-        const spawn = this.mapManager.getSpawnPointAwayFrom(
+        const viable = this.mapManager.spawnable.filter(p => !this.mapManager.isBlocked(p.x, p.y) &&
+            this.drivers.every(d => Math.abs(d.car.gridX - p.x) + Math.abs(d.car.gridY - p.y) >= CONFIG.POLICE.SPAWN_MIN_DIST) &&
+            this.units.every(u => Math.abs(u.gridX - p.x) + Math.abs(u.gridY - p.y) > 4));
+        const spawn = viable[Math.floor(Math.random() * viable.length)] ?? this.mapManager.getSpawnPointAwayFrom(
             this.playerCar.gridX, this.playerCar.gridY, CONFIG.POLICE.SPAWN_MIN_DIST);
-
         const unit = type === 'swat'
             ? new SwatVan(this.scene, spawn.x, spawn.y, this.mapManager, this.playerCar, this)
             : new PoliceCar(this.scene, spawn.x, spawn.y, this.mapManager, this.playerCar, this);
@@ -125,9 +129,7 @@ export class PoliceManager {
     // within the spot radius never vanish in view (deferred — retried next
     // frame naturally)
     despawnFarthest(n, type) {
-        const px = this.playerCar.gridX;
-        const py = this.playerCar.gridY;
-        const manhattan = (u) => Math.abs(u.gridX - px) + Math.abs(u.gridY - py);
+        const manhattan = u => Math.min(...this.drivers.map(d => this.distanceTo(u, d)));
 
         const candidates = this.units
             .filter(u => u.unitType === type)
@@ -144,7 +146,7 @@ export class PoliceManager {
     destroyUnit(unit) {
         this.removeUnit(unit);
         this.pendingRespawns.push({
-            time: this.scene.time.now + CONFIG.POLICE.RESPAWN_AFTER_BOMB_MS,
+            remaining: CONFIG.POLICE.RESPAWN_AFTER_BOMB_MS,
             type: unit.unitType,
         });
     }
@@ -175,7 +177,7 @@ export class PoliceManager {
         }
         this.units = [];
         this.pendingRespawns = [];
-        this.lastKnown = null;
+        for (const d of this.drivers) d.lastKnown = null;
 
         // Tear down roadblocks (also clears the blocked overlay) and the heli
         this.despawnRoadblocks();
@@ -186,31 +188,18 @@ export class PoliceManager {
         }
     }
 
-    isPlayerSpotted() {
-        if (!this.state.isChasing()) return false;
-
-        // The helicopter spotlight sees the player regardless of ground units —
-        // this OR keeps the countdown floor pinned indefinitely while overhead.
-        if (this.isHeliOverhead()) return true;
-
-        // Cops held at lowered barriers across the loop can't see past the train
-        const px = this.playerCar.gridX;
-        const py = this.playerCar.gridY;
-        const rail = this.scene.railManager;
-        return this.units.some(u =>
-            Math.abs(u.gridX - px) + Math.abs(u.gridY - py) <= CONFIG.CHASE.SPOT_RADIUS &&
-            !(rail && rail.blocksView(u, this.playerCar)));
+    isPlayerSpotted(driver = this.focus) {
+        if (!driver.state.isChasing()) return false;
+        if (this.isHeliOverhead(driver)) return true;
+        const radius = (this.mapManager.region.sight ?? CONFIG.CHASE.SPOT_RADIUS) - (driver.state.car.stealth ?? 0);
+        return this.units.some(u => !u.stunRemaining && this.distanceTo(u, driver) <= radius &&
+            !this.scene.railManager.blocksView(u, driver.car));
     }
 
-    isHeliOverhead() {
-        return !!this.helicopter &&
-            this.helicopter.isOverPlayer(this.playerCar.visual.x, this.playerCar.visual.y);
+    isHeliOverhead(driver = this.focus) {
+        return !!this.helicopter && this.helicopter.isOverPlayer(driver.car.visual.x, driver.car.visual.y);
     }
 
-    // Walk from the player's tile along their facing over road tiles, up to
-    // MAX_AHEAD steps; the final tile reached is the candidate. Reject on any
-    // of the conditions inline. The cadence timer is already reset by the
-    // caller, so a rejection simply means "no block this interval".
     trySpawnRoadblock() {
         const player = this.playerCar;
 
@@ -235,6 +224,8 @@ export class PoliceManager {
 
         // Rejection conditions
         if (steps < CONFIG.ROADBLOCK.MIN_AHEAD) return;                 // too close / road too short
+        if (this.mapManager.reserved.has(x + ',' + y) || this.mapManager.isStationPad(x, y)) return;
+        if (this.drivers.some(d => Math.abs(d.car.gridX - x) + Math.abs(d.car.gridY - y) < 4)) return;
         if (this.mapManager.isBasePad(x, y)) return;                    // never on the safehouse pad
         if (this.mapManager.getFuelStationAt(x, y)) return;            // never on a fuel pad
         if (this.mapManager.isBlocked(x, y)) return;                    // already blocked
@@ -244,7 +235,7 @@ export class PoliceManager {
         if (x === player.targetX && y === player.targetY) return;      // player's target tile
         // Never bury a laid bomb — it could never detonate (cops route around
         // blocked tiles, so nothing would ever trigger its collision).
-        if ((this.scene.bombs || []).some(b => b.gridX === x && b.gridY === y)) return;
+        if (this.scene.weapons.bombs.some(b => b.gridX === x && b.gridY === y)) return;
 
         this.mapManager.setBlocked(x, y, true);
         this.roadblocks.push(new Roadblock(this.scene, x, y));
@@ -273,11 +264,11 @@ export class PoliceManager {
     }
 
     // A chase (re)started or refreshed — the cops know where it happened
-    onChaseEvent() {
-        this.lastKnown = { x: this.playerCar.gridX, y: this.playerCar.gridY };
+    onChaseEvent(driver = this.focus) {
+        driver.lastKnown = { x: driver.car.gridX, y: driver.car.gridY };
     }
 
     getCollidingUnit(carsCollide, playerCar) {
-        return this.units.find(unit => carsCollide(playerCar, unit)) || null;
+        return this.units.find(unit => !unit.stunRemaining && carsCollide(playerCar, unit)) || null;
     }
 }

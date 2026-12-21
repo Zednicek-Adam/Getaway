@@ -61,7 +61,7 @@ export class PoliceCar extends Car {
     }
 
     isChaseActive() {
-        return !!this.manager && this.manager.state.isChasing();
+        return !!this.driver?.state.isChasing();
     }
 
     updateSiren(delta) {
@@ -114,14 +114,14 @@ export class PoliceCar extends Car {
         if (validMoves.length === 0) return; // Stuck?
 
         const mode = this.isChaseActive()
-            ? CONFIG.POLICE.BY_STARS[this.manager.state.stars].ai
+            ? CONFIG.POLICE.BY_STARS[this.driver.state.stars].ai
             : 'roam';
 
         let bestMove = null;
         if (mode !== 'roam') {
             const goal = this.pickChaseGoal(mode);
             // Parked beside the crossing the rail-riding player must use: wait
-            if (goal && goal.x === this.gridX && goal.y === this.gridY && this.manager.state.onRails) {
+            if (goal && goal.x === this.gridX && goal.y === this.gridY && this.driver.state.onRails) {
                 return 'hold';
             }
             if (goal) {
@@ -146,7 +146,7 @@ export class PoliceCar extends Car {
         // The player is on the track where no cop can follow: wait for them
         // beside a crossing instead
         const rail = this.scene.railManager;
-        if (rail && this.manager && this.manager.state.onRails) {
+        if (rail && this.manager && this.driver.state.onRails) {
             return rail.policeGoal(this, player, mode);
         }
 
@@ -169,7 +169,7 @@ export class PoliceCar extends Car {
             if (dist <= CONFIG.POLICE.AWARE_RADIUS) {
                 return { x: player.gridX, y: player.gridY };
             }
-            const lastKnown = this.manager?.lastKnown;
+            const lastKnown = this.driver?.lastKnown;
             if (!lastKnown) return null;
             if (lastKnown.x === this.gridX && lastKnown.y === this.gridY) {
                 this.searchedLastKnown = { x: lastKnown.x, y: lastKnown.y };

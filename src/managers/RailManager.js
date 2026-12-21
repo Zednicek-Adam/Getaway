@@ -42,7 +42,10 @@ export class RailManager {
         const startArc = this.station
             ? this.line.arcMid(stationIndex) + 1.5 + this.line.arcLength / 2
             : 0;
-        this.run = new TrainRun(this.line, { cars: kinds.length, stationIndex, startArc });
+        const cfg = { ...CONFIG.TRAIN, MS_PER_TILE: this.map.region.railSpeed ?? CONFIG.TRAIN.MS_PER_TILE };
+        this.run = new TrainRun(this.line, { cars: kinds.length, stationIndex, startArc, cfg });
+        // The first service is a gold train. Normal timetables resume after that.
+        this.run.flagVault();
         this.train = new Train(scene, this.run, kinds);
         this.crossings = this.crossingIndices.map(i =>
             new LevelCrossing(scene, this.line.cells[i], this.line.axisAt(i)));
@@ -71,6 +74,14 @@ export class RailManager {
     isTrainAt(x, y) {
         const i = this.line.indexOf(x, y);
         return i >= 0 && this.occupied.has(i);
+    }
+
+    // Test the actual silhouettes. Reserving both endpoints of a tile move
+    // killed drivers a full car length before contact and after narrow escapes.
+    hits(car) {
+        if (!this.run.moving) return false;
+        const { x, y } = car.visual;
+        return this.train.sprites.some(s => Math.hypot(s.x - x, s.y - y) < TILE_SIZE * 0.72);
     }
 
     // Only a moving train hurts; a standing one is just in the way

@@ -10,11 +10,11 @@
 
 export const LOOPS = {
     // Patrol car: the long rise and fall of a wailing siren
-    wail: { kind: 'siren', wave: 'square', sweep: 'triangle', low: 650, high: 1350, rate: 0.32, cutoff: 2400, vol: 0.09 },
+    wail: { kind: 'siren', wave: 'triangle', sweep: 'sine', low: 501, high: 1020, rate: 0.39, cutoff: 1860, vol: 0.072 },
     // SWAT van: lower, rougher and much faster
-    yelp: { kind: 'siren', wave: 'sawtooth', sweep: 'triangle', low: 420, high: 820, rate: 3.4, cutoff: 1500, vol: 0.1 },
+    yelp: { kind: 'siren', wave: 'sawtooth', sweep: 'triangle', low: 357, high: 765, rate: 2.85, cutoff: 1260, vol: 0.081 },
     // Helicopter
-    rotor: { kind: 'rotor', chop: 10, cutoff: 420, thump: 52, vol: 0.22 },
+    rotor: { kind: 'rotor', chop: 10, cutoff: 420, thump: 57, vol: 0.166 },
 };
 
 // Each kind of unit has its own sound: patrol cars wail, SWAT vans yelp,
@@ -33,6 +33,19 @@ export const HEARING = {
 // player. The level falls off with the square of the distance, so a unit is
 // faint at the edge of hearing and loud when it's on your bumper. Pan stops
 // short of hard left/right so nothing goes silent in one ear.
+// A siren or train gets one voice at the louder seat, even when both
+// drivers can hear it. Favour the corresponding side in split-screen.
+export function closestMix(source, listeners, ear) {
+    let best = { level: 0, pan: 0 };
+    listeners.forEach(({ x, y }, i) => {
+        const mix = spatialMix(source.x - x, source.y - y, ear);
+        if (mix.level <= best.level) return;
+        if (listeners.length > 1) mix.pan = (i ? 0.38 : -0.38) + mix.pan * 0.45;
+        best = mix;
+    });
+    return best;
+}
+
 export function spatialMix(dx, dy, { range, panWidth }) {
     const near = Math.max(0, 1 - Math.hypot(dx, dy) / range);
     const side = Math.max(-1, Math.min(1, dx / panWidth));

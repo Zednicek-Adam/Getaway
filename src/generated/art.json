@@ -1014,6 +1014,19 @@
   "margin": 1,
   "spacing": 2
  },
+ "dispatch": {
+  "tape": 0,
+  "crate": 1,
+  "battery": 2,
+  "relay": 3,
+  "tower": 4,
+  "key": 5,
+  "switch": 6,
+  "vault": 7,
+  "home": 8,
+  "air": 9,
+  "cat": 10
+ },
  "pickups": {
   "coin": 0,
   "repair": 6,
@@ -1055,7 +1068,7 @@
   "frameSize": 80
  },
  "logo": {
-  "width": 736,
-  "height": 196
+  "width": 690,
+  "height": 192
  }
 }

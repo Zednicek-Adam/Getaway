@@ -1,6 +1,8 @@
 import Phaser from 'phaser';
 import { BootScene } from './scenes/BootScene';
 import { MenuScene } from './scenes/MenuScene';
+import { RouteScene } from './scenes/RouteScene';
+import { DebriefScene } from './scenes/DebriefScene';
 import { GameScene } from './scenes/GameScene';
 import { PauseScene } from './scenes/PauseScene';
 import { GarageScene } from './scenes/GarageScene';
@@ -11,10 +13,8 @@ import { TILE_SIZE, VIEWPORT_WIDTH, VIEWPORT_HEIGHT } from './constants';
 import { getBrowserStorage } from './storage';
 import { initLanguage, getLanguage } from './i18n';
 import { gameSizeFor, watchScreen } from './screen';
-import { touchControlsActive } from './ui/touchControls';
 
-// Phones and tablets fill the page; desktops keep the 4:3 design size
-const fillPage = touchControlsActive();
+// Fit the world to the window. Menus keep a safe 1280x960 centre stage.
 const pageSize = () => {
   const app = document.getElementById('app');
   return { width: app.clientWidth, height: app.clientHeight };
@@ -22,8 +22,7 @@ const pageSize = () => {
 
 const config = {
   type: Phaser.AUTO,
-  // The 1280x960 design size. Touch screens swap in the page's own shape at
-  // boot (see screen.js).
+  // Fallback while the page is still measuring.
   width: VIEWPORT_WIDTH * TILE_SIZE,
   height: VIEWPORT_HEIGHT * TILE_SIZE,
   backgroundColor: '#0b0c14',
@@ -31,12 +30,7 @@ const config = {
   // Nearest-neighbour sampling + whole-pixel rendering keeps every sprite crisp
   pixelArt: true,
   scale: {
-    // The design resolution (1280x960) is taller than most browser viewports,
-    // so centering alone would push the bottom of the canvas off-screen. FIT
-    // scales it down to the largest size that fits, preserving aspect ratio,
-    // and CENTER_BOTH centers the result. On a touch screen the game size
-    // already has the page's shape, so FIT fills the page with no bars.
-    // Phaser transforms pointer input to match.
+    // FIT keeps pointer coordinates stable even during orientation changes.
     mode: Phaser.Scale.FIT,
     autoCenter: Phaser.Scale.CENTER_BOTH,
   },
@@ -51,24 +45,25 @@ const config = {
       debug: false,
     },
   },
-  scene: [BootScene, MenuScene, GameScene, PauseScene, GarageScene, InstructionsScene, CreditsScene, BestRunsScene],
+  scene: [BootScene, MenuScene, RouteScene, GameScene, DebriefScene, PauseScene, GarageScene, InstructionsScene, CreditsScene, BestRunsScene],
 };
 
 // Every scene reads the language through t(), so it has to be settled first
 initLanguage(getBrowserStorage(), navigator.language);
 document.documentElement.lang = getLanguage();
 
-// Wait for the font to load before creating the game
-window.addEventListener('load', () => {
-  // A small delay to ensure the webfont is processed by the browser
-  setTimeout(() => {
-    if (fillPage) {
-      const { width, height } = pageSize();
-      Object.assign(config, gameSizeFor(width, height, true));
-    }
-    const game = new Phaser.Game(config);
-    if (fillPage) watchScreen(game, pageSize);
-    // Dev-server only: lets the console (and screenshot scripts) reach scenes
-    if (import.meta.env.DEV) window.game = game;
-  }, 100);
+// Canvas text is rasterised once. Resolve both local faces before the first
+// scene, with a fallback if fonts are disabled in this browser.
+window.addEventListener('load', async () => {
+  if (document.fonts) {
+    await Promise.allSettled([
+      document.fonts.load('16px "Press Start 2P"'),
+      document.fonts.load('bold 24px "Chakra Petch"'),
+    ]);
+  }
+  const { width, height } = pageSize();
+  Object.assign(config, gameSizeFor(width, height, true));
+  const game = new Phaser.Game(config);
+  watchScreen(game, pageSize);
+  if (import.meta.env.DEV) window.game = game;
 });

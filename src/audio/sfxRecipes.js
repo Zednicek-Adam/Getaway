@@ -1,16 +1,7 @@
-// Every sound effect as data: a list of voices that sound.js synthesises on
-// the fly with Web Audio, so effects cost no downloads. The voices are the
-// same NES-style channels the theme uses: square and triangle tones plus a
-// noise channel. Pure and Phaser-free so the table is unit-testable.
-//
-// A voice:
-//   wave    'square' | 'triangle' | 'sawtooth' | 'sine' | 'noise'
-//   at      start, in seconds from the trigger
-//   dur     length in seconds; the voice fades out over it
-//   vol     peak gain (0..1)
-//   freq    pitch in Hz (tones only); `to` slides the pitch there over dur
-//   filter  optional { type, freq, to, q }: a biquad, `to` sweeps its cutoff
-//   flat    true holds the volume to the end instead of fading from the start
+// A shared radio signature runs through pickups, tuning and region clears.
+// Tones use Hz, seconds and peak gain. Filtered noise supplies the transients.
+// Keeping these voices as data also makes their envelopes testable without
+// a browser or audio device.
 
 const SEMITONES = { C: 0, D: 2, E: 4, F: 5, G: 7, A: 9, B: 11 };
 
@@ -25,131 +16,136 @@ export function noteFreq(name) {
 }
 
 // A run of notes, one every `step` seconds, each ringing for `ring` seconds
-function melody(wave, notes, { step, ring = step, vol, at = 0 }) {
-    return notes.map((note, i) => ({ wave, at: at + i * step, dur: ring, vol, freq: noteFreq(note) }));
+function tone(wave, freq, dur, vol, at = 0, to = freq, hold = 0) {
+    return { wave, freq, dur, vol, at, to, hold };
+}
+
+function noise(freq, to, dur, vol, at = 0, type = 'lowpass', q = 0.8) {
+    return { wave: 'noise', filter: { type, freq, to, q }, dur, vol, at };
+}
+
+function phrase(notes, step = 0.056, vol = 0.16, at = 0, ring = 0.32) {
+    return notes.flatMap((note, i) => {
+        const f = noteFreq(note);
+        const t = at + i * step;
+        return [tone('triangle', f, ring, vol, t), tone('sine', 2.01 * f, ring * 0.55, vol * 0.27, t)];
+    });
+}
+
+// A pair of slightly sagging reeds. Different models transpose the whole horn.
+function beep(at, length) {
+    return [355, 442].map(f => ({
+        ...tone('sawtooth', f * 1.02, length, 0.093, at, f * 0.985, length * 0.58),
+        filter: { type: 'lowpass', freq: 1690, to: 990 },
+    }));
+}
+
+function chime(at) {
+    return [740, 1114, 1936].map((f, i) => tone('sine', f, 0.84 - i * 0.116, 0.138 / (1 + i), at));
+}
+
+function hit(at, scale) {
+    return [
+        noise(3200, 170, 0.29, 0.38 * scale, at),
+        tone('sine', 178, 0.32, 0.36 * scale, at, 48),
+        noise(4200, 6200, 0.18, 0.09 * scale, at + 0.037, 'highpass'),
+    ];
 }
 
 export const SFX = {
-    // --- menus ---------------------------------------------------------
-    menuMove: [{ wave: 'square', at: 0, dur: 0.04, vol: 0.08, freq: noteFreq('E6') }],
-    menuSelect: melody('square', ['B5', 'E6'], { step: 0.05, ring: 0.08, vol: 0.1 }),
-
-    // --- pickups -------------------------------------------------------
-    // The classic two-note coin
-    coin: [
-        { wave: 'square', at: 0, dur: 0.06, vol: 0.1, freq: noteFreq('B5') },
-        { wave: 'square', at: 0.06, dur: 0.22, vol: 0.1, freq: noteFreq('E6') },
-    ],
-    // Bomb, rocket, armor, nitro: a quick rising triad
-    powerUp: melody('triangle', ['E5', 'G#5', 'B5', 'E6'], { step: 0.045, ring: 0.09, vol: 0.32 }),
-    life: melody('square', ['E5', 'G5', 'E6', 'C6', 'D6', 'G6'], { step: 0.08, ring: 0.1, vol: 0.08 }),
-    // Ramming the diamond car: a glittering run with a softer echo behind it
-    diamond: [
-        ...melody('square', ['E6', 'G6', 'B6', 'E7'], { step: 0.05, ring: 0.12, vol: 0.08 }),
-        ...melody('square', ['E6', 'G6', 'B6', 'E7'], { step: 0.05, ring: 0.12, vol: 0.03, at: 0.12 }),
-        { wave: 'noise', at: 0, dur: 0.35, vol: 0.05, filter: { type: 'highpass', freq: 7000 } },
-    ],
-    // Depositing at the safehouse: register bell over a cash-drawer rattle
+    menuMove: [noise(1600, 850, 0.046, 0.13), tone('sine', 575, 0.072, 0.112, 0, 380)],
+    menuSelect: [...phrase(['A4', 'E5'], 0.056), noise(2450, 1000, 0.1, 0.11, 0, 'bandpass')],
+    coin: [...phrase(['E5', 'B5'], 0.039, 0.16), tone('sine', 2410, 0.16, 0.036, 0.042)],
+    powerUp: phrase(['A4', 'C#5', 'E5', 'F#5'], 0.044, 0.14),
+    life: [...phrase(['A4', 'C#5', 'A5', 'E5', 'B5'], 0.073), tone('triangle', 220, 0.6, 0.16)],
+    diamond: [...phrase(['B5', 'D6', 'F#6', 'A6']), ...phrase(['D5', 'F#5', 'B5'], 0.085, 0.12, 0.12)],
     bank: [
-        { wave: 'noise', at: 0, dur: 0.08, vol: 0.12, filter: { type: 'highpass', freq: 5000 } },
-        ...melody('square', ['B5', 'E6', 'G#6', 'B6'], { step: 0.06, ring: 0.1, vol: 0.09 }),
-        { wave: 'triangle', at: 0.24, dur: 0.5, vol: 0.3, freq: noteFreq('E6') },
+        noise(1100, 4200, 0.08, 0.2), ...chime(0.055), ...phrase(['A4', 'E5', 'A5', 'C#6'], 0.061, 0.145),
+        tone('triangle', 110, 0.46, 0.23, 0.174),
     ],
-
-    // --- heat ------------------------------------------------------------
-    // A star gained: a quick hi-lo blip, the music's siren in miniature
-    wanted: melody('square', ['D6', 'A5', 'D6', 'A5'], { step: 0.09, ring: 0.08, vol: 0.06 }),
-    // Back to 0 stars: lost them
-    escaped: melody('triangle', ['D5', 'F5', 'A5', 'D6'], { step: 0.07, ring: 0.16, vol: 0.3 }),
-
-    // --- the police ------------------------------------------------------
-    // A roadblock dropping into the road ahead: barriers hitting tarmac
-    roadblock: [
-        { wave: 'square', at: 0, dur: 0.12, vol: 0.07, freq: 220, to: 160 },
-        { wave: 'noise', at: 0, dur: 0.1, vol: 0.2, filter: { type: 'bandpass', freq: 2500, q: 3 } },
-        { wave: 'square', at: 0.11, dur: 0.12, vol: 0.06, freq: 200, to: 140 },
-        { wave: 'noise', at: 0.11, dur: 0.1, vol: 0.16, filter: { type: 'bandpass', freq: 2200, q: 3 } },
+    wanted: [
+        noise(2300, 1500, 0.125, 0.1, 0, 'bandpass'),
+        tone('triangle', 440, 0.16, 0.14, 0.04, 704, 0.071),
+        tone('triangle', 704, 0.23, 0.135, 0.13, 480),
     ],
-    // A SWAT van taking a hit and staying up: armour ringing
-    clang: [
-        { wave: 'square', at: 0, dur: 0.35, vol: 0.06, freq: 1250, to: 1150 },
-        { wave: 'triangle', at: 0, dur: 0.45, vol: 0.2, freq: 1870 },
-        { wave: 'noise', at: 0, dur: 0.06, vol: 0.2, filter: { type: 'highpass', freq: 3000 } },
-    ],
-
-    // --- weapons ---------------------------------------------------------
-    bombDrop: [
-        { wave: 'triangle', at: 0, dur: 0.09, vol: 0.4, freq: 330, to: 110 },
-        { wave: 'noise', at: 0, dur: 0.03, vol: 0.08, filter: { type: 'highpass', freq: 3000 } },
-    ],
+    escaped: phrase(['E5', 'D5', 'A4', 'A5'], 0.064, 0.125),
+    roadblock: [0, 0.122].flatMap(at => [
+        ...hit(at, 0.45), tone('triangle', 295, 0.2, 0.168, at, 172),
+    ]),
+    clang: [...chime(0), noise(5200, 2700, 0.08, 0.24), tone('sine', 480, 0.12, 0.19, 0, 180)],
+    bombDrop: [...hit(0, 0.52), tone('triangle', 570, 0.11, 0.21, 0.042, 135)],
     explosion: [
-        { wave: 'noise', at: 0, dur: 0.7, vol: 0.45, filter: { type: 'lowpass', freq: 3000, to: 120 } },
-        { wave: 'sine', at: 0, dur: 0.35, vol: 0.5, freq: 110, to: 35 },
+        ...hit(0, 1), noise(1700, 78, 1.1, 0.37, 0.024), tone('sine', 97, 0.71, 0.4, 0.022, 29),
+        noise(3240, 220, 0.48, 0.13, 0.147), noise(4220, 1030, 0.34, 0.075, 0.265),
     ],
-    // A rocket that ran out of road or range
-    fizzle: [{ wave: 'noise', at: 0, dur: 0.18, vol: 0.15, filter: { type: 'bandpass', freq: 1800, to: 600, q: 2 } }],
+    fizzle: [noise(3000, 580, 0.36, 0.19, 0, 'bandpass', 2)],
     rocket: [
-        { wave: 'noise', at: 0, dur: 0.4, vol: 0.18, filter: { type: 'bandpass', freq: 700, to: 3500, q: 1.5 } },
-        { wave: 'square', at: 0, dur: 0.25, vol: 0.05, freq: 220, to: 880 },
+        ...hit(0, 0.67), noise(620, 4200, 0.57, 0.27, 0.04, 'bandpass', 1.2),
+        tone('triangle', 205, 0.32, 0.17, 0.036, 1480, 0.1),
     ],
     nitro: [
-        { wave: 'sawtooth', at: 0, dur: 0.5, vol: 0.12, freq: 110, to: 660, filter: { type: 'lowpass', freq: 800, to: 4000 } },
-        { wave: 'noise', at: 0, dur: 0.5, vol: 0.12, filter: { type: 'highpass', freq: 1500, to: 6000 } },
+        tone('sine', 166, 0.74, 0.15, 0, 770, 0.14),
+        tone('triangle', 81, 0.66, 0.15, 0, 837, 0.1),
+        noise(970, 6900, 0.85, 0.29, 0, 'bandpass', 1.24),
+        noise(4500, 1500, 0.73, 0.06, 0.2, 'highpass'),
     ],
-
-    // --- the car ---------------------------------------------------------
-    ram: [
-        { wave: 'noise', at: 0, dur: 0.16, vol: 0.35, filter: { type: 'lowpass', freq: 1500, to: 200 } },
-        { wave: 'square', at: 0, dur: 0.12, vol: 0.08, freq: 140, to: 60 },
+    skid: [
+        noise(1120, 470, 0.24, 0.12, 0, 'bandpass', 1.8),
+        tone('sine', 890, 0.16, 0.022, 0.012, 517),
     ],
-    crash: [
-        { wave: 'noise', at: 0, dur: 0.35, vol: 0.45, filter: { type: 'lowpass', freq: 2500, to: 150 } },
-        { wave: 'square', at: 0, dur: 0.2, vol: 0.1, freq: 120, to: 40 },
-        { wave: 'noise', at: 0.05, dur: 0.25, vol: 0.08, filter: { type: 'highpass', freq: 4000 } },
+    splash: [noise(560, 2700, 0.36, 0.24), ...phrase(['B4', 'E5'], 0.088, 0.125)],
+    nearMiss: [
+        noise(2900, 100, 0.52, 0.22, 0, 'bandpass', 1.3),
+        tone('sine', 434, 0.33, 0.12, 0.018, 116, 0.037), ...phrase(['C#5', 'E5'], 0.05, 0.13, 0.13),
     ],
-    // Losing a life: a falling square and a crunch
-    busted: [
-        { wave: 'noise', at: 0, dur: 0.3, vol: 0.35, filter: { type: 'lowpass', freq: 2000, to: 150 } },
-        { wave: 'square', at: 0.05, dur: 0.6, vol: 0.09, freq: noteFreq('E5'), to: noteFreq('E3') },
-    ],
-    // Out of lives, about 3.5 s, in the gameplay track's D minor. A siren
-    // right on top of you and screeching tyres; the cell door slams as the
-    // GAME OVER panel lands (it bounces in over ~0.5 s); then a falling riff
-    // over a walking bass, ending on a long D minor chord whose top note sags.
+    ram: [...hit(0, 0.84), tone('triangle', 185, 0.182, 0.13, 0, 46)],
+    crash: [...hit(0, 0.88), ...hit(0.08, 0.56), noise(3000, 110, 0.6, 0.15, 0.11)],
+    busted: [...hit(0, 0.88), tone('triangle', 553, 0.66, 0.21, 0.05, 98, 0.15), ...phrase(['E4', 'C4'], 0.1, 0.18, 0.19)],
     gameOver: [
-        // The cops pull up
-        ...melody('square', ['D6', 'A5', 'D6'], { step: 0.2, ring: 0.18, vol: 0.07 }),
-        { wave: 'noise', at: 0, dur: 0.45, vol: 0.08, filter: { type: 'bandpass', freq: 3200, to: 1400, q: 8 } },
-        // The door slams
-        { wave: 'noise', at: 0.62, dur: 0.32, vol: 0.45, filter: { type: 'lowpass', freq: 900, to: 90 } },
-        { wave: 'sine', at: 0.62, dur: 0.3, vol: 0.5, freq: 95, to: 40 },
-        // The riff, and the slow sag at its end
-        ...melody('square', ['A5', 'G5', 'F5', 'E5'], { step: 0.14, ring: 0.13, vol: 0.09, at: 0.95 }),
-        { wave: 'square', at: 1.51, dur: 0.3, vol: 0.09, freq: noteFreq('D5') },
-        { wave: 'square', at: 1.85, dur: 0.3, vol: 0.09, freq: noteFreq('C#5') },
-        { wave: 'square', at: 2.2, dur: 1.3, vol: 0.09, freq: noteFreq('A5'), to: noteFreq('F5') },
-        // Bass: D, Bb, A, then down to the low D
-        { wave: 'triangle', at: 0.95, dur: 0.5, vol: 0.4, freq: noteFreq('D3') },
-        { wave: 'triangle', at: 1.51, dur: 0.32, vol: 0.4, freq: noteFreq('Bb2') },
-        { wave: 'triangle', at: 1.85, dur: 0.32, vol: 0.4, freq: noteFreq('A2') },
-        { wave: 'triangle', at: 2.2, dur: 1.3, vol: 0.45, freq: noteFreq('D2') },
-        // The final chord under the sagging note
-        ...['D4', 'F4', 'A4'].map((note) => ({ wave: 'square', at: 2.2, dur: 1.3, vol: 0.035, freq: noteFreq(note) })),
+        ...hit(0, 0.85), noise(3080, 320, 0.54, 0.18, 0.07, 'bandpass'),
+        ...phrase(['F#5', 'E5', 'C#5', 'A4', 'G#4'], 0.161, 0.18, 0.17, 0.62),
+        ...phrase(['D3', 'B2', 'F#2'], 0.322, 0.25, 0.17, 1.22),
+        tone('triangle', 329.63, 1.4, 0.15, 0.98, 164.82),
     ],
-    push: [{ wave: 'noise', at: 0, dur: 0.07, vol: 0.18, filter: { type: 'lowpass', freq: 500 } }],
-    // The engine coughing out as the tank runs dry
-    stall: [
-        { wave: 'square', at: 0, dur: 0.08, vol: 0.07, freq: 180, to: 120 },
-        { wave: 'square', at: 0.14, dur: 0.08, vol: 0.06, freq: 150, to: 100 },
-        { wave: 'square', at: 0.3, dur: 0.22, vol: 0.05, freq: 120, to: 50 },
+    push: [noise(680, 210, 0.11, 0.2), tone('sine', 131, 0.09, 0.088, 0, 76)],
+    stall: [0, 0.157, 0.33].flatMap((at, i) => [
+        noise(550, 170, 0.2, 0.3, at), tone('triangle', 165 - i * 21, 0.25, 0.18, at, 42),
+    ]),
+    pump: [tone('sine', 830, 0.056, 0.071, 0, 1150), noise(1200, 450, 0.055, 0.1)],
+    denied: [tone('triangle', 198, 0.18, 0.2, 0, 124), tone('triangle', 147, 0.18, 0.18, 0.112, 88)],
+    buy: [...chime(0), ...phrase(['E5', 'A5', 'B5'])],
+
+    // Gold Line and station ID
+    ticket: [noise(4750, 300, 0.13, 0.16), ...phrase(['A5', 'G#5', 'E5', 'B5'], 0.069)],
+    crossing: [...chime(0), ...chime(0.42)],
+    clack: [0, 0.064].flatMap(at => [
+        noise(1350, 460, 0.121, 0.23, at), tone('triangle', 114, 0.145, 0.147, at, 72),
+    ]),
+    whistle: [
+        ...[294, 370, 440].map(f => ({
+            ...tone('triangle', f * 0.985, 0.97, 0.085, 0, f * 1.012, 0.36), attack: 0.078,
+        })),
+        noise(880, 2900, 1.1, 0.17, 0, 'bandpass', 2.5),
+        tone('sine', 147, 1.18, 0.07, 0, 145, 0.35),
     ],
-    // One tick of the pump counter while gas flows
-    pump: [{ wave: 'square', at: 0, dur: 0.02, vol: 0.04, freq: noteFreq('B6') }],
-    // Refused: no cash for gas, or not enough for an upgrade
-    denied: [
-        { wave: 'square', at: 0, dur: 0.09, vol: 0.08, freq: 150, flat: true },
-        { wave: 'square', at: 0.12, dur: 0.14, vol: 0.08, freq: 150, flat: true },
+    bullion: [...chime(0.055), ...phrase(['D5', 'F#5', 'A5', 'C#6', 'E6'], 0.066), ...hit(0, 0.65)],
+    trainHit: [...hit(0, 1), ...hit(0.14, 0.88), ...chime(0.137), noise(580, 118, 0.9, 0.45)],
+    tuned: [
+        noise(2480, 440, 0.15, 0.15, 0, 'bandpass', 1.6),
+        tone('sine', 722, 0.13, 0.074, 0, 1060), ...phrase(['A4', 'E5', 'B5'], 0.074, 0.139, 0.064),
     ],
-    // An upgrade bought in the garage
-    buy: melody('square', ['E6', 'B6', 'E7'], { step: 0.06, ring: 0.14, vol: 0.08 }),
+    signal: [...phrase(['A4', 'E5', 'B5'], 0.059), noise(2150, 1100, 0.18, 0.13, 0, 'bandpass')],
+    horn: beep(0, 0.206),
+    encore: [0, 0.14, 0.28, 0.56].flatMap((at, i) => beep(at, i === 3 ? 0.45 : 0.13)),
+    cat: [
+        { ...tone('triangle', 560, 0.173, 0.103, 0, 944, 0.15), attack: 0.057 },
+        tone('triangle', 944, 0.465, 0.115, 0.162, 421, 0.113),
+    ],
+    secret: [...phrase(['F#4', 'B4', 'C#5', 'E5', 'F#5'], 0.052), ...phrase(['B5', 'E6'], 0.11, 0.071, 0.25, 0.82)],
+    finish: [...phrase(['A4', 'C#5', 'E5', 'A5'], 0.1), ...chime(0.33)],
+    onAir: [
+        ...phrase(['A4', 'E5', 'B5', 'A5', 'F#5', 'E5', 'A5'], 0.11, 0.146, 0.11, 0.56),
+        ...phrase(['A2', 'D3', 'E3', 'A2'], 0.22, 0.26, 0.11, 0.94),
+        noise(3300, 660, 0.27, 0.132, 0, 'bandpass'), ...chime(0.77),
+    ],
 };

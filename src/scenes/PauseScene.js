@@ -32,7 +32,8 @@ export class PauseScene extends Phaser.Scene {
 
         const restartAction = () => {
             this.scene.stop('GameScene');
-            this.scene.start('GameScene');
+            const { run } = this.scene.get('GameScene');
+            this.scene.start('GameScene', { mode: run.mode, region: run.index });
             this.scene.stop();
         };
 

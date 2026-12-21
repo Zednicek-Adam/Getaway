@@ -232,6 +232,7 @@ export class TrainRun {
         this.dwellRemaining = 0;
         this.lap = 0;
         this.bullion = false;
+        this.breached = false;
 
         // The head stops 1.5 tiles past the platform cell's middle, which puts
         // the bullion car (second in line) right alongside the platform
@@ -250,6 +251,31 @@ export class TrainRun {
         return !this.moving && this.bullion;
     }
 
+    // Throwing a relay switch diverts a priority vault onto the very next
+    // service. If it is already alongside, the engineer holds the platform.
+    flagVault() {
+        this.bullion = true;
+        if (!this.moving) this.dwellRemaining = Math.max(this.dwellRemaining, this.cfg.BULLION_DWELL_MS);
+    }
+
+    // One rolling robbery per train, even if both drivers hit it together.
+    breach() {
+        if (this.breached || !this.moving) return false;
+        this.breached = true;
+        return true;
+    }
+
+    get vaultEta() {
+        if (this.stopArc === null) return Infinity;
+        if (this.vaultOpen) return 0;
+        const lapTime = this.line.arcLength * this.cfg.MS_PER_TILE;
+        const toStop = (this.stopArc - this.head) * this.cfg.MS_PER_TILE;
+        const lap = this.lap + (this.moving ? 0 : 1);
+        const ordinary = this.moving && this.bullion ? 0 :
+            this.cfg.BULLION_EVERY - 1 - lap % this.cfg.BULLION_EVERY;
+        return this.dwellRemaining + toStop + ordinary * (lapTime + this.cfg.STATION_DWELL_MS);
+    }
+
     dwellFor(bullion) {
         return bullion ? this.cfg.BULLION_DWELL_MS : this.cfg.STATION_DWELL_MS;
     }
@@ -264,6 +290,7 @@ export class TrainRun {
             delta = -this.dwellRemaining;
             this.dwellRemaining = 0;
             this.lap++;
+            this.breached = false;
             this.bullion = this.lap % this.cfg.BULLION_EVERY === this.cfg.BULLION_EVERY - 1;
             events.push('departed');
             if (this.bullion) events.push('bullionLap');

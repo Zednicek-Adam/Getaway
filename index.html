@@ -4,11 +4,23 @@
     <meta charset="UTF-8" />
     <link rel="icon" type="image/png" href="/favicon.png" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <title>The Getaway</title>
-    <link rel="preconnect" href="https://fonts.googleapis.com">
-    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-    <link href="https://fonts.googleapis.com/css2?family=Press+Start+2P&display=swap" rel="stylesheet">
+    <title>The Getaway · Midnight Frequency</title>
+    <meta name="theme-color" content="#090d21" />
+    <meta name="description" content="Hijack a freight train and put a pirate radio show back on the air. A six-region pixel chase for one or two local players." />
+    <link rel="preload" href="/fonts/press-start-2p.woff2" as="font" type="font/woff2" crossorigin>
+    <link rel="preload" href="/fonts/chakra-petch.woff2" as="font" type="font/woff2" crossorigin>
     <style>
+      @font-face {
+        font-family: 'Press Start 2P';
+        src: url('/fonts/press-start-2p.woff2') format('woff2');
+        font-display: swap;
+      }
+      @font-face {
+        font-family: 'Chakra Petch';
+        font-weight: 700;
+        src: url('/fonts/chakra-petch.woff2') format('woff2');
+        font-display: swap;
+      }
       /* Phaser's Scale Manager centers the canvas inside #app, so #app has to
          be a definite full-viewport box for it to have something to center
          against — an auto-height div would size itself to the canvas instead. */
@@ -33,17 +45,9 @@
       canvas {
         image-rendering: pixelated;
       }
-      /* Load font so canvas can use it immediately */
-      #font-loader {
-        font-family: 'Press Start 2P';
-        color: transparent;
-        position: absolute;
-        pointer-events: none;
-      }
     </style>
   </head>
   <body>
-    <div id="font-loader">.</div>
     <div id="app"></div>
     <script type="module" src="/src/main.js"></script>
   </body>

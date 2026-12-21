@@ -14,11 +14,11 @@ import { getBrowserStorage } from '../storage';
 
 // The title theme plays on the menu screens, the gameplay loop during a run
 export const MUSIC = {
-    theme: { key: 'music-theme', volume: 0.5 },
-    gameplay: { key: 'music-gameplay', volume: 0.45 },
+    theme: { key: 'music-theme', volume: 0.43 },
+    gameplay: { key: 'music-gameplay', volume: 0.31 },
 };
 
-const SFX_VOLUME = 0.9;
+const SFX_VOLUME = 0.86;
 const DUCKED = 0.35;     // share of the music volume left under the pause menu and garage
 const FADE_IN_S = 0.3;
 const FADE_OUT_S = 0.6;
@@ -56,6 +56,8 @@ export function getAudioMode() {
 export function cycleAudioMode() {
     mode = nextAudioMode(mode);
     saveAudioMode(getBrowserStorage(), mode);
+    const ctx = webAudio();
+    if (ctx && sfxBus) sfxBus.gain.setTargetAtTime(sfxAllowed(mode) ? SFX_VOLUME : 0, ctx.currentTime, 0.008);
     if (!musicAllowed(mode)) {
         fadeOut(0.2);
     } else if (wanted && !current) {
@@ -94,7 +96,7 @@ export function duckMusic(on) {
 // Fire a named effect from SFX. Skipped while the audio context is still
 // locked (before the first click or key press) so effects don't pile up and
 // burst out all at once on unlock.
-export function sfx(name) {
+export function sfx(name, pitch = 1, { pan = 0, level = 1 } = {}) {
     if (!sfxAllowed(mode)) return;
     const ctx = webAudio();
     const voices = SFX[name];
@@ -104,8 +106,14 @@ export function sfx(name) {
     if (now - (lastPlayed[name] ?? -1) < REPEAT_GUARD_S) return;
     lastPlayed[name] = now;
 
-    const bus = getBus(ctx);
-    for (const voice of voices) playVoice(ctx, bus, voice, now + 0.005);
+    let bus = getBus(ctx);
+    if (pan && ctx.createStereoPanner) {
+        const stereo = ctx.createStereoPanner();
+        stereo.pan.value = Math.max(-1, Math.min(1, pan));
+        stereo.connect(bus);
+        bus = stereo;
+    }
+    for (const voice of voices) playVoice(ctx, bus, voice, now + 0.005, pitch, level);
 }
 
 export function effectsOn() {
@@ -123,7 +131,7 @@ export function createLoop(name, { detune = 1, pace = 1 } = {}) {
 
     const level = ctx.createGain();
     level.gain.value = 0;
-    const panner = ctx.createStereoPanner();
+    const panner = ctx.createStereoPanner?.() ?? ctx.createGain();
     level.connect(panner);
     panner.connect(getLoopBus(ctx));
 
@@ -139,7 +147,7 @@ export function createLoop(name, { detune = 1, pace = 1 } = {}) {
             if (stopped) return;
             const t = ctx.currentTime;
             level.gain.setTargetAtTime(recipe.vol * amount, t, 0.05);
-            panner.pan.setTargetAtTime(pan, t, 0.05);
+            panner.pan?.setTargetAtTime(pan, t, 0.05);
         },
         stop() {
             if (stopped) return;
@@ -220,6 +228,14 @@ function buildRotor(ctx, recipe, out, pace) {
     return [noise, thump, lfo];
 }
 
+// Continuous vehicle and weather voices use the same mute, limiter and
+// master volume as the police. No sources survive a scene change.
+export function loopOutput() {
+    const ctx = webAudio();
+    if (!ctx || !effectsOn() || ctx.state !== 'running') return null;
+    return { ctx, bus: getLoopBus(ctx), noise: getNoise(ctx) };
+}
+
 function getLoopBus(ctx) {
     if (!loopBus || loopBus.context !== ctx) {
         loopBus = ctx.createGain();
@@ -280,8 +296,16 @@ function webAudio() {
 function getBus(ctx) {
     if (!sfxBus || sfxBus.context !== ctx) {
         sfxBus = ctx.createGain();
-        sfxBus.gain.value = SFX_VOLUME;
-        sfxBus.connect(game.sound.destination);
+        sfxBus.gain.value = sfxAllowed(mode) ? SFX_VOLUME : 0;
+        // Hold simultaneous impacts in check when both drivers are wanted.
+        const limiter = ctx.createDynamicsCompressor();
+        limiter.threshold.value = -12;
+        limiter.knee.value = 6;
+        limiter.ratio.value = 6;
+        limiter.attack.value = 0.003;
+        limiter.release.value = 0.15;
+        sfxBus.connect(limiter);
+        limiter.connect(game.sound.destination);
     }
     return sfxBus;
 }
@@ -296,7 +320,7 @@ function getNoise(ctx) {
     return noiseBuffer;
 }
 
-function playVoice(ctx, bus, voice, base) {
+function playVoice(ctx, bus, voice, base, pitch, level) {
     const t0 = base + voice.at;
     const t1 = t0 + voice.dur;
 
@@ -308,8 +332,8 @@ function playVoice(ctx, bus, voice, base) {
     } else {
         source = ctx.createOscillator();
         source.type = voice.wave;
-        source.frequency.setValueAtTime(voice.freq, t0);
-        if (voice.to) source.frequency.exponentialRampToValueAtTime(voice.to, t1);
+        source.frequency.setValueAtTime(voice.freq * pitch, t0);
+        if (voice.to) source.frequency.exponentialRampToValueAtTime(voice.to * pitch, t1);
     }
 
     let out = source;
@@ -327,13 +351,10 @@ function playVoice(ctx, bus, voice, base) {
     // A 4 ms attack keeps the start click-free; then hold or fade
     const gain = ctx.createGain();
     gain.gain.setValueAtTime(0, t0);
-    gain.gain.linearRampToValueAtTime(voice.vol, t0 + 0.004);
-    if (voice.flat) {
-        gain.gain.setValueAtTime(voice.vol, t1 - 0.01);
-        gain.gain.linearRampToValueAtTime(0, t1);
-    } else {
-        gain.gain.exponentialRampToValueAtTime(0.0001, t1);
-    }
+    const peak = voice.vol * level;
+    gain.gain.linearRampToValueAtTime(peak, t0 + (voice.attack ?? 0.004));
+    if (voice.hold) gain.gain.setValueAtTime(peak, t0 + voice.hold);
+    gain.gain.exponentialRampToValueAtTime(0.0001, t1);
     out.connect(gain);
     gain.connect(bus);
 

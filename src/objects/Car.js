@@ -20,6 +20,7 @@ export class Car {
         // AI cars route around roadblocks (getValidMoves excludes blocked tiles);
         // the player is constructed with false so only they can crash into one.
         this.avoidsBlocked = options.avoidsBlocked ?? true;
+        this.autoCorner = options.autoCorner ?? false;
 
         // Rail riding (player only). `passable(x, y, car)` replaces the plain road
         // check; `trackFollow(car)` returns the direction the track forces on a
@@ -62,9 +63,10 @@ export class Car {
 
     update(time, delta) {
         if (this.isMoving) {
-            this.moveTimer += delta;
-
-            const t = Math.min(this.moveTimer / this.moveConfig.duration, 1);
+            // Accumulate a fraction, so nitro, ice or a helicopter changing
+            // speed mid-tile can never teleport a car backwards.
+            this.moveTimer += delta / this.moveConfig.duration;
+            const t = Math.min(this.moveTimer, 1);
 
             this.updatePosition(t);
 
@@ -157,6 +159,11 @@ export class Car {
         const dir = pickMove(this.turnQueue, this.direction, (d) => this.canMove(d));
         if (dir !== null) {
             this.startMove(dir);
+        } else if (this.autoCorner) {
+            // The one legal forward bend is never a steering decision.
+            // A fork or a dead end still waits for the driver.
+            const exits = this.getValidMoves().filter(d => !isOpposite(d, this.direction));
+            if (exits.length === 1) this.startMove(exits[0]);
         }
     }
 
@@ -270,7 +277,7 @@ export class Car {
             this.targetY = tempY;
 
             // Reverse progress
-            this.moveTimer = this.moveConfig.duration - this.moveTimer;
+            this.moveTimer = 1 - this.moveTimer;
         }
 
         this.direction = newDir;

@@ -17,7 +17,8 @@ from pathlib import Path
 from PIL import Image
 
 import art_city
-import art_menu
+import art_fleet
+import art_radio
 import art_rail
 import art_sprites as spr
 from pixelkit import Art, hexc, sheet
@@ -84,8 +85,13 @@ def main():
     # Vehicles: frames ordered LEFT, UP, RIGHT, DOWN (police/SWAT: 3 light rows)
     # Player: LEFT, UP, RIGHT, DOWN, then the diagonals UR, DR, DL, UL for
     # riding the rails round the loop's corners
-    player = spr.player_car()
-    save_sheet(spr.direction_frames(player) + art_rail.eight_ways(player)[1::2], 'car_player.png')
+    for key in art_fleet.PAINT:
+        player = art_fleet.car(key)
+        file = 'car_player.png' if key == 'comet' else 'car_' + key + '.png'
+        save_sheet(spr.direction_frames(player) + art_rail.eight_ways(player)[1::2], file)
+    symbols = ('tape', 'crate', 'battery', 'relay', 'tower', 'key', 'switch', 'vault', 'home', 'air', 'cat')
+    save_sheet([art_fleet.dispatch(k) for k in symbols], 'dispatch.png')
+    manifest['dispatch'] = {name: i for i, name in enumerate(symbols)}
     save_sheet([f for s in range(3) for f in spr.direction_frames(spr.police_car(s))], 'car_police.png', cols=4)
     save_sheet([f for s in range(3) for f in spr.direction_frames(spr.swat_van(s))], 'van_swat.png', cols=4)
     save_sheet(spr.direction_frames(spr.diamond_truck()), 'truck_diamond.png')
@@ -140,18 +146,13 @@ def main():
     save(spr.panel(hexc('#c8932a'), hexc('#ffe07a'), hexc('#7a5214'), fill=(34, 28, 22, 242)), 'panel_gold.png')
     save(spr.panel(hexc('#9c2a2a'), hexc('#e0605a'), hexc('#5a1414'), fill=(30, 16, 22, 242)), 'panel_red.png')
 
-    # Title screen
-    save(art_menu.sky(), 'menu_sky.png', scale=MENU)
-    save(art_menu.far_layer(), 'menu_far.png', scale=MENU)
-    save(art_menu.near_layer(), 'menu_near.png', scale=MENU)
-    save(art_menu.street_layer(), 'menu_street.png', scale=MENU)
-    save_sheet([art_menu.side_car('player', 0), art_menu.side_car('player', 1),
-                art_menu.side_car('police', 0), art_menu.side_car('police', 1)], 'menu_cars.png', scale=MENU)
-    lw, lh = save(art_menu.logo(), 'logo.png', scale=MENU)
+    # Station ID. The illustrated key art (midnight.png) ships separately.
+    save(art_radio.portrait(), 'mina.png', scale=MENU)
+    lw, lh = save(art_radio.logo(), 'logo.png', scale=3)
     manifest['logo'] = {'width': lw, 'height': lh}
 
     # Browser tab icon: the getaway car, nose up
-    spr.direction_frames(spr.player_car())[1].scaled(WORLD).save(ROOT / 'public' / 'favicon.png', optimize=True)
+    spr.direction_frames(art_fleet.car('comet'))[1].scaled(WORLD).save(ROOT / 'public' / 'favicon.png', optimize=True)
 
     MANIFEST.write_text(json.dumps(manifest, indent=1) + '\n', encoding='utf-8')
     print(f'wrote {len(list(OUT.glob("*.png")))} images to {OUT} and {MANIFEST}')

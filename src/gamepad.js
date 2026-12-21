@@ -122,10 +122,12 @@ export function hasGamepad() {
 // Calls handlers[name]() for each newly pressed button while the scene is
 // running. A paused scene gets no update events, so its bindings go quiet
 // with it, just like its keyboard listeners. Unbinds itself on shutdown.
-export function bindPad(scene, handlers) {
+export function bindPad(scene, handlers, slot = null) {
     const reader = new PadReader();
     const poll = () => {
-        for (const name of reader.poll(readPads(browserPads()))) {
+        const pads = browserPads();
+        const snapshot = readPads(slot === null ? pads : [pads[slot]]);
+        for (const name of reader.poll(snapshot)) {
             if (handlers[name]) handlers[name]();
         }
     };

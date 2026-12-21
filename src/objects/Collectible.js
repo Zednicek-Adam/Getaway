@@ -93,6 +93,7 @@ export class Collectible {
     }
 
     destroy() {
+        this.scene.tweens.killTweensOf([this.visual, this.shadow]);
         this.visual.destroy();
         this.shadow.destroy();
     }

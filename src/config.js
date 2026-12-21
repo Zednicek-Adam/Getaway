@@ -40,7 +40,7 @@ export const CONFIG = {
     },
 
     COLLECTIBLES: {
-        INITIAL_COUNT: 50,
+        INITIAL_COUNT: 78,
         WEIGHTS: { money: 0.66, bomb: 0.12, repair: 0.12, nitro: 0.06, rocket: 0.03, life: 0.01 },
     },
 
@@ -143,7 +143,7 @@ export const CONFIG = {
     GARAGE: {
         // One-time purchases, separate from the leveled tracks below
         UNLOCKS: {
-            railPass: { price: 3000 },
+            railPass: { price: 1800 },
         },
         MAX_LEVEL: 3,
         PRICES: [500, 1500, 4000],   // cost of level 1 / 2 / 3, uniform across tracks

@@ -1,30 +1,39 @@
 import { ICON } from '../art';
 import { bindPad } from '../gamepad';
 import { sfx } from '../audio/sound';
-import { stageOffset, STAGE_WIDTH, STAGE_HEIGHT } from '../screen';
+import { STAGE_WIDTH, STAGE_HEIGHT } from '../screen';
 
-// Shared look for every screen: pixel text, 9-slice panels, icons and the
-// button list used by the menus. Font sizes stay on multiples of 8 so Press
-// Start 2P's glyphs land on whole pixels.
-
+// Shared pixel lettering, type for radio dialogue, and cut-corner panels.
 export const FONT = '"Press Start 2P"';
 
-export const INK = '#0a0b11';
+export const INK = '#080b1b';
 export const UI_COLORS = {
-    gold: '#ffc933',
+    gold: '#ffcf58',
     goldLight: '#fff09a',
     red: '#ff4d5a',
     white: '#f4f6f8',
-    dim: '#8a90a6',
-    faint: '#4a5068',
-    cyan: '#5fe0ff',
+    dim: '#adb9d6',
+    faint: '#7785a5',
+    cyan: '#64efe8',
     green: '#6fe08a',
     orange: '#ff9a3c',
     purple: '#b98af0',
 };
 
-const PANEL_KEYS = { steel: 'panel', gold: 'panelGold', red: 'panelRed' };
-const SLICE = 10; // corner size of the panel textures (5 art px at 2x)
+export const toCss = hex => '#' + hex.toString(16).padStart(6, '0');
+
+export function type(scene, x, y, text, { size = 24, color = UI_COLORS.white, width, align = 'left' } = {}) {
+    return scene.add.text(x, y, text, {
+        fontFamily: '"Chakra Petch", sans-serif', fontStyle: 'bold', fontSize: size + 'px', color, align,
+        wordWrap: width ? { width } : undefined,
+        padding: { left: 1, right: 2, top: 2, bottom: 3 },
+    });
+}
+
+// Shrink only the overlong translation. Do not truncate a job instruction.
+export function fit(text, maxWidth) {
+    return text.setScale(Math.min(1, maxWidth / Math.max(1, text.width)));
+}
 
 export function label(scene, x, y, text, opts = {}) {
     const { size = 16, color = UI_COLORS.white, stroke = size >= 24 ? 6 : 4, shadow = true } = opts;
@@ -41,8 +50,23 @@ export function label(scene, x, y, text, opts = {}) {
 }
 
 export function panel(scene, x, y, width, height, variant = 'steel') {
-    return scene.add.nineslice(x, y, PANEL_KEYS[variant], undefined,
-        Math.round(width), Math.round(height), SLICE, SLICE, SLICE, SLICE).setOrigin(0);
+    // Graphics render identically on WebGL and Canvas (where NineSlice is
+    // unsupported). A four-pixel stepped bevel leaves the inside for content.
+    const edge = { steel: 0x43557d, gold: 0xffc64a, red: 0xff5968, teal: 0x4defe0 }[variant];
+    const g = scene.add.graphics({ x: Math.round(x), y: Math.round(y) });
+    const plate = (n, color, a = 1) => {
+        const w = Math.round(width) - n * 2, h = Math.round(height) - n * 2;
+        const cut = Math.max(2, 8 - n);
+        g.fillStyle(color, a);
+        g.fillRect(n + cut, n, w - cut * 2, cut);
+        g.fillRect(n, n + cut, w, h - cut * 2);
+        g.fillRect(n + cut, n + h - cut, w - cut * 2, cut);
+    };
+    plate(0, 0x080c20, 0.96);
+    plate(2, edge);
+    plate(4, variant === 'gold' ? 0x282039 : variant === 'red' ? 0x29172e : 0x10162e);
+    g.fillStyle(0xffffff, 0.04).fillRect(8, 4, width - 16, 3);
+    return g;
 }
 
 export function icon(scene, x, y, name) {
@@ -70,7 +94,7 @@ export function createMenu(scene, { x, y, items, width = 400, height = 56, spaci
         const idle = panel(scene, x - width / 2, by - height / 2, width, height, 'steel');
         const lit = panel(scene, x - width / 2, by - height / 2, width, height, item.tone === 'danger' ? 'red' : 'gold')
             .setVisible(false);
-        const text = label(scene, x, by, item.label, { size }).setOrigin(0.5);
+        const text = fit(label(scene, x, by, item.label, { size }).setOrigin(0.5), width - 36);
         const hit = scene.add.zone(x, by, width, height).setInteractive({ useHandCursor: true });
         if (container) container.add([idle, lit, text, hit]);
         return { item, idle, lit, text, hit, y: by };
@@ -135,57 +159,10 @@ export function createMenu(scene, { x, y, items, width = 400, height = 56, spaci
 // edges. On a wide screen the city layers repeat sideways and the sky's
 // moonless left half fills the sides (a repeat of the whole sky would put a
 // second moon up). On a tall one, starry night sky fills the space above.
-export function cityBackdrop(scene, container) {
-    const { width, height } = scene.scale;
-    const { x: ox, y: oy } = stageOffset(scene);
-    const left = -ox;
-    // Created back to front: without a container, creation order is draw order
-    const pieces = [];
-    if (oy > 0) pieces.push(starfield(scene, left, -oy, width, oy));
-    // Road below the stage, for a stage centred on a tall canvas
-    const below = height - oy - STAGE_HEIGHT;
-    if (below > 0) {
-        pieces.push(scene.add.rectangle(left, STAGE_HEIGHT, width, below, 0x312d36).setOrigin(0));
-    }
-    if (ox > 0) {
-        const sky = scene.textures.get('menuSky');
-        if (!sky.has('moonless')) sky.add('moonless', 0, 0, 0, 640, STAGE_HEIGHT);
-        const leftSide = scene.add.tileSprite(left, 0, ox, STAGE_HEIGHT, 'menuSky', 'moonless').setOrigin(0);
-        leftSide.tilePositionX = left; // meets the sky's left edge without a seam
-        const rightSide = scene.add.tileSprite(STAGE_WIDTH, 0, ox, STAGE_HEIGHT, 'menuSky', 'moonless').setOrigin(0);
-        pieces.push(leftSide, rightSide);
-    }
-
-    const strip = (key) => scene.add.tileSprite(left, 0, width, STAGE_HEIGHT, key).setOrigin(0);
-    const layers = {
-        sky: scene.add.image(0, 0, 'menuSky').setOrigin(0),
-        far: strip('menuFar'),
-        near: strip('menuNear'),
-        street: strip('menuStreet'),
-    };
-    pieces.push(...Object.values(layers));
-
-    if (container) container.add(pieces);
-    return layers;
-}
-
-// Night sky in the colour of the sky texture's top rows, with stars on the
-// 2px art grid. Seeded, so a rebuilt screen gets the same sky.
-function starfield(scene, x, y, width, height) {
-    const g = scene.add.graphics();
-    g.fillStyle(0x080a1e).fillRect(x, y, width, height);
-    let seed = 7;
-    const rand = () => {
-        seed = (seed * 16807) % 2147483647;
-        return seed / 2147483647;
-    };
-    const count = Math.round((width * height) / 9000);
-    for (let i = 0; i < count; i++) {
-        const sx = x + Math.floor((rand() * width) / 2) * 2;
-        const sy = y + Math.floor((rand() * height) / 2) * 2;
-        const roll = rand();
-        g.fillStyle(roll < 0.15 ? 0xffffff : roll < 0.5 ? 0xb8bce8 : 0x5a5e96);
-        g.fillRect(sx, sy, roll < 0.08 ? 4 : 2, roll < 0.08 ? 4 : 2);
-    }
-    return g;
+export function cityBackdrop(scene) {
+    const { width } = scene.scale;
+    scene.cameras.main.setBackgroundColor(0x090d24);
+    const cover = scene.add.image(STAGE_WIDTH / 2, STAGE_HEIGHT / 2, 'midnight');
+    cover.setScale(Math.max(width / cover.width, STAGE_HEIGHT / cover.height));
+    return cover;
 }
