@@ -199,4 +199,5 @@ body[data-split='2'] .hud + .hud { box-shadow: inset 4px 0 0 #0a0911; }
     .screen { gap: 10px; } .turntable { height: 26vh; } .talk { min-height: 96px; } .place { top: 3vh; }
 }
 @media (max-height: 420px) and (min-width: 640px) { .rows { grid-template-columns: repeat(3, 1fr); gap: 1px 18px; font-size: 18px; } }
+.place small, .place > span:last-child { background: #0a0911d9; padding: 4px 12px; justify-self: center; align-self: center; }
 @media (prefers-reduced-motion: reduce) { .stars.hot .star.on, .combo[data-level='4'] { animation: none; } }
