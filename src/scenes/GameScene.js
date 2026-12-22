@@ -310,7 +310,8 @@ export class GameScene extends Phaser.Scene {
             this.railManager.run.flagVault();
             driver.state.pickupRocket();
         }
-        sparkBurst(this, car.visual.x, car.visual.y, { count: 18, radius: 65, tint: this.run.region.color });
+        const { visual } = driver.car;
+        sparkBurst(this, visual.x, visual.y, { count: 18, radius: 65, tint: this.run.region.color });
         if (this.job.complete) {
             if (driver.state.carried > 0) driver.deposit();
             return this.finish('clear');

@@ -6,6 +6,7 @@
   "scripts": {
     "dev": "vite",
     "build": "vite build",
+    "build:portable": "vite build --base ./ --outDir dist-portable",
     "preview": "vite preview",
     "test": "vitest run",
     "test:play": "node tools/playtest.mjs",

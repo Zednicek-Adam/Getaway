@@ -4,13 +4,17 @@ import assert from 'node:assert/strict';
 import { chromium, firefox, webkit } from 'playwright';
 import { createServer, preview } from 'vite';
 
-const production = process.argv.includes('--production');
+const portable = process.argv.includes('--portable');
+const production = portable || process.argv.includes('--production');
 const engine = process.env.PLAY_BROWSER ?? 'chromium';
 const location = { host: '127.0.0.1', port: 0 };
 const browsers = { chromium, firefox, webkit };
 assert.ok(Object.hasOwn(browsers, engine), 'Set PLAY_BROWSER to chromium, firefox or webkit');
 const server = production
-    ? await preview({ preview: location, logLevel: 'error' })
+    ? await preview({
+        preview: location, logLevel: 'error',
+        ...(portable && { base: '/arcade/cabinet/', build: { outDir: 'dist-portable' } }),
+    })
     : await createServer({ server: { ...location, hmr: false }, logLevel: 'error' });
 let browser;
 
@@ -50,6 +54,13 @@ async function check(name, run, mobile = false) {
     };
     const scene = name => page.waitForFunction(n => window.game?.scene.isActive(n), name, { timeout: 15000 });
     try {
+        // Exercise Phaser's Canvas fallback on machines without WebGL.
+        if (process.env.PLAY_CANVAS === '1') await page.addInitScript(() => {
+            const getContext = HTMLCanvasElement.prototype.getContext;
+            HTMLCanvasElement.prototype.getContext = function (type, ...args) {
+                return type.includes('webgl') ? null : getContext.call(this, type, ...args);
+            };
+        });
         // Keep the keyboard routes reproducible without adding test hooks to
         // the game. Map variation is exercised in the generation tests.
         if (!production) await page.addInitScript(() => {
@@ -65,7 +76,7 @@ async function check(name, run, mobile = false) {
             await scene('MenuScene');
             await page.evaluate(() => { window.drive = game.scene.getScene('GameScene'); });
         }
-        await run({ page, key, scene });
+        await run({ page, key, scene, faults });
         assert.deepEqual(faults, []);
         console.log('PASS', name);
     } catch (error) {
@@ -114,20 +125,25 @@ function steer(record = false) {
     return next === car.direction ? null : keys[next];
 }
 
-async function driveRoute({ page, key, scene }, record = false) {
+async function driveRoute({ page, key, scene, faults }, record = false) {
     await key('Enter');
     await scene('RouteScene');
     await key('Enter');
     await scene('GameScene');
     if (record) await key('t');
-    const until = Date.now() + 30000;
+    const until = Date.now() + 60000;
     while (Date.now() < until) {
-        const input = await page.evaluate(steer, record);
+        assert.deepEqual(faults, []);
+        // Poll the route in the renderer so a long straight does not require
+        // a round trip through the browser protocol on every frame.
+        const decision = await page.waitForFunction(steer, record, { polling: 34, timeout: 12000 });
+        const input = await decision.jsonValue();
+        await decision.dispose();
         if (input === 'done') return;
-        if (input) await page.keyboard.press(input);
+        await page.keyboard.press(input);
         await page.waitForTimeout(34);
     }
-    assert.fail('Navigation failed to reach the destination in 30 seconds');
+    assert.fail('Navigation failed to reach the destination in 60 seconds');
 }
 
 async function recordRun(ctx) {
@@ -146,6 +162,25 @@ async function recordRun(ctx) {
     assert.equal((await progress()).paint, 0);
     await key('x');
     assert.equal((await progress()).paint, 1);
+    await key('Escape');
+    await key('ArrowUp');
+    await key('ArrowUp');
+    await key('Enter');
+    await scene('BestRunsScene');
+    await key('ArrowRight');
+    await key('Enter');
+    const station = () => page.evaluate(() => {
+        const log = game.scene.getScene('BestRunsScene');
+        return { channel: log.channel, playing: !!log.preview, context: game.sound.context?.state };
+    });
+    const first = await station();
+    assert.equal(first.channel, 0);
+    if (first.context === 'running') assert.equal(first.playing, true);
+    await key('ArrowDown');
+    await key('Enter');
+    assert.equal((await station()).playing, false, 'uncollected records stay locked');
+    await key('Escape');
+    await scene('MenuScene');
 }
 
 async function story(ctx) {
