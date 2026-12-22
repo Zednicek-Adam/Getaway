@@ -25,6 +25,7 @@ export class Hud {
         this.bank = h('div.bank');
         this.combo = h('div.combo', this.comboText = h('b'), h('i.bar', this.comboBar = h('i')));
         this.ticket = h('div.ticket', this.ticketText = h('span'), this.ticketCount = h('b'));
+        this.job = h('div.ticket.job', { hidden: true }, this.jobText = h('span'), this.jobCount = h('b'));
         this.stars = h('div.stars', Array.from({ length: 5 }, () => h('i.star')));
         this.chase = h('div.chase', h('i.bar', this.chaseBar = h('i')), this.chaseText = h('span'));
         this.train = flapRow('', 13, { cls: '.small', still: true });
@@ -50,12 +51,14 @@ export class Hud {
         this.start = h('div.start', t('hud.start'));
 
         this.el = h(`div.hud${touch ? '.touching' : ''}`,
-            h('div.tl', this.cash, this.bank, this.combo, this.ticket),
+            h('div.tl', this.cash, this.bank, this.combo, this.ticket, this.job),
             h('div.tc', this.stars, this.chase),
             h('div.tr', h('div.maprow', this.pauseBtn, h('div.mapframe', this.map)), this.train),
             h('div.bl', this.drive, h('div.row', this.lives, this.armor), this.fuel),
             h('div.br', this.pass, h('div.row', ARMS.map((a) => this.slots[a]))),
             this.toastBox, this.start, this.bubble, this.arrow, this.pops);
+        // On a phone the bottom of the screen is thumbs, so calls join the messages
+        if (touch) this.toastBox.append(this.bubble);
         this.el.dataset.team = p.team;
         this.drawBase(w);
         this.shown = { cash: 0, bank: 0 };
@@ -190,7 +193,21 @@ export class Hud {
         this.train.classList.toggle('alert', w.train.stopped > 0 || (w.clock ?? 99) < 20);
     }
 
+    // The odd job, under the main ticket
+    updateJob(w) {
+        const j = w.jobs?.now;
+        this.job.hidden = !j;
+        if (!j) { this.jobText.textContent = ''; return; }
+        if (setText(this.jobText, t(`job.${j.id}`, { n: j.n }))) {
+            this.job.classList.remove('punch');
+            void this.job.offsetWidth;
+            this.job.classList.add('punch');
+        }
+        setText(this.jobCount, j.n > 1 && j.done > 0 ? `${j.done}/${j.n}` : `+${money(j.pay)}`);
+    }
+
     updateTicket(s, w) {
+        this.updateJob(w);
         const o = s.objective(this.player);
         this.ticket.hidden = !o;
         if (!o) return;
@@ -247,7 +264,8 @@ export class Hud {
         el.addEventListener('animationend', () => { el.remove(); if (this.toasts.get(key) === el) this.toasts.delete(key); });
         this.toasts.set(key, el);
         this.toastBox.append(el);
-        while (this.toastBox.childElementCount > 3) this.toastBox.firstChild.remove();
+        const all = this.toastBox.querySelectorAll('.toast');
+        if (all.length > 3) all[0].remove();
     }
 
     // Somebody on the radio

@@ -6,6 +6,7 @@ import { Mover, PlayerCar, roamPick } from './mover';
 import { Train } from './train';
 import { Police } from './police';
 import { Mission } from './mission';
+import { Jobs } from './jobs';
 import { carById } from './cars';
 import { DIRS, DX, DY } from './dirs';
 import { DIRECTIONS } from '../constants';
@@ -74,6 +75,7 @@ export class World {
         this.setupMode();
         this.stock();
         this.mission = steps ? new Mission(this, steps) : null;
+        this.jobs = mode === 'line' ? new Jobs(this) : null;
     }
 
     emit(type, data = {}) {
@@ -357,6 +359,7 @@ export class World {
         this.collisions(dt);
         this.coolDown(dt);
         this.mission?.update(dt);
+        this.jobs?.update(dt);
         this.updateMode(dt);
     }
 

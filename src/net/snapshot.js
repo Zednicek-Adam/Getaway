@@ -32,6 +32,7 @@ export function takeSnapshot(w) {
         br: w.map.bridges.map((b) => !!b.up),
     };
     if (w.mission) snap.m = [w.mission.index, w.mission.count, w.mission.masts.map((m) => [m.id, m.x, m.y, m.up])];
+    if (w.jobs) snap.j = w.jobs.now;
     return snap;
 }
 
@@ -77,6 +78,7 @@ export function applySnapshot(w, s) {
     w.bag = s.bg ? { x: s.bg[0], y: s.bg[1] } : null;
     if (s.sh && w.ship) [w.ship.y, w.ship.wait] = s.sh;
     s.br.forEach((up, i) => { w.map.bridges[i].up = up; });
+    if (w.jobs) w.jobs.now = s.j ?? null;
     if (s.m && w.mission) {
         w.mission.index = s.m[0];
         w.mission.count = s.m[1];

@@ -10,7 +10,7 @@ const SOUND = {
     clang: 'clang', heliDown: 'explosion', roadblock: 'roadblock', rocketUp: 'rocket', push: 'push', slide: 'ice', barrier: 'barrier', bounce: 'bump', launch: 'launch', land: 'land',
     thrown: 'thrown', nitro: 'nitro', nitroFull: 'nitroFull', horn: 'horn', bank: 'bank', buy: 'buy', bombDrop: 'bombDrop', explosion: 'explosion', rocket: 'rocket', barrel: 'barrel',
     trainHit: 'gold', shunt: 'shunt', trainStrike: 'wreck', shipIn: 'ship', bridge: 'bridge', storm: 'storm', searchlight: 'light', courier: 'secret', ram: 'ram', bust: 'bust', dry: 'dry', bag: 'bag2',
-    stepDone: 'stepDone', mastDown: 'explosion', bossDown: 'explosion', wreck: 'wreck', smash: 'smash', heli: 'heli',
+    stepDone: 'stepDone', jobDone: 'stepDone', mastDown: 'explosion', bossDown: 'explosion', wreck: 'wreck', smash: 'smash', heli: 'heli',
 };
 const PICKUP = { coin: 'coin', bag: 'bag', gold: 'gold', loose: 'loose', crate: 'crate', life: 'life', armor: 'armor' };
 // Heard wherever you are; everything else fades with distance
@@ -117,6 +117,12 @@ export class Director {
             }
             case 'trainHit': if (w.train.boss) this.bark('vane', 'hit'); break;
             case 'step': if (e.step === 'boss') this.bark('dutch', 'boss', { always: true }); break;
+            case 'job':
+                app.sound.play('radio');
+                app.huds.forEach((h) => h.say(e.who, t(`job.${e.id}.say`)));
+                this.quiet = 11;
+                break;
+            case 'jobDone': all(t('toast.job', { amount: money(e.pay), name: t(`name.${e.who}`) }), '.gold'); break;
             case 'progress': app.sound.play('objective'); break;
             case 'bag': hud?.pop(t('pop.bag'), e.x, e.y, '.word'); break;
             case 'secret': if (local) app.foundSecret(e.id, w.players[e.p]); break;

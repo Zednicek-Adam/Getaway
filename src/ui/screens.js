@@ -357,6 +357,7 @@ export function runRows(run, newBests = []) {
         [t('stat.biggestDeposit'), money(s.biggestDeposit), newBests.includes('biggestDeposit')],
         [t('end.combo'), `${run.bestCombo}`],
         [t('end.nearMisses'), `${run.nearMisses}`],
+        ...(run.jobs ? [[t('end.jobs'), `${run.jobs}`]] : []),
         [t('end.wrecks'), `${s.policeDestroyed}`, newBests.includes('policeDestroyed')],
         [t('end.gold'), `${run.gold}`],
         [t('stat.longestChase'), formatDuration(s.longestChase), newBests.includes('longestChase')],

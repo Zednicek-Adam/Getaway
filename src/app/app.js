@@ -371,7 +371,7 @@ export class App {
         const board = [t('end.board'), () => this.quit(), '.ghost'];
         if (over.result !== 'cleared') {
             screens.ticket(this, {
-                title: t('end.busted'), sub: t(`region.${c.region}`), stamp: t('toast.busted'), rows: screens.runRows(s.run),
+                title: t('end.busted'), sub: t(`region.${c.region}`), stamp: t('end.stamp'), rows: screens.runRows(s.run),
                 actions: [[t('end.retry'), () => this.restart(), '.go'], board],
             });
             return;
@@ -424,7 +424,7 @@ export class App {
             url: location.origin + location.pathname, words: { daily: t('daily.title'), line: t('route.title'), stops: t('end.stops') },
         });
         screens.ticket(this, {
-            title: t('end.busted'), sub: `${t(`region.${s.region.id}`)}. ${t('end.stops')}: ${s.legs}`, stamp: t('toast.busted'), rows: screens.runRows(s.run, newBests),
+            title: t('end.busted'), sub: `${t(`region.${s.region.id}`)}. ${t('end.stops')}: ${s.legs}`, stamp: t('end.stamp'), rows: screens.runRows(s.run, newBests),
             name: rank && !this.net ? { rank, value: name, save: (v) => { this.save.topRuns = renameTopRun(this.save.topRuns, rank, v); this.persist(); } } : null,
             share: text,
             actions: [[t('end.again'), () => this.again(), '.go'], [t('end.board'), () => { this.net?.close(); this.net = null; this.title(); }, '.ghost']],

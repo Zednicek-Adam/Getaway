@@ -41,6 +41,7 @@ export function newRunStats() {
         railRides: 0,
         jumps: 0,
         gold: 0,
+        jobs: 0,
         busts: 0,
     };
 }

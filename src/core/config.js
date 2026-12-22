@@ -120,6 +120,8 @@ export const CONFIG = {
 
     // Free run: each stop down the line pays better and costs more to reach
     LINE: { FARE: 1500, FARE_STEP: 1000, PAY_STEP: 0.25 },
+    // Seconds: before the first call, between calls, and before an untouched job is withdrawn
+    JOBS: { FIRST: 15, REST: 10, PATIENCE: 80 },
 
     // The robber is a shade quicker and starts each life with a plate on
     DUEL: { TIME: 150, GOAL: 2000, BUSTS: 4, EDGE: 1.1, ARMOR: 1 },
