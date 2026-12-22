@@ -1,5 +1,4 @@
-// Versioned persistent save — personal bests, the top runs and how many
-// runs have been played, plus the rail licence.
+// Persistent save for run records, route unlocks, the daily and the rail licence.
 // Pure and Phaser-free; storage is injected so this is unit-testable.
 //
 // Money and garage upgrades used to live here too. Every run now starts at
@@ -17,7 +16,7 @@ export function defaultSave() {
         version: SAVE_VERSION,
         bests: defaultBests(),
         topRuns: [],
-        runsPlayed: 0, // every run ever ended; numbers the default run names
+        runsPlayed: 0, // numbers the default solo run names
         unlocks: { railPass: false },
         progress: readProgress(),
         daily: readDaily(),

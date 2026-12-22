@@ -3,9 +3,9 @@ import { loadSave, getBrowserStorage } from '../storage';
 import { TOP_RUNS, formatDuration } from '../bests';
 import { CARS, REGIONS, carTexture } from '../campaign';
 import { ART } from '../art';
-import { cityBackdrop, dim, money, panel, toCss, UI_COLORS as C } from '../ui/ui';
-import { bindMenu, choice, line } from '../ui/radio';
-import { sfx } from '../audio/sound';
+import { cityBackdrop, dim, fit, money, panel, toCss, UI_COLORS as C } from '../ui/ui';
+import { bindMenu, choice, hitArea, line } from '../ui/radio';
+import { sfx, spinRecord } from '../audio/sound';
 import { t } from '../i18n';
 import { useStage, stageOffset } from '../screen';
 
@@ -21,11 +21,13 @@ const COLUMNS = [
 export class BestRunsScene extends Phaser.Scene {
     constructor() { super({ key: 'BestRunsScene' }); }
 
-    create({ selected = 5, log = false }) {
-        useStage(this, () => ({ selected, log }));
+    create({ selected = 5, log = false, channel }) {
+        useStage(this, () => ({ selected, log, channel: this.channel }));
         this.large = stageOffset(this).y >= 492;
         const { large } = this;
         const { topRuns, progress } = loadSave(getBrowserStorage());
+        this.records = progress.records;
+        this.channel = channel ?? Math.max(0, REGIONS.findIndex((_, i) => this.records & (1 << i)));
         cityBackdrop(this);
         dim(this, 0.85);
 
@@ -39,15 +41,23 @@ export class BestRunsScene extends Phaser.Scene {
             sfx('menuSelect');
             this.scene.start('MenuScene', { selected });
         };
-        bindMenu(this, { left: toggle, right: toggle, up: toggle, down: toggle, accept: back, back });
+        const step = n => log ? this.tune(Phaser.Math.Wrap(this.channel + n, 0, REGIONS.length)) : toggle();
+        bindMenu(this, {
+            left: toggle, right: toggle, up: () => step(-1), down: () => step(1),
+            accept: () => log ? this.listen(this.channel) : back(), back,
+        });
         const y = large ? -352 : 76;
         for (const [i, title] of ['runs.title', 'runs.log'].entries()) {
             choice(this, 350 + i * 580, y, 568, large ? 134 : 80, t(title),
                 () => show(!!i), { size: large ? 50 : 36 }).select(!!i === log);
         }
-        if (log) this.routeLog(progress);
-        else this.table(topRuns);
-        this.footer(progress);
+        if (log) {
+            this.routeLog(progress);
+            this.recordPlayer();
+        } else {
+            this.table(topRuns);
+            this.footer(progress);
+        }
         choice(this, 640, large ? 1300 : 886, large ? 880 : 510, large ? 125 : 75,
             t('menu.back'), back, { size: large ? 49 : 34 });
     }
@@ -107,6 +117,8 @@ export class BestRunsScene extends Phaser.Scene {
         const stampsText = ['done', 'clean', 'fast'].map(key => t('result.' + key));
         if (!large) stampsText.forEach((text, i) => line(this, 638 + i * 143, y, text, size, C.dim, 130));
         line(this, large ? 1066 : 1104, y, t('runs.records'), size, C.dim, large ? 250 : 193);
+        this.cursor = this.add.rectangle(74, 0, 9, step - 24, 0xffcf58).setDepth(1);
+        this.rows = [];
         REGIONS.forEach((region, i) => {
             const row = y + (i + 1) * step;
             const ms = times[i];
@@ -128,9 +140,61 @@ export class BestRunsScene extends Phaser.Scene {
                 if (!on) this.add.rectangle(x, row, 22, 22, 0x10162e).setAngle(45);
             }
             const earned = records & (1 << i);
-            this.add.image(large ? 965 : 1053, row, 'dispatch', ART.dispatch.record).setScale(large ? 1.6 : 1).setAlpha(earned ? 1 : 0.26);
+            const disc = this.add.image(large ? 965 : 1053, row, 'dispatch', ART.dispatch.record);
+            disc.setScale(large ? 1.6 : 1).setAlpha(earned ? 1 : 0.26);
+            this.rows.push(row);
+            hitArea(this, 640, row, 1156, step - 4, () => this.listen(i));
             const car = carTexture(CARS[i], { paint: records });
             this.add.image(large ? 1102 : 1144, row, car, 2).setScale(large ? 2 : 1.07).setAlpha(earned ? 1 : 0.4);
+        });
+    }
+
+    recordPlayer() {
+        const { large } = this;
+        const y = large ? 1012 : 762;
+        this.preview = null;
+        this.title = line(this, 87, y - 10, '', large ? 51 : 38, C.gold, 663, 0);
+        const h = large ? 124 : 77;
+        this.playButton = choice(this, 993, y, 412, h, '', () => this.listen(this.channel),
+            { size: large ? 43 : 32 });
+        this.add.rectangle(86, y + h / 2, 650, 6, 0x343e60).setOrigin(0);
+        this.bar = this.add.rectangle(86, y + h / 2, 650, 6, 0x51f9ed).setOrigin(0).setScale(0, 1);
+        this.tune(this.channel);
+        this.events.once('shutdown', () => this.stopPreview());
+    }
+
+    stopPreview() {
+        if (!this.preview) return;
+        this.preview.stop();
+        this.preview = null;
+        this.sweep?.remove();
+        this.bar.setScale(0, 1);
+    }
+
+    tune(index) {
+        this.stopPreview();
+        this.channel = index;
+        this.cursor.y = this.rows[index];
+        const region = REGIONS[index];
+        const unlocked = this.records & (1 << index);
+        const title = unlocked ? region.dial + '     /     ' + t('record.' + region.id)
+            : t('record.locked', { region: t('region.' + region.id) });
+        fit(this.title.setText(title), 663);
+        this.playButton.setText(unlocked ? t('record.play') : t('record.lock'));
+        this.playButton.select(!!unlocked);
+    }
+
+    listen(index) {
+        const stop = this.preview && this.channel === index;
+        this.tune(index);
+        if (stop) return;
+        if (!(this.records & (1 << index))) return sfx('denied');
+        this.preview = spinRecord(REGIONS[index].id);
+        if (!this.preview) return fit(this.title.setText(t('record.off')), 663);
+        this.playButton.setText(t('record.stop'));
+        this.sweep = this.tweens.add({
+            targets: this.bar, scaleX: 1, duration: this.preview.duration * 1000,
+            onComplete: () => this.tune(index),
         });
     }
 

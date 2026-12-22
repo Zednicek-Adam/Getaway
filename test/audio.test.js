@@ -5,6 +5,7 @@ import {
     AUDIO_KEY, AUDIO_MODES, DEFAULT_AUDIO_MODE, loadAudioMode, saveAudioMode, nextAudioMode, musicAllowed, sfxAllowed,
 } from '../src/audio/audioSettings';
 import { REGIONS } from '../src/campaign';
+import { cutRecord } from '../src/audio/records';
 import { SFX, noteFreq } from '../src/audio/sfxRecipes';
 import { LOOPS, PATROL_SIREN, SWAT_SIREN, HEARING, spatialMix } from '../src/audio/loopRecipes';
 
@@ -25,6 +26,18 @@ it('gives each regional station its own tuning sound', () => {
     const stations = REGIONS.map(region => SFX['radio_' + region.id]);
     for (const recipe of stations) expect(recipe.length).toBeGreaterThan(1);
     expect(new Set(stations.map(station => JSON.stringify(station))).size).toBe(REGIONS.length);
+});
+
+it.each(REGIONS)('arranges a playable four-bar B-side for $id', ({ id }) => {
+    const { duration, voices } = cutRecord(id);
+    expect(duration).toBeGreaterThan(5);
+    expect(duration).toBeLessThan(10);
+    for (const v of voices) {
+        expect(v.at + v.dur).toBeLessThanOrEqual(duration);
+        expect(v.vol).toBeGreaterThan(0);
+        expect(v.hold ?? 0).toBeLessThan(v.dur);
+        expect(v.freq ?? v.filter.freq).toBeGreaterThan(0);
+    }
 });
 
 describe('audio settings', () => {

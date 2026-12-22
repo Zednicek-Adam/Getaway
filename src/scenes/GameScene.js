@@ -294,7 +294,6 @@ export class GameScene extends Phaser.Scene {
     visitGoal(driver, rolling = false) {
         const goal = this.job.goal;
         if (!goal) return;
-        const car = driver.car;
         const { x, y } = rolling ? goal : driver.landed;
         const hit = this.job.visit(driver.index, x, y,
             { horn: driver.honked, vault: rolling || this.railManager.vaultOpen });

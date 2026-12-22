@@ -8,6 +8,7 @@
 // when the tab loses focus. Sirens and the helicopter rotor are endless
 // loops built from loopRecipes.js (see createLoop).
 import { SFX } from './sfxRecipes';
+import { cutRecord } from './records';
 import { LOOPS } from './loopRecipes';
 import { loadAudioMode, saveAudioMode, nextAudioMode, musicAllowed, sfxAllowed } from './audioSettings';
 import { getBrowserStorage } from '../storage';
@@ -118,6 +119,29 @@ export function sfx(name, pitch = 1, { pan = 0, level = 1 } = {}) {
         bus = stereo;
     }
     for (const voice of voices) playVoice(ctx, bus, voice, now + 0.005, pitch, level);
+}
+
+// The record player is an explicit listen action. It leaves the music
+// setting alone and fades the preview out if the listener changes stations.
+export function spinRecord(id) {
+    const ctx = webAudio();
+    if (!effectsOn() || ctx?.state !== 'running') return null;
+    const { voices, duration } = cutRecord(id);
+    const out = ctx.createGain();
+    out.connect(getBus(ctx));
+    const offset = ctx.currentTime + 0.035;
+    const sources = voices.map(v => playVoice(ctx, out, v, offset, 1, 0.72));
+    if (current) ramp(current.sound, 0, 0.15);
+    return {
+        duration: duration + 0.035,
+        stop() {
+            const now = ctx.currentTime;
+            out.gain.setTargetAtTime(0, now, 0.012);
+            for (const source of sources) source.stop(now + 0.06);
+            setTimeout(() => out.disconnect(), 100);
+            if (current) ramp(current.sound, level(current.name), 0.23);
+        },
+    };
 }
 
 export function effectsOn() {
@@ -365,4 +389,5 @@ function playVoice(ctx, bus, voice, base, pitch, level) {
     source.start(t0);
     source.stop(t1 + 0.02);
     source.onended = () => gain.disconnect();
+    return source;
 }
