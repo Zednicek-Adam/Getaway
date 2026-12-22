@@ -16,11 +16,14 @@ const PICKUP = { coin: 'coin', bag: 'bag', gold: 'gold', loose: 'loose', crate: 
 // Heard wherever you are; everything else fades with distance
 const EVERYWHERE = new Set(['stepDone', 'storm', 'heli', 'heliDown', 'bossDown', 'shipIn', 'courier', 'buy', 'bank', 'dry', 'nitroFull', 'thrown', 'searchlight', 'mastDown']);
 const POPS = { bomb: 'pop.bomb', rocket: 'pop.rocket', nitro: 'pop.nitro', armor: 'pop.armor', life: 'pop.life', pass: 'pop.pass' };
+// How many ways each remark can be put (bark.mags.ram, bark.mags.ram.2, ...)
+export const TAKES = { 'dutch.train': 3, 'dutch.struck': 3, 'mags.dry': 3, 'mags.ram': 3, 'mags.bust': 3, 'fuse.boom': 3, 'fuse.heli': 2, 'fuse.combo': 2, 'echo.lost': 3, 'echo.five': 2, 'vane.five': 2, 'vane.hit': 3 };
 const PENTATONIC = [0, 2, 4, 7, 9, 12, 14, 16, 19, 21, 24];
 
 export class Director {
     constructor(app) {
         this.app = app;
+        this.takes = new Map(); // remark -> times used, kept from game to game
         this.reset();
     }
 
@@ -46,7 +49,9 @@ export class Director {
         this.said.set(id, s.world.time);
         this.quiet = 11;
         this.app.sound.play('radio');
-        this.app.huds.forEach((h) => h.say(who, t(`bark.${id}`)));
+        const take = (this.takes.get(id) ?? 0) % (TAKES[id] ?? 1);
+        this.takes.set(id, take + 1);
+        this.app.huds.forEach((h) => h.say(who, t(take ? `bark.${id}.${take + 1}` : `bark.${id}`)));
     }
 
     on(e) {
