@@ -103,6 +103,7 @@ export default {
     'net.connected': '¡CONECTADO!',
     'net.hostPicks': 'LA OTRA PERSONA ELIGE EL JUEGO',
     'net.pick': 'YA ESTAIS A BORDO. ELIGE UN JUEGO',
+    'net.quiet': 'ESPERANDO AL ANFITRION',
     'net.lost': 'SE CORTO LA LINEA',
     'net.fail': 'NO SE PUDO CONECTAR. ALGUNAS REDES BLOQUEAN ENLACES DIRECTOS.',
     'net.none': 'ESTE NAVEGADOR NO PUEDE JUGAR EN LINEA',

@@ -14,14 +14,16 @@ const ACTIONS = ['steer', 'bomb', 'rocket', 'nitro', 'stop', 'push', 'horn'];
 
 export function startOnline(app) {
     const back = () => { app.net?.close(); app.net = null; app.title(); };
-    if (!linkSupported()) { screens.notice(app, t('net.title'), t('net.none'), [[t('common.back'), back]]); return; }
+    const blocked = () => screens.notice(app, t('net.title'), t('net.none'), [[t('common.back'), back]]);
+    if (!linkSupported()) { blocked(); return; }
     screens.onlineMenu(app, {
         back,
         host: async () => {
             const net = app.net = new Net(app, false);
             const show = (code) => screens.onlineCodes(app, { sendLabel: t('net.step1'), code, pasteLabel: code && t('net.step2'), onPaste: (text) => net.link.accept(text).catch(() => false), back });
             show(null);
-            const code = await net.link.invite();
+            const code = await net.link.invite().catch(() => null);
+            if (!code) { if (app.net === net) blocked(); return; }
             if (app.net === net) show(code);
         },
         join: () => {
@@ -29,7 +31,8 @@ export function startOnline(app) {
             screens.onlineCodes(app, {
                 pasteLabel: t('net.join1'), back,
                 onPaste: async (text) => {
-                    const reply = await net.link.answer(text).catch(() => null);
+                    let reply = null;
+                    try { reply = await net.link.answer(text); } catch (e) { if (e.message === 'blocked' && app.net === net) { blocked(); return true; } }
                     if (!reply) return false;
                     if (app.net === net) screens.onlineCodes(app, { sendLabel: t('net.join2'), code: reply, note: t('net.wait'), back });
                     return true;
@@ -47,6 +50,7 @@ export class Net {
         this.since = 0;
         this.seq = 0;
         this.last = -1;
+        this.silent = 0;    // seconds since the host was last heard from
         this.world = 0;     // which world a snapshot belongs to
         this.peer = { car: 'cabbie', paint: 'sky' };
         this.link = new Link({ open: () => this.opened(), message: (m) => this.message(m), close: () => this.dropped() });
@@ -115,6 +119,12 @@ export class Net {
     guestTick(dt) {
         const w = this.app.session.world;
         w.train.head = w.train.rail.wrap(w.train.head + w.train.v * dt);
+        // Nothing for a while: the host's tab is probably in the background,
+        // where browsers stop the clock
+        this.silent += dt;
+        if (this.silent < 1.5) return;
+        this.silent = -2;
+        this.app.huds.forEach((hud) => hud.toast(t('net.quiet'), '.bad', 'quiet'));
     }
 
     // --- both -------------------------------------------------------------------------
@@ -133,10 +143,12 @@ export class Net {
             if (!REGIONS.some((o) => o.id === m.setup.region)) return;
             this.world = m.n;
             this.last = -1;
+            this.silent = 0;
             app.beginGuest(m);
         } else if (m.k === 'snap') {
             if (!w || m.n !== this.world || m.q <= this.last || w.over) return;
             this.last = m.q;
+            this.silent = 0;
             applySnapshot(w, m.s);
         } else if (m.k === 'ev') {
             if (!w || m.n !== this.world) return;

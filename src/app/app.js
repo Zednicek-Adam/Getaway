@@ -71,7 +71,10 @@ export class App {
         onClack((n) => this.sound.play('flap', { gain: Math.min(0.8, 0.25 + n * 0.02), rate: 0.9 + Math.random() * 0.25, guard: 0.03 }));
         this.applySettings();
         addEventListener('resize', () => this.resize());
-        addEventListener('blur', () => { if (this.driving && !this.net && !this.demoOnly) this.pause(); });
+        const away = () => { if (this.driving && !this.net) this.pause(); };
+        addEventListener('blur', away);
+        // A phone that switches apps only says so here
+        document.addEventListener('visibilitychange', () => { if (document.hidden) away(); });
         this.resize();
         this.title();
         this.lastFrame = performance.now();
@@ -317,6 +320,8 @@ export class App {
         const { topRuns, rank } = recordTopRun(save.topRuns, summary);
         save.bests = bests;
         save.topRuns = topRuns;
+        const day = s.setup.daily;
+        if (day && s.run.banked > (save.daily?.day === day ? save.daily.banked : 0)) save.daily = { day, banked: s.run.banked };
         this.persist();
         return { newBests, rank, name: summary.name };
     }
@@ -414,7 +419,6 @@ export class App {
         }
         const { newBests, rank, name } = this.fileRun(s);
         const day = s.setup.daily;
-        if (day && s.run.banked > (this.save.daily?.day === day ? this.save.daily.banked : 0)) { this.save.daily = { day, banked: s.run.banked }; this.persist(); }
         const text = shareText({
             name: `${t('title.the')} ${t('title.name')}: ${t('title.sub')}`, day, banked: money(s.run.banked), stops: s.legs, time: formatDuration(s.run.survivedMs / 1000),
             url: location.origin + location.pathname, words: { daily: t('daily.title'), line: t('route.title'), stops: t('end.stops') },

@@ -106,6 +106,7 @@ export default {
     'net.connected': 'CONNECTED!',
     'net.hostPicks': 'THE HOST IS CHOOSING A GAME',
     'net.pick': 'YOUR FRIEND IS ABOARD. PICK A GAME',
+    'net.quiet': 'WAITING FOR THE HOST\'S GAME',
     'net.lost': 'THE LINE WENT DEAD',
     'net.fail': 'COULD NOT CONNECT. SOME NETWORKS BLOCK DIRECT LINKS.',
     'net.none': 'THIS BROWSER CANNOT PLAY ONLINE',
