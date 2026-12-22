@@ -23,6 +23,7 @@ export function defaultSave() {
         done: [],      // stops left behind by train: opens the next one
         secrets: [],   // Easter eggs found
         stamps: [],    // see stamps.js
+        tips: [],      // rules already explained, see app/coach.js
         daily: null,   // { day, banked }: the best run on today's train
         story: null,   // { chapter, bank, upgrades } at the last stop reached
         car: 'brick',
@@ -62,6 +63,7 @@ export function sanitizeSave(raw) {
         done: only(raw.done, (id) => REGIONS.some((r) => r.id === id)),
         secrets: only(raw.secrets, (id) => typeof id === 'string' && id.length < 20),
         stamps: only(raw.stamps, (id) => STAMPS.some((s) => s.id === id)),
+        tips: only(raw.tips, (id) => typeof id === 'string' && id.length < 20),
         daily: /^\d{4}-\d\d-\d\d$/.test(raw.daily?.day) && raw.daily.banked > 0 ? { day: raw.daily.day, banked: Math.floor(Number(raw.daily.banked)) || 0 } : null,
         story: raw.story ? sanitizeStory(raw.story) : null,
         car: oneOf(raw.car, CARS.map((c) => c.id), 'brick'),

@@ -128,6 +128,8 @@ function pickGoal(w, p) {
             default: return coins();
         }
     }
+    // The fare's in the bank: wait on the platform
+    if (w.mode === 'line' && w.wallet.bank >= w.fare() && p.carried < 600) return { ...w.map.station.pad, wait: true };
     if (p.carried > 900 || (w.stars >= 3 && p.carried > 400)) return base;
     return coins();
 }

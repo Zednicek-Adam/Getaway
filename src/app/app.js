@@ -10,13 +10,14 @@ import { formatDuration, recordBests, recordTopRun, renameTopRun, summarizeRun }
 import { dailyRegion, dayKey, shareText } from '../daily';
 import { newStamps } from '../stamps';
 import { regionOpen } from '../progress';
-import { getBrowserStorage, loadSave, writeSave } from '../storage';
+import { getBrowserStorage, loadSave, SAVE_KEY, writeSave } from '../storage';
 import { initLanguage, t } from '../i18n';
 import { Engine } from '../audio/engine';
 import { Soundscape } from '../audio/soundscape';
 import { Input } from './input';
 import { Session } from './session';
 import { Director } from './director';
+import { Coach } from './coach';
 import { UI } from '../ui/ui';
 import { Hud } from '../ui/hud';
 import { money } from '../ui/dom';
@@ -36,6 +37,8 @@ export class App {
         this.storage = getBrowserStorage();
         initLanguage(this.storage, navigator.language);
         this.save = loadSave(this.storage);
+        // First visit from someone who asks for less motion: start calm
+        if (!this.storage.getItem(SAVE_KEY) && matchMedia('(prefers-reduced-motion: reduce)').matches) Object.assign(this.save.settings, { shake: false, flash: false });
         this.sound = new Engine(this.storage, { base: import.meta.env.BASE_URL });
         this.scape = new Soundscape(this.sound);
         this.view = new View(canvas);
@@ -49,6 +52,7 @@ export class App {
         this.queues = [[], []];
         this.acc = 0;
         this.director = new Director(this);
+        this.coach = new Coach(this);
         this.input = new Input({
             driving: () => this.driving,
             layout: () => (this.session?.locals.length === 2 ? 'duo' : 'solo'),
@@ -492,7 +496,7 @@ export class App {
         const dt = Math.min(0.1, Math.max(0, (now - this.lastFrame) / 1000));
         this.lastFrame = now;
         this.input.poll();
-        if (dt < 0.1 && !document.hidden) this.watchSpeed(dt);
+        if (!document.hidden) this.watchSpeed(dt);
         this.advance(dt);
     }
 
@@ -525,6 +529,7 @@ export class App {
             this.view.render(running || this.hold ? dt : 0);
             for (const hud of this.huds) hud.update(dt);
             this.director.update(dt);
+            if (running) this.coach.update(dt);
         } else if (this.demo) {
             this.demo.step(Math.min(dt, 0.05));
             for (const e of this.demo.drain()) this.view.onEvent(e);

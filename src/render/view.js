@@ -23,6 +23,13 @@ const m4 = new THREE.Matrix4(), quat = new THREE.Quaternion(), eul = new THREE.E
 const angleOf = (dir) => Math.atan2(DY[dir], DX[dir]);
 const wrap = (a) => Math.atan2(Math.sin(a), Math.cos(a));
 
+// Shapes that come and go with whoever is wearing them, built once
+const shapes = new Map();
+function shape(id, make) {
+    if (!shapes.has(id)) { const g = make(); g.userData.keep = true; shapes.set(id, g); }
+    return shapes.get(id);
+}
+
 export class View {
     constructor(canvas, { pixel = 1 } = {}) {
         this.canvas = canvas;
@@ -112,8 +119,11 @@ export class View {
 
     clear() {
         if (!this.scene) return;
+        this.sun.dispose(); // takes the shadow map with it
         this.scene.traverse((o) => {
-            if (o.isMesh && o.geometry && !o.geometry.userData.keep) { /* vehicle geometry is cached and shared */ }
+            if (o.isInstancedMesh) o.dispose();
+            // Vehicles and the discs below are shared between regions
+            if (o.geometry && !o.geometry.userData.keep) o.geometry.dispose();
         });
         this.props.group.children.forEach((m) => m.geometry.dispose());
         this.props.group.userData.dispose();
@@ -288,13 +298,13 @@ export class View {
                 const body = this.mesh(p.team === 'cop' ? 'police' : p.spec.id, this.paintOf(p));
                 body.material = this.heroMat;
                 // Their own pool of light, so the car is the brightest thing on the street
-                const pool = new THREE.Mesh(new THREE.CircleGeometry(1.5, 20).rotateX(-Math.PI / 2), this.glowMat(0xffd9a0, 0.1 + 0.24 * w.region.look.night));
+                const pool = new THREE.Mesh(shape('pool', () => new THREE.CircleGeometry(1.5, 20).rotateX(-Math.PI / 2)), this.glowMat(0xffd9a0, 0.1 + 0.24 * w.region.look.night));
                 pool.position.y = 0.035;
                 g.add(pool);
                 if (p.team === 'cop') this.addLightbar(body);
                 // A ring underneath in the driver's colour when there's more than one
                 if (w.players.length > 1) {
-                    const r = new THREE.Mesh(new THREE.RingGeometry(0.46, 0.54, 24).rotateX(-Math.PI / 2),
+                    const r = new THREE.Mesh(shape('ring', () => new THREE.RingGeometry(0.46, 0.54, 24).rotateX(-Math.PI / 2)),
                         new THREE.MeshBasicMaterial({ color: [0x5fe0ff, 0xff7ab0, 0xffd040, 0x8cff9a][p.index], transparent: true, opacity: 0.85, depthWrite: false }));
                     r.position.y = 0.025;
                     g.add(r);
@@ -358,7 +368,7 @@ export class View {
         const bar = new THREE.Mesh(vehicleGeometry('lightbar'), new THREE.MeshBasicMaterial({ color: 0xffffff }));
         bar.position.set(-0.05, 0.32, 0);
         body.add(bar);
-        const pool = new THREE.Mesh(new THREE.CircleGeometry(1.15, 18).rotateX(-Math.PI / 2), this.glowMat(0xffffff, 0));
+        const pool = new THREE.Mesh(shape('copPool', () => new THREE.CircleGeometry(1.15, 18).rotateX(-Math.PI / 2)), this.glowMat(0xffffff, 0));
         pool.position.y = 0.04;
         body.add(pool);
         body.userData.bar = bar;
@@ -510,8 +520,8 @@ export class View {
                 const body = this.mesh('heli');
                 const rotor = this.mesh('rotor', 0, false);
                 rotor.position.y = 0.32;
-                const spot = new THREE.Mesh(new THREE.CircleGeometry(CONFIG.HELI.RADIUS, 28).rotateX(-Math.PI / 2), new THREE.MeshBasicMaterial({ color: 0xeef4ff, transparent: true, opacity: 0.26, depthWrite: false, blending: THREE.AdditiveBlending }));
-                const shaft = new THREE.Mesh(new THREE.CylinderGeometry(0.1, CONFIG.HELI.RADIUS, 3.2, 20, 1, true), new THREE.MeshBasicMaterial({ color: 0xdfeaff, transparent: true, opacity: 0.09, depthWrite: false, side: THREE.DoubleSide, blending: THREE.AdditiveBlending }));
+                const spot = new THREE.Mesh(shape('spot', () => new THREE.CircleGeometry(CONFIG.HELI.RADIUS, 28).rotateX(-Math.PI / 2)), new THREE.MeshBasicMaterial({ color: 0xeef4ff, transparent: true, opacity: 0.26, depthWrite: false, blending: THREE.AdditiveBlending }));
+                const shaft = new THREE.Mesh(shape('shaft', () => new THREE.CylinderGeometry(0.1, CONFIG.HELI.RADIUS, 3.2, 20, 1, true)), new THREE.MeshBasicMaterial({ color: 0xdfeaff, transparent: true, opacity: 0.09, depthWrite: false, side: THREE.DoubleSide, blending: THREE.AdditiveBlending }));
                 body.add(rotor);
                 body.position.y = 3.2;
                 body.scale.setScalar(1.3);
@@ -586,7 +596,7 @@ export class View {
 
     setMarkers(list) {
         while (this.beams.length < list.length) {
-            const m = new THREE.Mesh(new THREE.CylinderGeometry(0.34, 0.34, 3.4, 14, 1, true), new THREE.ShaderMaterial({
+            const m = new THREE.Mesh(shape('beam', () => new THREE.CylinderGeometry(0.34, 0.34, 3.4, 14, 1, true)), new THREE.ShaderMaterial({
                 transparent: true, depthWrite: false, side: THREE.DoubleSide, blending: THREE.AdditiveBlending,
                 uniforms: { color: { value: new THREE.Color() }, time: { value: 0 } },
                 vertexShader: 'varying float y; void main(){ y = uv.y; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }',
@@ -799,7 +809,7 @@ export class View {
                 if (look.weather === 'dust') { u.alpha.value = 0.3 + this.storm * 0.6; u.vel.value.x = 5 + this.storm * 14; }
             }
             // One picture pixel per `scale` screen pixels
-            const scale = Math.max(1, Math.round((ph / 400) * this.pixel * (this.level > 1 ? 1.4 : 1)));
+            const scale = Math.max(1, Math.round((ph / 400) * this.pixel * [1, 1, 1.4, 1.8][this.level]));
             this.post.render(this.scene, c.cam, Math.ceil(pw / scale), Math.ceil(ph / scale),
                 { x: Math.round(r.x * this.width), y: this.height - Math.round(r.y * this.height) - ph, width: pw, height: ph },
                 { tint: look.tint, heat: this.heat, time: this.time, flash: this.flashAmount, flashColor: this.flashColor, palette: this.palette, grey: 0, bloomCut: look.night > 0.5 ? 0.62 : 0.95 });

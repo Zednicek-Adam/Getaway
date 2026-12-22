@@ -13,7 +13,9 @@ export function vehicleGeometry(name, paint = 0) {
     if (!cache.has(k)) {
         const b = new Builder();
         const g = MODELS[name](b, hex(paint)) ?? b;
-        cache.set(k, g.geometry());
+        const made = g.geometry();
+        made.userData.keep = true;
+        cache.set(k, made);
     }
     return cache.get(k);
 }
