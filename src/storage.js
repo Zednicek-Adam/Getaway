@@ -103,16 +103,13 @@ export function writeSave(storage, save) {
 
 // Production wiring only — tests never call this.
 export function getBrowserStorage() {
-    if (typeof localStorage !== 'undefined') {
-        try {
-            const probe = '__getaway_probe__';
-            localStorage.setItem(probe, '1');
-            localStorage.removeItem(probe);
-            return localStorage;
-        } catch {
-            // localStorage present but unusable (e.g. Safari private mode)
-        }
-    }
+    // With cookies blocked, just naming localStorage throws
+    try {
+        const probe = '__getaway_probe__';
+        localStorage.setItem(probe, '1');
+        localStorage.removeItem(probe);
+        return localStorage;
+    } catch { /* fall through */ }
     // In-memory fallback so the game runs without persistence
     const mem = new Map();
     return {

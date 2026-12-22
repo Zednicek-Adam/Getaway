@@ -3,6 +3,7 @@ import {
     SAVE_KEY,
     SAVE_VERSION,
     defaultSave,
+    getBrowserStorage,
     sanitizeSave,
     loadSave,
     writeSave,
@@ -129,5 +130,18 @@ describe('storage', () => {
         expect(clean.paint).toBe('red');
         expect(clean.settings).toEqual({ pixels: 'chunky', shake: false, flash: true });
         expect(sanitizeSave({ version: SAVE_VERSION, story: { chapter: 99 } }).story).toBeNull();
+    });
+
+    it('still hands out a store when the browser blocks localStorage', () => {
+        const was = Object.getOwnPropertyDescriptor(globalThis, 'localStorage');
+        Object.defineProperty(globalThis, 'localStorage', { configurable: true, get() { throw new Error('SecurityError'); } });
+        try {
+            const storage = getBrowserStorage();
+            storage.setItem('a', 1);
+            expect(storage.getItem('a')).toBe('1');
+        } finally {
+            if (was) Object.defineProperty(globalThis, 'localStorage', was);
+            else delete globalThis.localStorage;
+        }
     });
 });
