@@ -1,294 +1,159 @@
-# The Getaway
+# The Getaway: Last Train Out
 
-A pixel-art arcade getaway game. You drive a car through a procedurally
-generated city, grab money off the streets, and bank it at your safehouse
-before the police shut you down.
+![The Getaway: Last Train Out](public/cover.jpg)
 
-Built with [Phaser 3](https://phaser.io/) and [Vite](https://vite.dev/).
+An arcade getaway game for the browser. Commissioner Vane runs the police and
+owns the only railway out. Rob your way down his line, put your old crew back
+together, and leave on his train.
 
 **Play it:** https://zednicek-adam.github.io/Getaway/
 
+![A few seconds from each stop](docs/play.webp)
+
+Your car never stops driving. You choose the turns, grab the money and get it
+home before the police get you.
+
 | | |
 | --- | --- |
-| ![Title screen](docs/screenshots/title.png) | ![A five-star chase](docs/screenshots/chase.png) |
-| ![The garage](docs/screenshots/garage.png) | ![How to play](docs/screenshots/instructions.png) |
-| ![Credits](docs/screenshots/credits.png) | ![Touch controls on a phone](docs/screenshots/touch.png) |
-| ![Game over with personal bests](docs/screenshots/gameover.png) | ![The best runs table](docs/screenshots/best-runs.png) |
+| ![The departures board](docs/screenshots/title.jpg) | ![Magpie City, five stars](docs/screenshots/city.jpg) |
+| ![Saltwater Docks](docs/screenshots/docks.jpg) | ![Dustbowl Flats](docs/screenshots/desert.jpg) |
+| ![Coldwater Pass](docs/screenshots/snow.jpg) | ![Chasing Vane's train](docs/screenshots/boss.jpg) |
+| ![Hot Bag, split screen](docs/screenshots/hotbag.jpg) | ![The garage](docs/screenshots/garage.jpg) |
+| ![The end of a run](docs/screenshots/ticket.jpg) | ![Ticket stamps](docs/screenshots/stamps.jpg) |
 
-## The loop
+## Ways to play
 
-Money you pick up is **carried**, not earned. Carried money is lost when the
-police catch you — it only counts once you drive it back to the safehouse (the
-gold `$` pad) and deposit it.
+| On the board | What it is |
+| --- | --- |
+| **Story** | Five chapters, one per stop. Each has its own job and brings back a member of the crew, who helps from then on. Money and upgrades carry over. Alone or two on one screen. Lose, and you pick the chapter up at the job that went wrong. |
+| **Free run** | Start from $0, bank the fare, catch the train, go further. Every stop pays better and costs more. The crew ring with odd jobs on the way, such as getting a police car hit by the train, and pay straight into the bank. Runs go in the records. |
+| **Today's train** | A free run that is the same for everyone that day: same start, same maps, same car. The ticket at the end has a button to copy your result. |
+| **Two players** | Split screen: the story or a free run together, Cops and Robbers, or Hot Bag (hold the bag to earn, everybody else wants it). |
+| **Online** | The same two-player modes with somebody elsewhere. |
 
-Every pickup raises your **heat**, and heat buys the police stars:
+### Playing online
 
-| Stars | Response |
-| ----- | -------- |
-| 0 | Two patrols cruising the city; they leave you alone |
-| 1–2 | Two patrols home in on you |
-| 3 | Three cars driving straight at you |
-| 4 | SWAT van joins; roadblocks start dropping ahead of you |
-| 5 | Second SWAT van and a helicopter that slows you from overhead |
+There is no server and no account. One player makes an invite code and sends it
+to the other however they like. The other pastes it, gets a reply code and
+sends that back. The two browsers then talk directly over WebRTC. The host's
+game runs the world and the guest sees it.
 
-Depositing ends the chase immediately. Otherwise the chase runs on a 20-second
-countdown that refuses to tick below 25% while a patrol can see you — you have
-to actually break line of sight, not just outlast it. Once the chase ends, stars
-decay one every five seconds.
+The codes contain your network address, because that is how the browsers find
+each other, so send them only to people you know. The game asks a public STUN
+server (`stun.l.google.com`) for that address. Some strict networks don't allow
+direct connections, and there is no relay to fall back on.
 
-Banked money is spent in the garage. It only lasts the run: every run starts
-at $0 with a stock car.
+## How it works
 
-### Losing
+- **Carried money isn't yours yet.** Coins sit in the car until you reach the
+  safehouse (the gold `$`). Get busted and they're gone.
+- **Combos.** Pickups, takedowns and close calls chain. A chain multiplies what
+  you earn, up to X4.
+- **Stars.** Stealing brings heat, and heat brings patrols, SWAT vans,
+  roadblocks and a helicopter. Stay out of sight until the chase bar empties,
+  or bank to end it at once.
+- **Nitro** wrecks police, smashes roadblocks and jumps open drawbridges. Close
+  calls charge it.
+- **Fuel.** Drive through a pump for a splash, or stop on it to fill up.
+- **The safehouse garage** sells five upgrades with three levels each.
 
-You have three lives, and you start with no armor. Each armor point soaks one
-ram; a ram with no armor left costs a life, and the carried money goes with it.
-Armor pickups on the road build it back up (three points by default, more with
-the garage upgrade). Every new life starts bare again.
+### The train
 
-Gas costs $1 a unit at the pumps, paid from carried cash first and then the
-bank. Run the tank dry and the car stalls: tap push to roll it along at a crawl
-to cash on the road or to a pump. With no money at all, the pump gives nothing.
+It keeps to a timetable and stops for nobody except at the station.
 
-### Personal bests
+- Beat it over a crossing for a bonus, or lure the police in front of it.
+- With a rail pass, turn onto the track at a crossing. Nobody can follow you
+  there, and the car is faster on rails.
+- Come up behind the guard's van and shunt it. Gold falls off.
+- It's also the way out: with the fare banked, be on the platform when it stops.
+- The last one is Vane's. It fights back.
 
-The game-over panel sums up the run: money banked, biggest single deposit,
-longest chase (unbroken time at one star or more), time at five stars, police
-destroyed, diamonds stolen and time survived. Each sits next to your best, and a
-record the run beats flashes NEW BEST.
+### The five stops
 
-BEST RUNS on the main menu lists your five best whole runs, ranked by money
-banked. A run has to bank something to make the list, and on a tie the older
-run keeps its place. When a run makes it, the game-over panel says where it
-landed, and the main menu shows the best run's takings as the score to beat.
+| Stop | What's different |
+| --- | --- |
+| Magpie City | Neon, rain, traffic, and a prison van to break open |
+| Saltwater Docks | Drawbridges that open for ships. Nitro jumps them |
+| Dustbowl Flats | Dust devils throw the car. Storms hide it |
+| Coldwater Pass | No turning on ice, for you or the police |
+| Vane Terminus | Searchlights sweep the streets, and the fastest police on the line |
 
-A run that makes the list gets a name, shown in its own column on BEST RUNS so
-players sharing a device can tell their runs apart. It starts as RUN 7 for the
-seventh run played. The game-over panel has a box to change it, up to 12
-characters. On a keyboard the box is ready to type in as soon as the panel
-appears, and ENTER saves the name and restarts. On a phone, tap the box to
-bring up the keyboard. A gamepad player keeps the default name.
+Eight cars each do something the others can't, and there are twelve paints.
+Finishing stops, earning stamps and finding secrets opens them. There is
+something hidden at every stop. Your horn is a good way to ask.
 
-Bests, the list and the count of runs played are the only things saved in
-`localStorage`. A run quit from the pause menu ends like a bust: it counts
-toward both and keeps its default name, and its money and upgrades are gone.
+The people, gulls, chickens and penguins on the pavement always get out of the
+way. You can't hit them, but you can honk at them.
 
 ## Controls
 
-| Key | Gamepad | Touch | Action |
-| --- | ------- | ----- | ------ |
-| Arrows / WASD | D-pad / left stick | Swipe | Steer (queues up to 2 turns ahead) |
-| `F` | A | STOP / GO | Brake — hold position, and refuel when parked on a station pad |
-| — | — | PUMP | Stop at the next gas station the car reaches (tap again to cancel) |
-| `Q` | LB | PUSH | Push the car (empty tank only; tap fast) |
-| `Space` | B / LT | Bomb | Drop a bomb (10s fuse, destroys police) |
-| `E` | X / RT | Rocket | Fire a rocket along your facing, up to 8 tiles |
-| `R` | RB | Bolt | Fire a stored nitro (4s speed boost) |
-| `G` | Y | GARAGE | Open the garage (only while parked on the safehouse pad) |
-| `Esc` | Start | Pause (top) | Pause |
+| | Keyboard | Player 2, same keyboard | Gamepad | Touch |
+| --- | --- | --- | --- | --- |
+| Steer | `WASD` or arrows | arrows | stick or D-pad | swipe |
+| Brake / go | `F` | `.` | A | square |
+| Bomb | `Space` | `Enter` | B | bomb |
+| Rocket | `E` | `/` | X | rocket |
+| Nitro | `R` or `Shift` | right `Shift` | RB | bolt |
+| Horn | `H` | `-` | LT | `!` |
+| Push (empty tank) | `Q` | `,` | LB | PUSH |
+| Garage (at the safehouse) | `G` | `Backspace` | Y | spanner |
+| Pause | `Esc` or `P` | | Start | pause |
 
-Gamepad buttons follow the Xbox layout; on a PlayStation pad A is Cross, B
-Circle, X Square and Y Triangle. The pad also drives every menu: D-pad or stick
-to move, A to pick, B to back out. Any controller the browser exposes through
-the standard Gamepad API works, and the browser only reveals it after a button
-press, so press one first if it doesn't respond. On-screen prompts switch to pad
-buttons once a controller is connected.
+Turns are queued, up to two ahead, so you can line up a corner before you reach
+it. Pressing back turns the car round. With two gamepads connected, each player
+gets one.
 
-On a phone or tablet the game fills the whole screen, held either way, and
-the menus sit on a night sky stretched to the edges. On a phone the map is
-zoomed in a little and the HUD and buttons are drawn bigger, so the streets
-and text stay readable on the small screen; a tablet is big enough as it is.
-Rotating mid-run keeps the run going. Swipe
-anywhere to steer. Buttons in the bottom corners
-cover the rest: rocket, bomb and nitro on the right, brake, PUMP and push on the
-left, and GARAGE above push while you're parked on the safehouse pad. Pause sits
-at the top, left of the wanted stars, and the garage closes with the X in its
-corner; everything in the menus can be tapped. The swipe and the buttons work at the same time, one thumb each. Phones
-show the buttons from the start; a laptop with a touch screen shows them after
-its first touch.
+The game is in English and Spanish. Settings has the language, sound (all,
+effects only, off), pixel size, screen shake and flashes.
 
-An INSTRUCTIONS page shows the keyboard and gamepad controls in-game, reachable from both the main menu and the pause menu; opening it from
-pause leaves the run paused and returns you there. The pause menu can also drop
-you back to the main menu. CREDITS on the title screen lists who made the game,
-and links to this repository (opened in a new tab).
+## Running it
 
-The car drives itself forward; you only choose turns. Because turns are buffered,
-you can line up a sequence through an intersection before you reach it. Pressing
-back (the way you came) U-turns at once when nothing is queued; with turns queued,
-double-tap back to drop them and U-turn.
-
-## Language
-
-The game is in English and Spanish. The LANG / IDIOMA button on the title screen
-switches between them. The choice is saved in `localStorage`; on a first visit
-the game picks Spanish if the browser's language is Spanish. All on-screen text
-lives in `src/i18n.js`. Spanish drops the accent on capital vowels (Á, É, Í, Ó,
-Ú), because the pixel font's accented capitals look like lower case. Ñ, ¡ and ¿
-are kept.
-
-## Sound
-
-The title screens play a chiptune heist theme. A run plays a 174 BPM
-drum-and-bass loop that goes from cruising to a full chase and back. Both
-were written in [Strudel](https://strudel.cc) and baked into seamless loops
-in `public/audio/`; `tools/music/` holds the sources and the steps to
-re-export them. The music turns down under the pause menu and the garage.
-
-Sound effects are synthesised in the browser from `src/audio/sfxRecipes.js`
-in the same NES-style square, triangle and noise voices: coins, the bank
-register, a siren blip for each new star, rams, crashes, explosions, rockets,
-nitro, the pump counter and the game-over jingle.
-
-Every police unit with its light bar on runs its own siren, and each kind of
-unit has its own sound: patrol cars wail, SWAT vans have a fast, low yelp,
-and the helicopter a chopping rotor. Each
-one gets louder as it closes in and pans to the side it's on, so you can
-hear a chase coming before it's on screen. Patrols cruising at 0 stars are
-silent, just as their lights are dark. Roadblocks clank down, and a SWAT van
-that survives a hit rings like armour. All of it goes quiet under the pause
-menu and the garage.
-
-The game starts on SFX ONLY: sound effects, no music. The SOUND button on
-the title screen and in the pause menu cycles ON -> SFX ONLY -> OFF, and the
-choice is saved in `localStorage`. Browsers keep a page silent until its
-first click, tap or key press, so with music on the theme starts then.
-
-## Pickups
-
-Money is the bulk of what spawns; the rest is weighted rarer.
-
-| Sprite | Pickup | Effect |
-| ------ | ------ | ------ |
-| spinning gold `$` coin | Money | +$100 carried, +1 heat |
-| green `+` token | Armor | +1 armor point, up to the cap |
-| blue lightning token | Nitro | Stored, up to 3; fire one for ~1.5× speed for 4 seconds |
-| orange missile token | Rocket | +1 rocket |
-| black bomb, lit fuse | Bomb | +1 bomb |
-| red heart | Extra life | +1 life, capped at 5 |
-
-There is also a **diamond truck** (a silver armoured courier with a cyan gem on
-the roof) roaming the map. Ram it to steal a $1,000 diamond — but it costs you
-two stars instantly.
-
-## The garage
-
-Park on the safehouse pad and press `G`. Five upgrade tracks, three levels each,
-costing $500 / $1,500 / $4,000 out of banked money:
-
-| Track | Level 0 → 3 |
-| ----- | ----------- |
-| Engine | 300ms → 225ms per tile |
-| Fuel tank | 100 → 200 |
-| Armor | 3 → 6 points |
-| Bomb bay | 3 → 6 bombs |
-| Rockets | 2 → 5 rockets |
-
-Upgrades apply mid-run and last until the run ends. The next run starts with a
-stock car, so the bank is there to spend before you get busted.
-
-## Running it locally
-
-Requires Node 20+.
+Needs Node 20 or newer.
 
 ```bash
 npm install
-npm run dev      # dev server
+npm run dev      # dev server, at /Getaway/
+npm test         # unit tests, including bots that play every region
 npm run build    # production build into dist/
-npm run preview  # serve the built output
-npm test         # vitest unit tests
+npm run preview  # serve the build
 ```
 
-Note that `vite.config.js` sets `base: '/Getaway/'` for GitHub Pages, so the dev
-server and preview serve the game at `/Getaway/` rather than `/`. Vite prints the
-full URL on startup.
+Pushing to `main` runs the tests, builds and publishes to GitHub Pages
+(`.github/workflows/deploy.yml`).
 
-## How the map is built
-
-`NetworkGenerator` grows a road network outward from the player's spawn using a
-growing-tree walk, rather than stamping a grid. It guarantees full connectivity,
-balanced growth across all four quadrants, intersections at least 3 tiles apart,
-and no dead ends except the spawn tile — so every road you can turn onto actually
-goes somewhere. `MapManager` then places the safehouse and three fuel stations on
-reachable, well-spaced pads and auto-tiles the roads.
-
-Generation retries (up to 50 attempts) if a layout fails its reachability check.
-
-The logic grid only knows *road* and *not road*. `cityLayout.js` decides what
-that looks like. Road cells pick one of 47 autotiles from their neighbours, and
-the streets carry their own sidewalks (lamps and hydrants included), so the
-buildings behind them pack wall to wall. Each block of non-road cells becomes a
-district: downtown towers in the middle, shops around them, then houses in
-fenced gardens, with an industrial quarter of warehouses and container yards on
-one side of town. A few whole blocks, spread across town, are parks. Buildings
-need a street, so on the outskirts the town only reaches a lot or two back from
-the road and the rest is woods and farmland. Blocks are carved into 1×1 / 2×1 /
-1×2 / 2×2 lots and dressed from that district's pieces: houses turn to face
-their street, and plots with no street of their own become back gardens. It is
-purely cosmetic and never feeds back into gameplay.
-
-## Art
-
-All pixel art is generated by code, so it can be tweaked and reproduced:
-
-```bash
-pip install pillow numpy
-python tools/generate_art.py
-```
-
-This rewrites every PNG in `public/art/`, `public/favicon.png`, and the tile/frame
-manifest in `src/generated/art.json`. The output is deterministic. Re-running it
-without changes produces byte-identical files, so only real art changes show up
-in a diff.
-
-Everything is drawn at 1 art pixel = 1 image pixel from one shared palette, then
-scaled with nearest-neighbour: 2× for the world (a 32px art tile is the game's
-64px tile) and 4× for the title-screen backdrop. The game runs with Phaser's
-`pixelArt` mode on, so nothing is ever smoothed.
-
-| Module | Draws |
-| ------ | ----- |
-| `pixelkit.py` | canvas helpers: shapes, outlines, bevels, dithering, RotSprite rotation |
-| `art_city.py` | the city tileset: streets with sidewalks, and lot pieces for each district |
-| `art_sprites.py` | vehicles, helicopter, pickups, props, effects, HUD icons, UI panels |
-| `art_menu.py` | title-screen parallax skyline, side-view chase cars, the logo |
-
-## Layout
+## How it's put together
 
 ```
 src/
-  config.js         all gameplay tunables in one object
-  constants.js      tile size, map dimensions, tile/direction enums
-  art.js            asset keys, frame indices and shared animations
-  cityLayout.js     cosmetic city dressing: road autotiles, districts, lots
-  fx.js             one-shot effects (explosions, smoke, sparks, popups)
-  gamepad.js        Gamepad API polling, edge detection and per-scene bindings
-  i18n.js           every on-screen string in English and Spanish, language switch
-  GameState.js      pure run state — money, lives, fuel, stars, armor
-  garage.js         upgrade pricing and derived-stat math
-  bests.js          run summary, personal-best records, the top runs and run names
-  storage.js        versioned localStorage save with sanitising loader
-  pathfinding.js    BFS used by police AI
-  turnQueue.js      the buffered-turn queue
-  generators/       NetworkGenerator — procedural road layout
-  managers/         Input, Map, Police, UI
-  objects/          Car, PoliceCar, SwatVan, Helicopter, DiamondCar,
-                    Collectible, Bomb, Rocket, Roadblock
-  scenes/           Boot, Menu, Game, Pause, Garage, Instructions, Credits,
-                    BestRuns
-  ui/               shared look: pixel text, 9-slice panels, button menus,
-                    touch controls, the run-name text box
-  generated/        art.json manifest written by tools/generate_art.py
-test/               vitest suites for the Phaser-free modules
-tools/              the pixel-art generator (Python)
+  core/      the game itself: no DOM, no drawing, runs in Node
+    world.js     one map being played: step(dt, inputs) and a list of events
+    mapgen.js    streets, railway and places from a seed
+    regions.js   the five stops: street plan, rules and look
+    config.js    every number worth tuning
+    police.js train.js mission.js bot.js story.js cars.js ...
+  render/    three.js at a low resolution: ground, props, vehicles, effects, post
+  app/       sessions, input, and turning events into sound and messages
+  ui/        the departures board, tickets, HUD: plain DOM and CSS
+  audio/     every sound effect is synthesised; the two music tracks are files
+  net/       WebRTC link, invite codes, snapshots
+  strings/   English and Spanish
+test/        vitest
+tools/       icon generators (Python + Pillow) and the music sources
 ```
 
-The design splits Phaser-dependent rendering from plain-JS game logic. Anything
-holding rules — `GameState`, `garage`, `bests`, `storage`, `i18n`, `pathfinding`, `turnQueue`, gamepad polling, the
-collectible weight table, map reachability, city layout — imports no Phaser and
-is unit tested directly.
+`core/` knows nothing about the rest. The same `World` runs under the menus with
+a bot driving, in the tests without a browser, and on the host of an online
+game. A seed gives the same map on every machine, so an online guest only needs
+the seed and then 20 small snapshots a second.
 
-## Deployment
+There are no model or texture files. Buildings, cars and landscape are built
+from boxes and other simple shapes in code, then drawn at low resolution with
+outlines and a limited palette. The game watches its frame rate and lowers the
+detail on slower machines.
 
-Pushes to `main` trigger `.github/workflows/deploy.yml`, which runs the test
-suite, builds, and publishes `dist/` to GitHub Pages. A failing test blocks the
-deploy.
+The music was written in [Strudel](https://strudel.cc); see
+[tools/music](tools/music/README.md). It is off until you turn it on in
+Settings.
+
+Saves live in `localStorage`: records, stamps, what you've unlocked and the
+story's last stop. Free runs always start from $0.

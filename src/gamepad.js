@@ -1,9 +1,7 @@
 // Gamepad support, read straight from the browser Gamepad API.
 //
-// Polling is split from Phaser on purpose: PadReader turns a plain snapshot
-// of buttons + left stick into a list of newly pressed buttons, and is unit
-// tested directly. bindPad is the thin Phaser glue that polls once per frame
-// and calls a scene's handlers.
+// PadReader turns a plain snapshot of buttons + left stick into a list of
+// newly pressed buttons, so it is unit tested without a browser.
 //
 // Buttons are named after the W3C "standard" mapping (Xbox layout), which
 // every major browser applies to common controllers. A PlayStation pad
@@ -119,16 +117,14 @@ export function hasGamepad() {
     return Array.from(browserPads()).some((pad) => pad && pad.connected);
 }
 
-// Calls handlers[name]() for each newly pressed button while the scene is
-// running. A paused scene gets no update events, so its bindings go quiet
-// with it, just like its keyboard listeners. Unbinds itself on shutdown.
-export function bindPad(scene, handlers) {
-    const reader = new PadReader();
-    const poll = () => {
-        for (const name of reader.poll(readPads(browserPads()))) {
-            if (handlers[name]) handlers[name]();
-        }
-    };
-    scene.events.on('update', poll);
-    scene.events.once('shutdown', () => scene.events.off('update', poll));
+export function connectedPads() {
+    return Array.from(browserPads()).filter((pad) => pad && pad.connected);
+}
+
+export function rumble(pad, strength, ms) {
+    try {
+        pad?.vibrationActuator?.playEffect?.('dual-rumble', { duration: ms, strongMagnitude: strength, weakMagnitude: strength * 0.7 })?.catch?.(() => {});
+    } catch {
+        // no motors, or not allowed: never mind
+    }
 }

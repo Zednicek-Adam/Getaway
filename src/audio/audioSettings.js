@@ -1,5 +1,5 @@
 // The player's sound setting: everything on, sound effects without music, or
-// silence. Pure and Phaser-free; storage is injected (same shape as
+// silence. Pure; storage is injected (same shape as
 // storage.js) so this is unit-testable.
 
 export const AUDIO_KEY = 'getaway-audio';

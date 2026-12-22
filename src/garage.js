@@ -1,48 +1,46 @@
-// Pure upgrade math for the garage economy — imports CONFIG only, no Phaser.
-import { CONFIG } from './config';
+// The garage's upgrade tracks. Pure: a wallet is { bank, upgrades }.
+// Upgrades belong to a run (or a story save), never to the player: every free
+// run starts at $0 with a stock car, so runs stay comparable.
+import { CONFIG } from './core/config';
 
-// Resolve the five derived stats from a per-track upgrade-level map.
-// `upgrades` may be undefined or missing keys — treat those as level 0.
-export function statsForUpgrades(upgrades) {
-    const u = upgrades || {};
-    const tracks = CONFIG.GARAGE.TRACKS;
-    const at = (track) => tracks[track].values[u[track] || 0];
-    return {
-        moveDuration: at('engine'),
-        maxFuel: at('fuelTank'),
-        maxArmor: at('armor'),
-        maxBombs: at('bombBay'),
-        maxRockets: at('rocketRack'),
-    };
+export const TRACKS = Object.keys(CONFIG.GARAGE.TRACKS);
+
+export function stockUpgrades() {
+    return Object.fromEntries(TRACKS.map((track) => [track, 0]));
 }
 
-// A run's money and upgrade levels: $0 and a stock car. Every run starts
-// with a fresh one, and nothing in it outlives the run. canPurchase and
-// purchase take it as their `save` argument.
-export function newWallet() {
-    const upgrades = Object.fromEntries(Object.keys(CONFIG.GARAGE.TRACKS).map((track) => [track, 0]));
-    return { banked: 0, upgrades };
+// A clean level map from anything (a save file, say)
+export function sanitizeUpgrades(raw) {
+    const clean = stockUpgrades();
+    const max = CONFIG.GARAGE.PRICES.length;
+    for (const track of TRACKS) {
+        const level = Math.floor(Number(raw?.[track]));
+        if (level > 0) clean[track] = Math.min(max, level);
+    }
+    return clean;
 }
 
-// Price to go from `level` to `level + 1`; null when already maxed.
+export function upgradeValue(track, upgrades) {
+    return CONFIG.GARAGE.TRACKS[track][upgrades?.[track] ?? 0];
+}
+
+// Price to go from `level` to the next; null when maxed
 export function priceForNextLevel(level) {
     return CONFIG.GARAGE.PRICES[level] ?? null;
 }
 
-// { ok, reason, price } — reason is 'maxed' | 'funds' | null
-export function canPurchase(save, track) {
-    const level = save.upgrades[track] || 0;
-    const price = priceForNextLevel(level);
+// { ok, reason, price }: reason is 'maxed' | 'funds' | null
+export function canPurchase(wallet, track) {
+    const price = priceForNextLevel(wallet.upgrades[track] ?? 0);
     if (price === null) return { ok: false, reason: 'maxed', price: null };
-    if (save.banked < price) return { ok: false, reason: 'funds', price };
+    if (wallet.bank < price) return { ok: false, reason: 'funds', price };
     return { ok: true, reason: null, price };
 }
 
-// Mutates `save` on success (upgrades[track]++, banked -= price); returns bool.
-export function purchase(save, track) {
-    const check = canPurchase(save, track);
+export function purchase(wallet, track) {
+    const check = canPurchase(wallet, track);
     if (!check.ok) return false;
-    save.upgrades[track] = (save.upgrades[track] || 0) + 1;
-    save.banked -= check.price;
+    wallet.upgrades[track] = (wallet.upgrades[track] ?? 0) + 1;
+    wallet.bank -= check.price;
     return true;
 }

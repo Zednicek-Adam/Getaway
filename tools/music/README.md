@@ -8,9 +8,9 @@ into loops in `public/audio/`:
 | `theme.strudel` | title, instructions and credits screens | 32 bars, 48.0 s | 160 BPM |
 | `gameplay.strudel` | a run (ducked under the pause menu and garage) | 42 bars, 57.9 s | 174 BPM |
 
-`src/audio/sound.js` loads the `.ogg` copy, or the `.m4a` one on browsers
+`src/audio/engine.js` loads the `.ogg` copy, or the `.m4a` one on browsers
 without Ogg Vorbis (Safari). The sound effects are not files: they are
-synthesised in the browser from `src/audio/sfxRecipes.js`.
+synthesised in the browser from `src/audio/sfx.js`.
 
 ## Re-exporting a track after an edit
 

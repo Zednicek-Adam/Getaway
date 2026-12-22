@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { findPath, MinHeap, nextStep } from '../src/pathfinding';
+import { findPath, MinHeap, nextStep, nextStepOnIce } from '../src/pathfinding';
 
 // 1 = walkable, 0 = blocked
 function walkabilityOf(grid) {
@@ -154,5 +154,35 @@ describe('nextStep', () => {
             pos = step;
         }
         expect(pos).toEqual(goal);
+    });
+});
+
+describe('nextStepOnIce', () => {
+    // Streets every third tile, 7x7
+    const streets = (x, y) => x >= 0 && y >= 0 && x < 7 && y < 7 && (x % 3 === 0 || y % 3 === 0);
+
+    it('goes the long way round when the short turn is on ice', () => {
+        const icy = (x, y) => x === 3 && y === 3;
+        // Heading right along the middle street, wanting to go up at the ice
+        let pos = { x: 1, y: 3 }, behind = { x: 0, y: 3 };
+        const seen = [];
+        for (let i = 0; i < 30 && !(pos.x === 3 && pos.y === 1); i++) {
+            const step = nextStepOnIce(streets, icy, pos.x, pos.y, behind, 3, 1, { uturnPenalty: 5 });
+            if (icy(pos.x, pos.y)) expect([step.x - pos.x, step.y - pos.y]).toEqual([pos.x - behind.x, pos.y - behind.y]);
+            behind = pos;
+            pos = step;
+            seen.push(`${pos.x},${pos.y}`);
+        }
+        expect(pos).toEqual({ x: 3, y: 1 });
+        expect(new Set(seen).size).toBe(seen.length);
+    });
+
+    it('matches the ordinary route when there is no ice', () => {
+        const a = nextStepOnIce(streets, () => false, 1, 0, { x: 0, y: 0 }, 3, 5);
+        expect(a).toEqual(nextStep(streets, 1, 0, { x: 0, y: 0 }, 3, 5));
+    });
+
+    it('returns null when there is no way there', () => {
+        expect(nextStepOnIce((x, y) => y === 0 && x >= 0 && x < 4, () => false, 0, 0, null, 0, 5)).toBeNull();
     });
 });

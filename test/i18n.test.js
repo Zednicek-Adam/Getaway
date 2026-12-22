@@ -67,9 +67,9 @@ describe('i18n', () => {
 
     describe('t', () => {
         it('returns the string for the current language', () => {
-            expect(t('menu.start')).toBe('START');
+            expect(t('menu.line')).toBe('FREE RUN');
             setLanguage(memoryStorage(), 'es');
-            expect(t('menu.start')).toBe('JUGAR');
+            expect(t('menu.line')).toBe('HUIDA LIBRE');
         });
 
         it('fills placeholders', () => {

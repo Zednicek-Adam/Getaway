@@ -3,48 +3,24 @@
   <head>
     <meta charset="UTF-8" />
     <link rel="icon" type="image/png" href="/favicon.png" />
-    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <title>The Getaway</title>
-    <link rel="preconnect" href="https://fonts.googleapis.com">
-    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-    <link href="https://fonts.googleapis.com/css2?family=Press+Start+2P&display=swap" rel="stylesheet">
-    <style>
-      /* Phaser's Scale Manager centers the canvas inside #app, so #app has to
-         be a definite full-viewport box for it to have something to center
-         against — an auto-height div would size itself to the canvas instead. */
-      html, body {
-        margin: 0;
-        padding: 0;
-        height: 100%;
-        background-color: #0b0c14;
-        /* Keeps a scrollbar from appearing, resizing the parent, and making
-           the FIT calculation oscillate. */
-        overflow: hidden;
-        /* Taps and swipes are game input: no double-tap zoom, pull-to-refresh
-           or page panning on phones */
-        touch-action: none;
-        overscroll-behavior: none;
-      }
-      #app {
-        width: 100%;
-        height: 100%;
-      }
-      /* Keep the pixel art crisp when the canvas is scaled to the window */
-      canvas {
-        image-rendering: pixelated;
-      }
-      /* Load font so canvas can use it immediately */
-      #font-loader {
-        font-family: 'Press Start 2P';
-        color: transparent;
-        position: absolute;
-        pointer-events: none;
-      }
-    </style>
+    <link rel="apple-touch-icon" href="/icon-192.png" />
+    <link rel="manifest" href="/manifest.webmanifest" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+    <meta name="theme-color" content="#0d0c16" />
+    <meta name="description" content="Rob the city, outrun the police and catch the last train out. An arcade getaway in five stops, for one or two." />
+    <meta property="og:title" content="The Getaway: Last Train Out" />
+    <meta property="og:description" content="Rob the city, outrun the police and catch the last train out." />
+    <meta property="og:image" content="https://zednicek-adam.github.io/Getaway/cover.jpg" />
+    <meta name="twitter:card" content="summary_large_image" />
+    <title>The Getaway: Last Train Out</title>
   </head>
   <body>
-    <div id="font-loader">.</div>
-    <div id="app"></div>
+    <div id="app">
+      <canvas id="view"></canvas>
+      <div id="huds"></div>
+      <div id="screens"></div>
+      <p class="nogl">THIS GAME NEEDS WEBGL, AND THIS BROWSER WON'T LEND IT ANY.</p>
+    </div>
     <script type="module" src="/src/main.js"></script>
   </body>
 </html>
