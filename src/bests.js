@@ -30,6 +30,17 @@ export function newRunStats() {
         policeDestroyed: 0, // police and SWAT units blown up
         diamondsStolen: 0,  // diamond cars rammed
         survivedMs: 0,      // time played, pauses and the garage excluded
+        // These feed the end-of-run ticket and the unlocks, not the records
+        bestCombo: 0,
+        nearMisses: 0,
+        outplayed: 0,
+        smashed: 0,
+        trainHits: 0,
+        trainsBeaten: 0,
+        railRides: 0,
+        jumps: 0,
+        gold: 0,
+        busts: 0,
     };
 }
 
