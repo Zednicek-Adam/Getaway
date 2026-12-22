@@ -74,12 +74,7 @@ export function onScreenResize(scene, fn) {
 // with restartData(), or not at all if that returns null) when the canvas
 // changes size. Returns the stage size to lay out against. Full-screen
 // pieces (dim, cityBackdrop) cover the whole canvas themselves.
-//
-// anchor 'bottom' sits the stage on the bottom edge of a tall canvas instead
-// (the city-backdrop screens: the street meets the bottom of the phone and
-// night sky fills the rest).
-export function useStage(scene, restartData = () => undefined, { anchor = 'centre' } = {}) {
-    scene.stageAnchor = anchor;
+export function useStage(scene, restartData = () => undefined) {
     const { x, y } = stageOffset(scene);
     scene.cameras.main.setScroll(-x, -y);
     onScreenResize(scene, () => {
@@ -94,7 +89,7 @@ export function stageOffset(scene) {
     const spareY = scene.scale.height - STAGE_HEIGHT;
     return {
         x: (scene.scale.width - STAGE_WIDTH) / 2,
-        y: scene.stageAnchor === 'bottom' ? spareY : spareY / 2,
+        y: spareY / 2,
     };
 }
 

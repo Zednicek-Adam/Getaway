@@ -158,9 +158,11 @@ async function story(ctx) {
     await key('Escape'); // Cash out after this region.
     const entry = page.getByRole('textbox');
     await entry.fill('ACE');
+    await page.evaluate(() => { window.nameBox = document.activeElement; });
     await page.setViewportSize({ width: 1280, height: 720 });
     await page.waitForTimeout(480);
     assert.equal(await entry.inputValue(), 'ACE');
+    assert.ok(await page.evaluate(() => window.nameBox.isConnected && document.activeElement === window.nameBox));
     await entry.press('Enter');
     await scene('RouteScene');
     const save = await page.evaluate(() => JSON.parse(localStorage.getItem('getaway-save')));

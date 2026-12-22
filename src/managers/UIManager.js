@@ -243,7 +243,7 @@ class Dashboard {
         updateText(this.info, job.remaining > 0 ? '+$750  ' + seconds(job.remaining) :
             d.rush.pot ? t('drive.railExit', { cash: money(d.rush.pot) }) :
             s.onRails ? t('toast.onRails') : s.isNitroActive() ? 'NITRO  ' + seconds(s.nitroRemaining) :
-            scene.sideB.carrier === d.index ? t('drive.ship') : '', this.jobW);
+            scene.sideB.carrier === d.index && target !== 'bankRecord' ? t('drive.ship') : '', this.jobW);
         this.arrows.forEach((a, i) => a.setAngle(ANGLE[queue[i]] ?? 0).setAlpha(i < queue.length ? 1 : 0.17));
         this.queue.setVisible(!touchControlsActive());
         this.toast.setAlpha(Math.max(0, Math.min(1, (this.toastUntil - scene.elapsed) / 240)));

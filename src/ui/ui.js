@@ -1,6 +1,4 @@
 import { ICON } from '../art';
-import { bindPad } from '../gamepad';
-import { sfx } from '../audio/sound';
 import { STAGE_WIDTH, STAGE_HEIGHT } from '../screen';
 
 // Shared pixel lettering, type for radio dialogue, and cut-corner panels.
@@ -84,81 +82,8 @@ export function dim(scene, alpha = 0.72) {
     return scene.add.rectangle(0, 0, width, height, 0x05060c, alpha).setOrigin(0).setScrollFactor(0);
 }
 
-// Vertical list of pixel buttons with a gold selection state and bouncing
-// chevrons. Handles hover, click and UP/DOWN (+W/S, D-pad, stick); confirm
-// and back keys are left to the owning scene so it can apply its own
-// key-repeat guards.
-export function createMenu(scene, { x, y, items, width = 400, height = 56, spacing = 72, size = 24, container }) {
-    const buttons = items.map((item, i) => {
-        const by = y + i * spacing;
-        const idle = panel(scene, x - width / 2, by - height / 2, width, height, 'steel');
-        const lit = panel(scene, x - width / 2, by - height / 2, width, height, item.tone === 'danger' ? 'red' : 'gold')
-            .setVisible(false);
-        const text = fit(label(scene, x, by, item.label, { size }).setOrigin(0.5), width - 36);
-        const hit = scene.add.zone(x, by, width, height).setInteractive({ useHandCursor: true });
-        if (container) container.add([idle, lit, text, hit]);
-        return { item, idle, lit, text, hit, y: by };
-    });
-
-    const chevronL = label(scene, x - width / 2 - 28, y, '>', { size, color: UI_COLORS.gold }).setOrigin(0.5);
-    const chevronR = label(scene, x + width / 2 + 28, y, '<', { size, color: UI_COLORS.gold }).setOrigin(0.5);
-    if (container) container.add([chevronL, chevronR]);
-    scene.tweens.add({ targets: chevronL, x: chevronL.x + 10, duration: 420, yoyo: true, repeat: -1, ease: 'Sine.easeInOut' });
-    scene.tweens.add({ targets: chevronR, x: chevronR.x - 10, duration: 420, yoyo: true, repeat: -1, ease: 'Sine.easeInOut' });
-
-    let selected = 0;
-    const menu = {
-        buttons,
-        get selected() { return selected; },
-        select(i) {
-            selected = (i + buttons.length) % buttons.length;
-            buttons.forEach((b, j) => {
-                const on = j === selected;
-                b.idle.setVisible(!on);
-                b.lit.setVisible(on);
-                const tone = b.item.tone === 'danger' ? UI_COLORS.red : UI_COLORS.gold;
-                b.text.setColor(on ? tone : UI_COLORS.white);
-            });
-            const tone = buttons[selected].item.tone === 'danger' ? UI_COLORS.red : UI_COLORS.gold;
-            [chevronL, chevronR].forEach((c) => c.setY(buttons[selected].y).setColor(tone));
-        },
-        activate() {
-            sfx('menuSelect');
-            buttons[selected].item.action();
-        },
-    };
-
-    // The player moving the cursor blips; select() itself stays quiet so a
-    // scene can place the cursor on open without a sound
-    const move = (i) => {
-        const next = (i + buttons.length) % buttons.length;
-        if (next === selected) return;
-        menu.select(next);
-        sfx('menuMove');
-    };
-    buttons.forEach((b, i) => {
-        b.hit.on('pointerover', () => move(i));
-        b.hit.on('pointerdown', () => { menu.select(i); menu.activate(); });
-    });
-    const up = () => move(selected - 1);
-    const down = () => move(selected + 1);
-    scene.input.keyboard.on('keydown-UP', up);
-    scene.input.keyboard.on('keydown-W', up);
-    scene.input.keyboard.on('keydown-DOWN', down);
-    scene.input.keyboard.on('keydown-S', down);
-    bindPad(scene, { up, down });
-
-    menu.select(0);
-    return menu;
-}
-
-// Parallax night-city backdrop shared by the title and instructions screens.
-// Returns the layers so the caller can scroll them.
-//
-// Drawn on the 1280x960 stage (see useStage) but stretched to the canvas
-// edges. On a wide screen the city layers repeat sideways and the sky's
-// moonless left half fills the sides (a repeat of the whole sky would put a
-// second moon up). On a tall one, starry night sky fills the space above.
+// The title illustration fills the menu stage. Tall phone layouts can
+// shift the art upwards to make room for the controls.
 export function cityBackdrop(scene) {
     const { width } = scene.scale;
     scene.cameras.main.setBackgroundColor(0x090d24);

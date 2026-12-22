@@ -1,5 +1,11 @@
 // Read the exchanges in pairs so translations stay with their cues.
 const lines = {
+    'credits.cover': ['TITLE ART', 'PORTADA'],
+    'credits.fonts': ['FONTS', 'TIPOGRAFIAS'],
+    'runs.log': ['STATION LOG', 'EMISORAS'],
+    'runs.station': ['REGION', 'ZONA'],
+    'runs.stamps': ['STAMPS', 'SELLOS'],
+    'runs.records': ['B-SIDES', 'CARAS B'],
     'mode.daily': ['DAILY DRIVE', 'RETO DIARIO'],
     'daily.intro': ['MINA  /  THE RENT IS DUE ON OUR TRANSMITTER. BANK {cash} IN 90 SECONDS TO KEEP US ON AIR. THE PINK RECORD PAYS $900 EACH TRIP.',
         'MINA  /  TOCA PAGAR EL ALQUILER DEL TRANSMISOR. DEPOSITA {cash} EN 90 SEGUNDOS PARA SEGUIR EN EL AIRE. EL DISCO ROSA PAGA $900 POR VIAJE.'],
@@ -44,7 +50,7 @@ const lines = {
     'drive.stolen': ['P{n} STOLE THE TAPE!', '¡J{n} ROBO LA CINTA!'],
     'drive.taken': ['P{n} HAS THE TAPE', 'J{n} TIENE LA CINTA'],
     'drive.dropped': ['TAPE LOST. BACK IN PLAY!', '¡CINTA PERDIDA! VUELVE A POR ELLA'],
-    'drive.bSide': ['B-SIDE! BANK IT AT $', '¡CARA B! LLEVALA A $'],
+    'drive.bSide': ['B-SIDE  +{cash} AT $', 'CARA B  +{cash} EN $'],
     'drive.remix': ['NEW PAINT  /  {car}', 'PINTURA NUEVA  /  {car}'],
     'drive.remixBank': ['B-SIDE BANKED   +{cash}', 'CARA B GUARDADA   +{cash}'],
     'toast.garageKeys2': ['PRESS P FOR GARAGE', 'PULSA P PARA IR AL TALLER'],

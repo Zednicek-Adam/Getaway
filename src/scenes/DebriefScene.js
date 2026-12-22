@@ -1,7 +1,7 @@
 import Phaser from 'phaser';
 import { REGIONS, carTexture } from '../campaign';
 import { formatDuration, BEST_STATS } from '../bests';
-import { useStage, stageOffset } from '../screen';
+import { onScreenResize, stageOffset } from '../screen';
 import { UI_COLORS as C, dim, money, panel, toCss, type } from '../ui/ui';
 import { bindMenu, choice, line } from '../ui/radio';
 import { NameField } from '../ui/nameField';
@@ -18,7 +18,30 @@ export class DebriefScene extends Phaser.Scene {
         this.field = null;
         this.leaving = false;
         this.dataIn = data;
-        useStage(this, () => ({ ...this.dataIn, name: this.field?.value }));
+        this.advance = true;
+        this.content = this.add.layer();
+        // Keep the focused DOM input alive when a phone keyboard changes
+        // the viewport. Only recreate Phaser graphics and pointer targets.
+        this.draw();
+        onScreenResize(this, () => this.draw());
+        const toggle = () => {
+            this.advance = !this.advance;
+            this.left.select(!this.advance);
+            this.right.select(this.advance);
+            sfx('menuMove');
+        };
+        bindMenu(this, {
+            left: toggle, right: toggle, accept: () => this.advance ? this.go() : this.back(), back: () => this.back(),
+        });
+    }
+
+    draw() {
+        this.content.removeAll(true);
+        const first = this.children.length;
+        const { x, y } = stageOffset(this);
+        this.cameras.main.setScroll(-x, -y);
+        this.large = y >= 492;
+        const { dataIn: data, large } = this;
         const { run, record, clear } = data;
         dim(this, 0.87);
         const continuing = clear && !run.final && !record;
@@ -29,64 +52,65 @@ export class DebriefScene extends Phaser.Scene {
             ? t(record.winner ? 'result.winner' : 'result.draw', { n: record.winner })
             : t('gameOver.' + data.reason));
         const subtitle = t('region.' + id) + '    /    ' + t('mode.' + run.mode);
-        line(this, 640, 45, subtitle, 26, toCss(run.region.color), 1110);
-        line(this, 640, 104, title, 61, win || run.versus ? C.gold : C.red, 1110);
+        line(this, 640, large ? -363 : 45, subtitle, large ? 42 : 26, toCss(run.region.color), 1110);
+        line(this, 640, large ? -269 : 104, title, large ? 78 : 61, win || run.versus ? C.gold : C.red, 1110);
         if (clear) {
-            const closing = type(this, 640, 176, t('outro.' + id),
-                { size: 25, width: 1140, align: 'center' }).setOrigin(0.5);
-            closing.setScale(Math.min(1, 68 / closing.height));
+            const closing = type(this, 640, large ? -117 : 176, t('outro.' + id),
+                { size: large ? 39 : 25, width: 1140, align: 'center' }).setOrigin(0.5);
+            closing.setScale(Math.min(1, (large ? 170 : 68) / closing.height));
             this.stamps(clear, run);
         }
         if (continuing) this.next(run);
         else if (run.versus) this.rivals(run, record);
-        else if (team) this.crew(run, record);
+        else if (team) this.crew(run);
         else this.solo(record, data.name, !!clear);
         const go = () => this.go();
         const back = () => this.back();
         const primary = continuing ? t('route.next') : run.versus ? t('result.rematch')
             : clear ? t('result.replay') : t('result.again');
         const secondary = continuing ? t('route.cashOut') : t('pause.mainMenu');
-        const left = choice(this, 293, 874, 454, 86, secondary, back);
-        const right = choice(this, 897, 874, 624, 86, primary, go);
-        let advance = true;
-        right.select(true);
-        const toggle = () => {
-            advance = !advance;
-            left.select(!advance);
-            right.select(advance);
-            sfx('menuMove');
-        };
-        bindMenu(this, { left: toggle, right: toggle, accept: () => advance ? go() : back(), back });
+        const bottom = large ? 1278 : 874;
+        const h = large ? 146 : 86;
+        const opts = { size: large ? 45 : 34 };
+        this.left = choice(this, 293, bottom, 454, h, secondary, back, opts);
+        this.right = choice(this, 897, bottom, 624, h, primary, go, opts);
+        this.left.select(!this.advance);
+        this.right.select(this.advance);
+        this.content.add(this.children.list.slice(first));
     }
 
     stamps(clear, run) {
         const { earned, time, reward } = clear;
+        const { large } = this;
+        const row = large ? 61 : 258;
+        const gift = large ? 219 : 337;
         const text = t('result.time') + '    ' + formatDuration(time / 1000) + '.' + Math.floor(time / 100) % 10;
-        line(this, 205, 257, text, 32, C.gold, 292);
+        line(this, 205, row, text, large ? 42 : 32, C.gold, 292);
         for (const [i, key] of ['done', 'clean', 'fast'].entries()) {
             const on = earned & 1 << i;
-            panel(this, 365 + i * 282, 225, 270, 66, on ? 'teal' : 'steel');
-            line(this, 500 + i * 282, 258, (on ? '+  ' : '-  ') + t('result.' + key), 28, on ? C.cyan : C.faint, 249);
+            panel(this, 365 + i * 282, row - (large ? 56 : 33), 270, large ? 112 : 66, on ? 'teal' : 'steel');
+            line(this, 500 + i * 282, row, (on ? '+  ' : '-  ') + t('result.' + key), large ? 37 : 28, on ? C.cyan : C.faint, 249);
         }
         if (reward) {
-            this.add.image(386, 337, carTexture(reward, run.progress), 2).setScale(1.48);
-            line(this, 670, 337, t('result.reward', { car: reward.name }), 32, toCss(reward.color), 454);
+            this.add.image(large ? 289 : 386, gift, carTexture(reward, run.progress), 2).setScale(large ? 2.45 : 1.48);
+            line(this, 670, gift, t('result.reward', { car: reward.name }), large ? 42 : 32, toCss(reward.color), large ? 586 : 454);
         } else {
             const paint = this.dataIn.paint;
             const { lives, maxLives } = run.states[0];
             const caption = run.final ? 'result.encore' : lives >= maxLives ? 'result.limit' : 'result.saved';
-            line(this, 640, 337, paint ? t('drive.remix', { car: paint }) : t(caption),
-                29, paint ? C.cyan : C.dim, 1090);
+            line(this, 640, gift, paint ? t('drive.remix', { car: paint }) : t(caption),
+                large ? 39 : 29, paint ? C.cyan : C.dim, 1090);
         }
     }
 
     next(run) {
         const region = REGIONS[run.index + 1];
         const heading = t('result.next', { name: t('region.' + region.id) });
-        line(this, 68, 440, heading, 40, toCss(region.color), 641, 0);
-        line(this, 1212, 440, t('result.banked') + '    ' + money(run.score), 30, C.gold, 476, 1);
-        broadcast(this, region, t('intro.' + region.id), 492);
-        line(this, 640, 751, t('mission.' + region.id), 32, C.goldLight, 1144);
+        const { large } = this;
+        line(this, 68, large ? 450 : 440, heading, large ? 49 : 40, toCss(region.color), 641, 0);
+        line(this, 1212, large ? 450 : 440, t('result.banked') + '    ' + money(run.score), large ? 42 : 30, C.gold, 476, 1);
+        broadcast(this, region, t('intro.' + region.id), large ? 555 : 492, large);
+        line(this, 640, large ? 1026 : 751, t('mission.' + region.id), large ? 42 : 32, C.goldLight, 1144);
     }
 
     rivals(run, record) {
@@ -102,7 +126,7 @@ export class DebriefScene extends Phaser.Scene {
         });
     }
 
-    crew(run, record) {
+    crew(run) {
         run.states.forEach((s, i) => {
             const x = 360 + 560 * i;
             panel(this, x - 260, 402, 520, 158);
@@ -115,30 +139,35 @@ export class DebriefScene extends Phaser.Scene {
 
     solo(record, name, clear) {
         const { summary, newBests, bests, rank } = record;
-        const top = clear ? 381 : 200;
-        const step = clear ? 42 : 61;
+        const { large } = this;
+        const top = large ? (clear ? 360 : -98) : (clear ? 381 : 200);
+        const step = large ? (clear ? 77 : 124) : (clear ? 42 : 61);
         panel(this, 125, top - 4, 1030, step * 8 + 14);
         const header = top + step / 2;
-        if (rank) line(this, 161, header, t('gameOver.topRun', { rank }), 26, C.gold, 396, 0);
-        line(this, 746, header, t('gameOver.run'), 25, C.dim, 172, 1);
-        line(this, 1110, header, t('gameOver.best'), 25, C.dim, 247, 1);
+        if (rank) line(this, 161, header, t('gameOver.topRun', { rank }), large ? 38 : 26, C.gold, 396, 0);
+        line(this, 746, header, t('gameOver.run'), large ? 38 : 25, C.dim, 172, 1);
+        line(this, 1110, header, t('gameOver.best'), large ? 38 : 25, C.dim, 247, 1);
         BEST_STATS.forEach(({ key, kind }, i) => {
             const row = header + step * (i + 1);
             const fresh = newBests.includes(key);
-            const size = clear ? 26 : 31;
+            const size = large ? 40 : clear ? 26 : 31;
             line(this, 161, row, t('stats.' + key), size, C.white, 375, 0);
             line(this, 746, row, format(kind, summary[key]), size, fresh ? C.gold : C.white, 200, 1);
             line(this, 1110, row, fresh ? t('gameOver.newBest') : format(kind, bests[key]),
                 size, fresh ? C.gold : C.dim, 259, 1);
         });
         if (!rank) return;
-        type(this, 286, 772, t('gameOver.name'), { size: 31, color: C.gold }).setOrigin(0, 0.5);
-        this.add.rectangle(779, 772, 410, 66, 0x0a0b1b).setStrokeStyle(3, 0xfdd364);
-        this.field = new NameField(this, {
+        const fieldY = large ? 1082 : 772;
+        line(this, large ? 134 : 286, fieldY, t('gameOver.name'), large ? 47 : 31, C.gold, 263, 0);
+        const boxW = large ? 711 : 410;
+        this.add.rectangle(779, fieldY, boxW, large ? 112 : 66, 0x0a0b1b).setStrokeStyle(3, 0xfdd364);
+        this.nameSlot = { x: 779 - boxW / 2 + 30, y: fieldY, scale: large ? 2.8 : 1.5 };
+        this.field ??= new NameField(this, {
             value: name ?? record.name, width: 224, onEnter: () => this.go(),
             place: () => {
                 const { x, y } = stageOffset(this);
-                return { x: x + 604, y: y + 754, scale: 1.5 };
+                const slot = this.nameSlot;
+                return { x: x + slot.x, y: y + slot.y - 12 * slot.scale, scale: slot.scale };
             },
         });
     }

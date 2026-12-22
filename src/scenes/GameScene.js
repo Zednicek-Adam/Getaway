@@ -330,7 +330,7 @@ export class GameScene extends Phaser.Scene {
             for (const d of this.drivers) {
                 if (d !== driver && d.detour === 'record') d.detour = null;
             }
-            this.notify(t(this.run.versus ? 'drive.taken' : 'drive.bSide', { n: index + 1 }));
+            this.notify(t(this.run.versus ? 'drive.taken' : 'drive.bSide', { n: index + 1, cash: money(tape.amount) }));
             sfx('tuned');
         }
         if (!driver.atHome) return;
