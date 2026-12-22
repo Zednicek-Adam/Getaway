@@ -8,6 +8,8 @@ together, and leave on his train.
 
 **Play it:** https://zednicek-adam.github.io/Getaway/
 
+![A few seconds from each stop](docs/play.webp)
+
 Your car never stops driving. You choose the turns, grab the money and get it
 home before the police get you.
 
@@ -79,6 +81,9 @@ It keeps to a timetable and stops for nobody except at the station.
 Eight cars each do something the others can't, and there are twelve paints.
 Finishing stops, earning stamps and finding secrets opens them. There is
 something hidden at every stop. Your horn is a good way to ask.
+
+The people, gulls, chickens and penguins on the pavement always get out of the
+way. You can't hit them, but you can honk at them.
 
 ## Controls
 
