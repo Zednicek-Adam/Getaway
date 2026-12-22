@@ -1,4 +1,4 @@
-// Run summary and personal bests (issue #17, idea 1). Pure and Phaser-free.
+// Run summary and personal bests (issue #17, idea 1)..
 //
 // GameState counts a run as it goes (newRunStats). When the run ends,
 // summarizeRun turns those counters into the whole numbers the game-over

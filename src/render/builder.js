@@ -147,7 +147,7 @@ export const shared = {
 
 // Lambert plus the aux channel: glow, shader-drawn windows, and a dithered
 // hole wherever a building would stand between the camera and a driver.
-export function solidMaterial({ cutout = false, windows = false, flat = false } = {}) {
+export function solidMaterial({ cutout = false, windows = false, flat = false, lift = 0 } = {}) {
     const m = new THREE.MeshLambertMaterial({ vertexColors: true, flatShading: flat });
     m.onBeforeCompile = (s) => {
         Object.assign(s.uniforms, shared);
@@ -204,9 +204,9 @@ export function solidMaterial({ cutout = false, windows = false, flat = false } 
                     }
                 }` : ''}`)
             .replace('#include <emissivemap_fragment>', `#include <emissivemap_fragment>
-                totalEmissiveRadiance += lit + diffuseColor.rgb * glow * 1.15;`)
+                totalEmissiveRadiance += lit + diffuseColor.rgb * (glow * 1.15 + ${(lift ?? 0).toFixed(2)});`)
             .replace('#include <lights_fragment_begin>', `#include <lights_fragment_begin>`);
     };
-    m.customProgramCacheKey = () => `solid-${cutout}-${windows}-${flat}`;
+    m.customProgramCacheKey = () => `solid-${cutout}-${windows}-${flat}-${lift}`;
     return m;
 }

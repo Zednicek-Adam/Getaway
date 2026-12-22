@@ -64,6 +64,9 @@ export default {
     'route.stop': 'STOP {n}',
     'route.pay': 'PAYS X{n}',
 
+    'route.rate': 'PAY RATE',
+    'route.nextFare': 'NEXT FARE',
+
     'story.title': 'STORY',
     'story.continue': 'CONTINUE',
     'story.new': 'NEW JOURNEY',

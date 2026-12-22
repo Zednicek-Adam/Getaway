@@ -19,7 +19,7 @@ export function oppositeOf(dir) {
     }
 }
 
-// FIFO queue of upcoming turns (pure JS, no Phaser — unit-testable).
+// FIFO queue of upcoming turns (pure, unit-testable).
 // Push rules:
 //   - same direction as the last queued item → ignored (dedupe)
 //   - opposite of the last queued item → pops it (undo semantics)

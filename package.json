@@ -1,7 +1,7 @@
 {
-  "name": "fiery-curie",
+  "name": "the-getaway",
   "private": true,
-  "version": "0.0.0",
+  "version": "2.0.0",
   "type": "module",
   "scripts": {
     "dev": "vite",
@@ -16,7 +16,7 @@
   "dependencies": {
     "@fontsource/press-start-2p": "^5.3.1",
     "@fontsource/vt323": "^5.3.1",
-    "phaser": "^3.90.0",
     "three": "^0.170.0"
-  }
+  },
+  "description": "The Getaway: Last Train Out. An arcade getaway in five stops."
 }

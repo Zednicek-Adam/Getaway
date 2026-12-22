@@ -383,7 +383,7 @@ export class App {
             const show = () => screens.ticket(this, {
                 title: t('end.cleared'), sub: `${t(`region.${s.region.id}`)} > ${t(`region.${REGIONS[(s.stop + 1) % REGIONS.length].id}`)}`, stamp: t('step.done'), good: true,
                 extra: screens.line(this, { at: at % REGIONS.length }),
-                rows: [[t('hud.bank'), money(s.wallet.bank)], [t('end.stops'), String(s.legs + 1)], [t('route.pay', { n: '' }), `X${1 + CONFIG.LINE.PAY_STEP * (s.stop + 1)}`], [t('step.lineBank', { goal: '' }).replace(/:\s*$/, ''), money(CONFIG.LINE.FARE + CONFIG.LINE.FARE_STEP * (s.legs + 1))]],
+                rows: [[t('hud.bank'), money(s.wallet.bank)], [t('end.stops'), String(s.legs + 1)], [t('route.rate'), `X${1 + CONFIG.LINE.PAY_STEP * (s.stop + 1)}`], [t('route.nextFare'), money(CONFIG.LINE.FARE + CONFIG.LINE.FARE_STEP * (s.legs + 1))]],
                 actions: [[t('end.nextStop'), go, '.go'], [t('end.board'), () => this.quit(), '.ghost']],
             });
             if (car) screens.announce(this, { car, title: t('unlock.new'), text: `${t(`car.${car}`)}. ${t(`car.${car}.text`)}` }, show); else show();
@@ -449,11 +449,19 @@ export class App {
 
     // --- the loop ---------------------------------------------------------------------------------------
 
+    // Slow machine? Give up a little picture for a lot of speed, once per step
+    watchSpeed(dt) {
+        this.pace = (this.pace ?? 1 / 60) * 0.97 + dt * 0.03;
+        this.slowFor = this.pace > 1 / 42 ? (this.slowFor ?? 0) + dt : 0;
+        if (this.slowFor > 2.5) { this.slowFor = 0; this.pace = 1 / 60; this.view.ease(); }
+    }
+
     frame(now) {
         requestAnimationFrame((n) => this.frame(n));
         const dt = Math.min(0.1, Math.max(0, (now - this.lastFrame) / 1000));
         this.lastFrame = now;
         this.input.poll();
+        if (dt < 0.1 && !document.hidden) this.watchSpeed(dt);
         this.advance(dt);
     }
 

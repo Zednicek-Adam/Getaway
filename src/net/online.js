@@ -122,7 +122,8 @@ export class Net {
     message(m) {
         const { app } = this;
         const w = app.session?.world;
-        if (m.k === 'hello') {
+        if (m.k === 'bye') this.link.lost();
+        else if (m.k === 'hello') {
             this.peer = { car: CARS.some((c) => c.id === m.car) ? m.car : 'cabbie', paint: PAINTS.some((p) => p.id === m.paint) ? m.paint : 'sky' };
         } else if (!this.guest) {
             // Whatever a guest sends is only ever one of these two things

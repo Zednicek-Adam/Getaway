@@ -40,7 +40,14 @@ export class Link {
         this.sure.onopen = () => on.open();
         for (const c of [this.sure, this.fast]) c.onmessage = (e) => { try { on.message(JSON.parse(e.data)); } catch (error) { console.error(error); } };
         this.sure.onclose = () => this.lost();
-        this.pc.onconnectionstatechange = () => { if (this.pc.connectionState === 'failed') this.lost(); };
+        // A closed tab never says goodbye on its own; a shaky line may recover
+        this.pc.onconnectionstatechange = () => {
+            clearTimeout(this.doubt);
+            if (this.pc.connectionState === 'failed') this.lost();
+            if (this.pc.connectionState === 'disconnected') this.doubt = setTimeout(() => this.lost(), 5000);
+        };
+        this.bye = () => this.send({ k: 'bye' });
+        addEventListener('pagehide', this.bye);
     }
 
     lost() {
@@ -84,7 +91,12 @@ export class Link {
     stream(data) { if (this.fast.readyState === 'open' && this.fast.bufferedAmount < 60000) this.fast.send(JSON.stringify(data)); }
 
     close() {
+        if (this.closed) return;
+        this.bye();
+        removeEventListener('pagehide', this.bye);
+        clearTimeout(this.doubt);
         this.closed = true;
-        this.pc.close();
+        // Let the goodbye leave before the line goes down
+        setTimeout(() => this.pc.close(), 120);
     }
 }

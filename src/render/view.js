@@ -35,9 +35,17 @@ export class View {
         this.pixel = pixel;
         this.palette = 0;
         this.shake = 1;
+        this.level = 0; // of corners cut for speed, see ease()
         this.time = 0;
         this.cams = [];
         this.world = null;
+    }
+
+    // One notch lighter: shadows every other frame, bigger pixels, no shadows
+    ease() {
+        if (this.level >= 3) return;
+        this.level++;
+        if (this.level === 3) this.sun.castShadow = false;
     }
 
     resize(width, height) {
@@ -60,7 +68,7 @@ export class View {
         shared.uNight.value = look.night;
 
         this.sun = new THREE.DirectionalLight(look.sun, look.sunPower);
-        this.sun.castShadow = true;
+        this.sun.castShadow = this.level < 3;
         this.sun.shadow.mapSize.set(1536, 1536);
         this.sun.shadow.bias = -0.0008;
         this.sun.shadow.normalBias = 0.02;
@@ -76,6 +84,8 @@ export class View {
         scene.add(this.ground);
 
         this.mat = solidMaterial({ windows: true });
+        // The people playing are lifted out of the gloom a little
+        this.heroMat = solidMaterial({ lift: 0.1 + 0.3 * look.night });
         this.fx = new Fx(scene);
         this.weather = weatherMesh(look.weather);
         if (this.weather) scene.add(this.weather);
@@ -276,6 +286,7 @@ export class View {
             const a = this.actor(`p${p.index}`, (g) => {
                 g.add(this.cone(0xfff0c0));
                 const body = this.mesh(p.team === 'cop' ? 'police' : p.spec.id, this.paintOf(p));
+                body.material = this.heroMat;
                 // Their own pool of light, so the car is the brightest thing on the street
                 const pool = new THREE.Mesh(new THREE.CircleGeometry(1.5, 20).rotateX(-Math.PI / 2), this.glowMat(0xffd9a0, 0.1 + 0.24 * w.region.look.night));
                 pool.position.y = 0.035;
@@ -715,7 +726,8 @@ export class View {
         }
     }
 
-    flash(color, amount) { this.flashColor = color; this.flashAmount = Math.max(this.flashAmount, amount); }
+    flash(color, amount) {
+        if (this.flashes === false) return; this.flashColor = color; this.flashAmount = Math.max(this.flashAmount, amount); }
 
     // --- the frame -------------------------------------------------------------------
 
@@ -761,7 +773,7 @@ export class View {
             const d = look.sunDir;
             this.sun.target.position.set(sx, 0, sz);
             this.sun.position.set(sx + d[0] * 24, d[1] * 24, sz + d[2] * 24);
-            this.renderer.shadowMap.needsUpdate = true;
+            if (this.level < 3) this.renderer.shadowMap.needsUpdate = this.level < 1 || this.frameNo % 2 === 0;
 
             // Cut buildings away from in front of the driver
             const a = this.actors.get(`p${c.index}`);
@@ -783,7 +795,7 @@ export class View {
                 if (look.weather === 'dust') { u.alpha.value = 0.3 + this.storm * 0.6; u.vel.value.x = 5 + this.storm * 14; }
             }
             // One picture pixel per `scale` screen pixels
-            const scale = Math.max(1, Math.round((ph / 400) * this.pixel));
+            const scale = Math.max(1, Math.round((ph / 400) * this.pixel * (this.level > 1 ? 1.4 : 1)));
             this.post.render(this.scene, c.cam, Math.ceil(pw / scale), Math.ceil(ph / scale),
                 { x: Math.round(r.x * this.width), y: this.height - Math.round(r.y * this.height) - ph, width: pw, height: ph },
                 { tint: look.tint, heat: this.heat, time: this.time, flash: this.flashAmount, flashColor: this.flashColor, palette: this.palette, grey: 0, bloomCut: look.night > 0.5 ? 0.62 : 0.95 });

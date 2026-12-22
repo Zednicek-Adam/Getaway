@@ -111,4 +111,23 @@ describe('storage', () => {
         expect(() => { result = loadSave(storage); }).not.toThrow();
         expect(result).toEqual(defaultSave());
     });
+
+    it('keeps the story checkpoint, unlocks and settings, and drops nonsense', () => {
+        const clean = sanitizeSave({
+            version: SAVE_VERSION,
+            done: ['city', 'atlantis', 'city'], secrets: ['loaf', 7],
+            story: { chapter: 2, bank: 1200.7, upgrades: { engine: 9, wings: 3 } },
+            car: 'loaf', paint: 'plaid', settings: { pixels: 'chunky', shake: false },
+        });
+        expect(clean.done).toEqual(['city']);
+        expect(clean.secrets).toEqual(['loaf']);
+        expect(clean.story.chapter).toBe(2);
+        expect(clean.story.bank).toBe(1200);
+        expect(clean.story.upgrades.engine).toBe(3);
+        expect(clean.story.upgrades).not.toHaveProperty('wings');
+        expect(clean.car).toBe('loaf');
+        expect(clean.paint).toBe('red');
+        expect(clean.settings).toEqual({ pixels: 'chunky', shake: false, flash: true });
+        expect(sanitizeSave({ version: SAVE_VERSION, story: { chapter: 99 } }).story).toBeNull();
+    });
 });

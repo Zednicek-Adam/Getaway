@@ -44,7 +44,9 @@ export class Engine {
         this.out.ratio.value = 5;
         this.out.attack.value = 0.004;
         this.out.release.value = 0.16;
-        this.out.connect(ctx.destination);
+        const trim = ctx.createGain();
+        trim.gain.value = 0.78; // headroom: the compressor lets fast hits through
+        this.out.connect(trim).connect(ctx.destination);
         const bus = (v, to = this.out) => { const g = ctx.createGain(); g.gain.value = v; g.connect(to); return g; };
         this.fx = bus(1.7);
         this.loops = bus(0.85);

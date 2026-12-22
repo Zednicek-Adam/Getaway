@@ -62,6 +62,9 @@ export default {
     'route.stop': 'PARADA {n}',
     'route.pay': 'PAGA X{n}',
 
+    'route.rate': 'TARIFA',
+    'route.nextFare': 'PROXIMO BILLETE',
+
     'story.title': 'HISTORIA',
     'story.continue': 'CONTINUAR',
     'story.new': 'VIAJE NUEVO',
