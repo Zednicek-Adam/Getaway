@@ -1,6 +1,6 @@
 import Phaser from 'phaser';
 import { loadSave, writeSave, getBrowserStorage } from '../storage';
-import { label, cityBackdrop, dim, fit, UI_COLORS } from '../ui/ui';
+import { label, cityBackdrop, dim, fit, panel, UI_COLORS } from '../ui/ui';
 import { hitArea, line, list, meter } from '../ui/radio';
 import { CARS, REGIONS, SECRETS } from '../campaign';
 import { t, setLanguage, nextLanguage } from '../i18n';
@@ -33,11 +33,15 @@ export class MenuScene extends Phaser.Scene {
         const route = mode => open('RouteScene', { mode });
         const back = () => this.scene.restart({ selected: 6 });
         const redraw = () => this.scene.restart({ options: true, selected: this.menu.selected });
+        const sound = () => t('menu.sound', { mode: t('sound.' + getAudioMode()) });
+        const toggle = () => {
+            cycleAudioMode();
+            if (options) this.menu.buttons[0].setText(sound());
+            fit(audio.setText(sound()), portrait ? 392 : 184);
+            sfx('tuned');
+        };
         const settings = [
-            { title: t('menu.sound', { mode: t('sound.' + getAudioMode()) }), action: () => {
-                cycleAudioMode();
-                this.menu.buttons[0].setText(t('menu.sound', { mode: t('sound.' + getAudioMode()) }));
-            } },
+            { title: sound(), action: toggle },
             { title: t('menu.language', { name: t('lang.name') }), action: () => {
                 document.documentElement.lang = setLanguage(storage, nextLanguage());
                 redraw();
@@ -70,10 +74,10 @@ export class MenuScene extends Phaser.Scene {
         const bottom = portrait ? 1249 : 915;
         const panelX = portrait ? 0 : -x;
         this.add.rectangle(panelX, bottom, this.scale.width, portrait ? 108 : 74, 0x080c25, 0.94).setOrigin(0, 0.5);
-        const rx = portrait ? 260 : left + 32;
+        const rx = portrait ? 118 : left + 32;
         meter(this, rx, bottom + 12, 0x51f9ed, reducedMotion, 11);
-        const station = line(this, rx + 110, bottom, t('menu.radio') + '    /    88.1 FM', 28,
-            UI_COLORS.gold, 325, 0);
+        const station = line(this, rx + 110, bottom, t('menu.radio') + '    /    88.1 FM', portrait ? 41 : 28,
+            UI_COLORS.gold, portrait ? 408 : 262, 0);
         let taps = 0;
         const tune = () => {
             if (++taps < 3) {
@@ -82,7 +86,7 @@ export class MenuScene extends Phaser.Scene {
                 return;
             }
             if (taps !== 3) return;
-            fit(station.setText(t('menu.ghost')).setColor(UI_COLORS.purple), portrait ? 720 : 415);
+            fit(station.setText(t('menu.ghost')).setColor(UI_COLORS.purple), portrait ? 462 : 268);
             sfx('secret');
             if (!secrets.includes('ghost')) {
                 secrets.push('ghost');
@@ -96,7 +100,14 @@ export class MenuScene extends Phaser.Scene {
                     onComplete: () => ghost.destroy() });
             }
         };
-        hitArea(this, rx + 185, bottom, 450, 76, tune);
+        hitArea(this, rx + 180, bottom, portrait ? 647 : 384, 76, tune);
+        const soundX = portrait ? 937 : rx + 491;
+        const soundW = portrait ? 451 : 204;
+        const soundH = portrait ? 94 : 51;
+        panel(this, soundX - soundW / 2, bottom - soundH / 2, soundW, soundH);
+        const audio = line(this, soundX, bottom, sound(), portrait ? 38 : 23, UI_COLORS.cyan, soundW - 20);
+        hitArea(this, soundX, bottom, soundW, soundH, toggle);
+        this.input.keyboard.on('keydown-M', e => { if (!e.repeat) toggle(); });
         this.input.keyboard.on('keydown-ZERO', e => { if (!e.repeat) tune(); });
         const statsY = portrait ? bottom + 98 : bottom;
         const stats = line(this, portrait ? 640 : 1255 + x * 0.6, statsY, '', portrait ? 42 : 25,

@@ -35,6 +35,7 @@ export class GameScene extends Phaser.Scene {
         this.elapsed = 0;
         this.gameOver = this.started = this.overlay = this.passing = false;
         this.secretSpawned = false;
+        this.focusRemaining = this.nextFocus = 0;
         this.newPaint = null;
     }
 
@@ -158,7 +159,9 @@ export class GameScene extends Phaser.Scene {
     }
 
     setupAudio() {
-        playMusic('gameplay', { restart: true });
+        const bar = [0, 6, 12, 36, 18, 27][this.run.index];
+        playMusic('gameplay', { restart: true, bar });
+        this.time.delayedCall(90, () => sfx('radio_' + this.run.region.id));
         this.policeSounds = new PoliceSoundscape();
         this.driveSounds = new DriveSoundscape();
         this.listeners = this.drivers.map(d => d.car.visual);
@@ -176,6 +179,13 @@ export class GameScene extends Phaser.Scene {
             this.driveSounds.stop();
             setLoopsMuted(false);
         });
+    }
+
+    crossingFocus() {
+        if (this.reduced || this.split || this.run.timed || this.elapsed < this.nextFocus) return;
+        this.nextFocus = this.elapsed + 5400;
+        this.focusRemaining = 520;
+        sfx('brakeCue');
     }
 
     pauseRun() {
@@ -203,6 +213,13 @@ export class GameScene extends Phaser.Scene {
     update(time, delta) {
         if (this.gameOver || this.overlay) return;
         delta = Math.min(delta, 100);
+        // A brief chance to brake at a closing gate. Never slow another
+        // player's view or a timed competition. The par clock stays real.
+        const clockDelta = delta;
+        if (this.focusRemaining > 0) {
+            this.focusRemaining -= delta;
+            delta *= 0.48;
+        }
         this.elapsed += delta;
         for (const driver of this.drivers) {
             driver.drive(time, delta);
@@ -210,7 +227,7 @@ export class GameScene extends Phaser.Scene {
         }
         if (!this.started && this.drivers.some(d => !d.car.waitingForInput)) this.started = true;
         if (this.started) {
-            this.job.update(delta);
+            this.job.update(clockDelta);
             if (this.run.timed) {
                 const before = this.run.remaining;
                 this.run.timer -= delta;
@@ -221,6 +238,7 @@ export class GameScene extends Phaser.Scene {
             // Let both players read the screen. A timed run always starts at
             // the same point on the train's timetable, even after a long wait.
             this.navigation.update();
+            this.atmosphere.update();
             this.refreshHud();
             return;
         }
@@ -307,13 +325,18 @@ export class GameScene extends Phaser.Scene {
         const tape = this.sideB;
         if (tape.claim(index, landed, this.elapsed)) {
             driver.prize(0, 2);
-            for (const d of this.drivers) if (d.detour === 'record') d.detour = null;
-            this.notify(t(this.run.timed ? 'drive.taken' : 'drive.bSide', { n: index + 1 }));
+            // The navigator who chose the record keeps the return leg. A
+            // crewmate on the same detour can go back to covering the job.
+            for (const d of this.drivers) {
+                if (d !== driver && d.detour === 'record') d.detour = null;
+            }
+            this.notify(t(this.run.versus ? 'drive.taken' : 'drive.bSide', { n: index + 1 }));
             sfx('tuned');
         }
         if (!driver.atHome) return;
         const pay = tape.deliver(index);
         if (!pay) return;
+        if (driver.detour === 'record') driver.detour = null;
         driver.prize(pay);
         const car = this.run.collectRecord();
         const notice = car ? t('drive.remix', { car: car.name }) : t('drive.remixBank', { cash: money(pay) });
@@ -332,6 +355,9 @@ export class GameScene extends Phaser.Scene {
         // the other seat, and a short grace period prevents instant returns.
         if (!driver.atHome && this.sideB.steal(i, gap, this.elapsed)) {
             this.notify(t('drive.stolen', { n: i + 1 }));
+            driver.state.repair();
+            driver.state.pickupNitro();
+            driver.state.invulnRemaining = Math.max(driver.state.invulnRemaining, 1550);
             driver.prize(0, 1);
             sfx('tuned');
             return true;
@@ -363,7 +389,7 @@ export class GameScene extends Phaser.Scene {
             return;
         }
         if (sound === 'encore') this.secret('encore');
-        else if (this.mapManager.isCrossing(car.gridX, car.gridY) ||
+        else if (state.onRails || this.mapManager.isCrossing(car.gridX, car.gridY) ||
             this.railManager.train.sprites.some(s => Math.hypot(s.x - x, s.y - y) < 225)) {
             this.time.delayedCall(280, () => {
                 if (!this.gameOver) { sfx('whistle'); this.secret('answer'); }

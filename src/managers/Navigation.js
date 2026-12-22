@@ -156,8 +156,8 @@ export class Navigation {
         const path = avoid => findPath((x, y) => map.isRoad(x, y) && (!avoid || !map.blocked.has(x + ',' + y)),
             start.x, start.y, target.x, target.y, { maxNodes: map.width * map.height });
         route.path = path(true) ?? path(false) ?? [];
-        if (target.type === 'cover') return;
-        const color = ['air', 'home', 'booking', 'bankRecord'].includes(target.type) ? 0xffdc5d :
+        const color = target.type === 'cover' ? this.scene.drivers[1 - d.index].color :
+            ['air', 'home', 'booking', 'bankRecord'].includes(target.type) ? 0xffdc5d :
             ['steal', 'record', 'hot'].includes(target.type) ? 0xff7cae :
                 target.type === 'fuel' ? 0x7dff9d : target.type === 'station' ? 0xc79aff : 0x60fff1;
         let prev = start;

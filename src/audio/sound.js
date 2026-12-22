@@ -27,6 +27,7 @@ const REPEAT_GUARD_S = 0.03; // the same effect twice inside this window plays o
 let game = null;
 let mode = 'on';
 let wanted = null;   // the track the current screen asked for, even while music is off
+let introBeat = 0;
 let current = null;  // { name, sound } actually playing
 let ducked = false;
 let sfxBus = null;
@@ -69,7 +70,10 @@ export function cycleAudioMode() {
 // Ask for a track. Already playing, it carries on (un-ducked) unless
 // `restart` asks for it from the top; otherwise the old track fades out under
 // the new one.
-export function playMusic(name, { restart = false } = {}) {
+export function playMusic(name, { restart = false, bar = 0 } = {}) {
+    // The 42-bar gameplay loop is arranged in D Dorian at 174 BPM.
+    // Cue a different section on each leg so short jobs also hear the hook.
+    introBeat = bar * 240 / 174;
     wanted = name;
     ducked = false;
     if (!musicAllowed(mode)) return;
@@ -255,7 +259,7 @@ function start(name) {
     // A track that failed to load is skipped; the game plays on in silence
     if (!game || !game.cache.audio.exists(key)) return;
     const sound = game.sound.add(key, { loop: true, volume: 0 });
-    sound.play();
+    sound.play({ seek: introBeat });
     current = { name, sound };
     ramp(sound, level(name), FADE_IN_S);
 }

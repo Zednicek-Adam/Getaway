@@ -4,6 +4,7 @@ import { join } from 'node:path';
 import {
     AUDIO_KEY, AUDIO_MODES, DEFAULT_AUDIO_MODE, loadAudioMode, saveAudioMode, nextAudioMode, musicAllowed, sfxAllowed,
 } from '../src/audio/audioSettings';
+import { REGIONS } from '../src/campaign';
 import { SFX, noteFreq } from '../src/audio/sfxRecipes';
 import { LOOPS, PATROL_SIREN, SWAT_SIREN, HEARING, spatialMix } from '../src/audio/loopRecipes';
 
@@ -19,6 +20,12 @@ const throwingStorage = {
     getItem() { throw new Error('denied'); },
     setItem() { throw new Error('denied'); },
 };
+
+it('gives each regional station its own tuning sound', () => {
+    const stations = REGIONS.map(region => SFX['radio_' + region.id]);
+    for (const recipe of stations) expect(recipe.length).toBeGreaterThan(1);
+    expect(new Set(stations.map(station => JSON.stringify(station))).size).toBe(REGIONS.length);
+});
 
 describe('audio settings', () => {
     it('defaults to sound effects only', () => {

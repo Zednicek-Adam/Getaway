@@ -3,9 +3,10 @@ import { COLLECTIBLE_TYPES as TYPE } from './Collectible';
 import { InputManager } from '../managers/InputManager';
 import { DIRECTIONS, TILE_SIZE } from '../constants';
 import { CONFIG } from '../config';
+import { oppositeOf } from '../turnQueue';
 import { at, carTexture, distance } from '../campaign';
 import { RailRush } from '../sideB';
-import { CloseCalls, Horn, Streak, cashOut, passPump } from '../street';
+import { CloseCalls, Horn, Streak, cashOut, crossingThreat, passPump } from '../street';
 import { CarTrail, floatText, rearVector, smokePuff, sparkBurst } from '../fx';
 import { sfx } from '../audio/sound';
 import { money, UI_COLORS } from '../ui/ui';
@@ -75,7 +76,7 @@ export class Driver {
         this.landed = { x, y };
         this.rush.leave();
         this.detour = null;
-        this.lastGate = this.nearGate = this.arrival = null;
+        this.lastGate = this.nearGate = this.arrival = this.danger = this.retreat = null;
         this.straight = 0;
         this.state.fuel = this.state.maxFuel;
         this.pumpStopArmed = false;
@@ -93,7 +94,14 @@ export class Driver {
         // A mid-tile U-turn swaps both endpoints for interpolation. Only a
         // completed move should collect its loot or count towards a job.
         this.arrival = { x, y };
+        if (this.retreat != null) {
+            this.car.direction = this.retreat;
+            this.car.updatePosition(0);
+            this.retreat = null;
+            return true;
+        }
         if (this.map.isBasePad(x, y)) return true;
+        if (this.detour === 'record' && at(this.scene.sideB.spot, x, y)) return true;
         if (this.detour === 'station' && this.map.isStationPad(x, y)) return true;
         if (this.detour === 'fuel' && at(this.pumpTarget, x, y)) return true;
         const goal = this.scene.job.goal;
@@ -140,6 +148,7 @@ export class Driver {
                     car.waitingForInput = car.halted = false;
                     if (action === DIRECTIONS.UP || action === DIRECTIONS.DOWN) continue;
                 }
+                this.retreat = null;
                 car.enqueueTurn(action);
             } else if (action === 'gps') {
                 scene.navigation.cycle(this);
@@ -151,7 +160,17 @@ export class Driver {
                 if (car.waitingForInput || (this.atHome && !car.isMoving)) {
                     car.direction = DIRECTIONS.DOWN;
                     car.halted = car.waitingForInput = false;
-                } else car.halted = !car.halted;
+                } else if (this.danger?.steps === 1 && car.isMoving && !car.halted) {
+                    // The lock light is already red. Stop on the approach
+                    // instead of rolling to a dead stop on the tracks.
+                    this.retreat = car.direction;
+                    car.performUturn(oppositeOf(car.direction));
+                    car.halted = true;
+                    sfx('skid');
+                } else {
+                    this.retreat = null;
+                    car.halted = !car.halted;
+                }
             } else if (action === 'pump') {
                 this.pumpStopArmed = !this.pumpStopArmed;
                 if (this.pumpStopArmed) this.tell(t('toast.pumpArmed'));
@@ -186,6 +205,8 @@ export class Driver {
         car.moveConfig.duration = state.playerMoveDuration(heli * transit);
         car.update(time, delta);
         this.updateRide();
+        this.danger = crossingThreat(car, map, this.rail);
+        if (this.danger?.imminent && !car.halted) scene.crossingFocus();
         if (car.direction !== this.lastDirection) {
             this.straight = 0;
             if (car.isMoving && this.skidCooldown === 0) {
@@ -371,6 +392,7 @@ export class Driver {
             return;
         }
         if (scene.run.versus) state.lives = CONFIG.PLAYER.LIVES;
+        scene.run.resupply(state);
         sfx('busted');
         this.tell(t(lost ? 'drive.lost' : dropped ? 'drive.dropped' : 'drive.bust'));
         this.resetCar();

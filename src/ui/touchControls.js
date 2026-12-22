@@ -14,7 +14,7 @@ export function touchControlsActive() {
     return touchSeen || primaryInputIsTouch();
 }
 
-const P2_HINTS = new Set(['toast.garage', 'toast.dry', 'toast.nitro', 'drive.tune', 'drive.pickRoute']);
+const P2_HINTS = new Set(['toast.garage', 'toast.dry', 'toast.nitro', 'drive.tune', 'drive.pickRoute', 'rail.brake']);
 
 // The variant of a control hint that names the buttons in the player's
 // hands: `${base}Pad`, `${base}Touch` or `${base}Keys`

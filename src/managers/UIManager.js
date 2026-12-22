@@ -58,7 +58,7 @@ class Radar {
         this.next = s.elapsed + 100;
         const g = this.dots.clear();
         const path = s.navigation.routes[driver.index];
-        if (path.target && !['cover', 'truck'].includes(path.target.type)) {
+        if (path.target && path.target.type !== 'truck') {
             g.fillStyle(0x6ff5e7, 0.9);
             for (const p of path.path) g.fillRect(Math.round(p.x * this.step), Math.round(p.y * this.step), 3, 3);
         }
@@ -261,6 +261,9 @@ class Dashboard {
             sub = scene.run.daily ? t('daily.target', { cash: money(DAILY_TARGET) }) :
                 scene.run.versus ? t('drive.duel') : !scene.started && !d.state.banked ?
                 t('drive.route') : t(controlHint('toast.garage', d));
+        } else if (d.danger && !car.halted) {
+            message = t('rail.danger');
+            sub = t(controlHint('rail.brake', d));
         } else if (target === 'steal' && scene.elapsed >= scene.sideB.protectedUntil &&
             scene.drivers.some(o => o !== d && Math.hypot(o.car.visual.x - car.visual.x,
                 o.car.visual.y - car.visual.y) <= TILE_SIZE * 1.65)) {
@@ -277,11 +280,10 @@ class Dashboard {
         } else if (!car.isMoving) {
             message = car.halted ? t('drive.stopped') : t('drive.choose');
             sub = t(controlHint('drive.turn', d));
-        } else if (d.nearGate && rail.isCrossingIndexClosed(d.nearGate.index)) {
-            message = t('rail.danger');
         }
         this.notice.setVisible(!!message);
         if (message) {
+            this.prompt.setColor(d.danger ? UI_COLORS.red : UI_COLORS.cyan);
             updateText(this.prompt, message, this.promptWidth);
             this.prompt.setY(sub ? -15 : 0);
             updateText(this.note, sub, this.promptWidth);

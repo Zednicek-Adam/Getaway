@@ -1,5 +1,24 @@
 import { TILE_SIZE } from './constants';
 
+// A warning at the crossing itself is too late at boost speed. Look up to
+// four cells along the actual road, stopping at bends and broken sightlines.
+export function crossingThreat(car, map, rail) {
+    if (!car.isMoving || map.isRail(car.gridX, car.gridY)) return null;
+    const dx = car.targetX - car.gridX, dy = car.targetY - car.gridY;
+    for (let n = 1; n <= 4; n++) {
+        const x = car.gridX + dx * n, y = car.gridY + dy * n;
+        if (!map.isRoad(x, y)) break;
+        if (!map.isCrossing(x, y)) continue;
+        const index = rail.line.indexOf(x, y);
+        if (!rail.isCrossingIndexClosed(index)) break;
+        const arrival = (n - car.moveTimer) * car.moveConfig.duration;
+        const train = rail.run.msUntilArrival(index);
+        const imminent = n <= 3 && (rail.occupied.has(index) || train < arrival + 395);
+        return { index, steps: n, imminent };
+    }
+    return null;
+}
+
 // Short, event-driven driving rewards. Time is simulation time, never wall time.
 export class Streak {
     constructor() { this.reset(); }

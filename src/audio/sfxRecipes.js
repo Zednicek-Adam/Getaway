@@ -115,6 +115,22 @@ export const SFX = {
     denied: [tone('triangle', 198, 0.18, 0.2, 0, 124), tone('triangle', 147, 0.18, 0.18, 0.112, 88)],
     buy: [...chime(0), ...phrase(['E5', 'A5', 'B5'])],
 
+    // Each station signs on with a different take on the radio's interval.
+    radio_neon: [noise(2600, 900, 0.21, 0.1, 0, 'bandpass'), ...phrase(['D5', 'A5', 'E6'], 0.081, 0.115, 0.09)],
+    radio_harbor: [tone('triangle', 146, 0.69, 0.125, 0, 144, 0.24),
+        tone('sine', 220, 0.78, 0.115, 0, 217, 0.24), ...phrase(['A4', 'D5', 'E5'], 0.112, 0.125, 0.15)],
+    radio_mesa: [tone('triangle', 110, 0.5, 0.17, 0, 73), ...phrase(['D4', 'A4', 'D5', 'F5'], 0.1, 0.17),
+        ...phrase(['A4', 'D5', 'F5'], 0.1, 0.058, 0.31)],
+    radio_pines: [...phrase(['D5', 'A5', 'G5'], 0.11, 0.116, 0.081),
+        tone('sine', 944, 0.16, 0.048, 0, 1760), tone('sine', 1110, 0.15, 0.047, 0.43, 1560)],
+    radio_frost: [...phrase(['A5', 'E6', 'D6'], 0.09, 0.109, 0.1, 0.74), ...chime(0)],
+    radio_sun: [...phrase(['D4', 'A4', 'E5', 'G5', 'A5'], 0.082, 0.14),
+        ...phrase(['D3', 'A3', 'E4', 'G4', 'A4'], 0.082, 0.084, 0.062, 0.67)],
+    sleepers: [0, 0.055].flatMap(at => [
+        noise(1240, 470, 0.067, 0.152, at), tone('sine', 280, 0.069, 0.11, at, 120),
+        tone('triangle', 1244, 0.094, 0.033, at, 1130),
+    ]),
+
     // Gold Line and station ID
     ticket: [noise(4750, 300, 0.13, 0.16), ...phrase(['A5', 'G#5', 'E5', 'B5'], 0.069)],
     crossing: [...chime(0), ...chime(0.42)],
@@ -142,6 +158,10 @@ export const SFX = {
         tone('triangle', 944, 0.465, 0.115, 0.162, 421, 0.113),
     ],
     secret: [...phrase(['F#4', 'B4', 'C#5', 'E5', 'F#5'], 0.052), ...phrase(['B5', 'E6'], 0.11, 0.071, 0.25, 0.82)],
+    brakeCue: [
+        tone('sine', 130, 0.33, 0.23, 0, 49), noise(3400, 240, 0.45, 0.14, 0, 'bandpass'),
+        tone('triangle', 96, 0.26, 0.13, 0.22, 43),
+    ],
     countdown: [tone('sine', 740, 0.13, 0.15), tone('triangle', 1480, 0.062, 0.09)],
     finish: [...phrase(['A4', 'C#5', 'E5', 'A5'], 0.1), ...chime(0.33)],
     onAir: [

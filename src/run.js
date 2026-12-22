@@ -40,6 +40,17 @@ export class Run {
     get score() { return this.states.reduce((total, s) => total + s.run.banked, 0); }
     get remaining() { return Math.max(0, Math.ceil(this.timer / 1000)); }
 
+    // Faster cars trade protection for speed. Fresh rivals can get back
+    // into the chase even after a bust far from their last pickup.
+    resupply(state) {
+        const floor = Math.floor((state.car.plates - 1) / 2);
+        state.armor = Math.max(state.armor, floor + (this.versus ? 1 : 0));
+        if (this.versus) {
+            state.nitros = Math.max(1, state.nitros);
+            state.bombs = Math.max(1, state.bombs);
+        }
+    }
+
     prepareStage() {
         for (const state of this.states) {
             state.stars = state.heat = state.chaseCountdown = state.starDecayTimer = 0;
@@ -47,6 +58,7 @@ export class Run {
             state.onRails = false;
             state.heistTimer = state.pushMeter = 0;
             state.fuel = state.maxFuel;
+            this.resupply(state);
             // Put a few tools in reach from the first drive. Armor is still earned.
             state.bombs = Math.max(state.bombs, 1 + (state.car.bombs ?? 0));
             state.rockets = Math.max(state.rockets, 1);

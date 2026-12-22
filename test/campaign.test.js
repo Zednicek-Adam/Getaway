@@ -4,7 +4,7 @@ import { Run } from '../src/run';
 import { loadSave } from '../src/storage';
 import { MapManager } from '../src/managers/MapManager';
 import { RailLine } from '../src/railway';
-import { cashOut, CloseCalls, Horn, passPump, Streak } from '../src/street';
+import { cashOut, CloseCalls, crossingThreat, Horn, passPump, Streak } from '../src/street';
 
 const memory = () => {
     const data = new Map();
@@ -30,7 +30,49 @@ function validateJob(map, region) {
     expect(job.complete).toBe(true);
 }
 
+describe('rail signals', () => {
+    const road = { isRail: () => false, isRoad: () => true, isCrossing: x => x === 7 };
+    const car = x => ({ isMoving: true, gridX: x, targetX: x + 1, gridY: 2, targetY: 2,
+        moveTimer: 0.5, moveConfig: { duration: 200 } });
+    const rail = {
+        line: { indexOf: () => 85 }, occupied: new Set(), isCrossingIndexClosed: () => true,
+        run: { msUntilArrival: () => 810 },
+    };
+
+    it('warns at four tiles, estimating danger from the actual fractional approach', () => {
+        expect(crossingThreat(car(2), road, rail)).toBeNull();
+        expect(crossingThreat(car(3), road, rail)).toEqual({ index: 85, steps: 4, imminent: false });
+        expect(crossingThreat(car(4), road, rail).imminent).toBe(true);
+        expect(crossingThreat(car(5), road, rail).imminent).toBe(false);
+        expect(crossingThreat(car(6), road, { ...rail, occupied: new Set([85]) }).imminent).toBe(true);
+    });
+
+    it('ignores open gates, stops, turns behind a wall and cars riding the rails', () => {
+        const c = car(5);
+        expect(crossingThreat(c, road, { ...rail, isCrossingIndexClosed: () => false })).toBeNull();
+        expect(crossingThreat({ ...c, isMoving: false }, road, rail)).toBeNull();
+        expect(crossingThreat(c, { ...road, isRoad: x => x !== 6 }, rail)).toBeNull();
+        expect(crossingThreat(c, { ...road, isRail: () => true }, rail)).toBeNull();
+    });
+});
+
 describe('radio campaign', () => {
+    it('helps a busted rival catch up without overwriting stronger equipment or aiding a solo player', () => {
+        const run = new Run({ mode: 'rivals' }, memory());
+        const [one, two] = run.states;
+        one.armor = one.bombs = one.nitros = 0;
+        two.armor = two.bombs = two.nitros = 2;
+        run.resupply(one);
+        run.resupply(two);
+        expect(one).toMatchObject({ armor: 2, bombs: 1, nitros: 1 });
+        expect(two).toMatchObject({ armor: 2, bombs: 2, nitros: 2 });
+        const solo = new Run({}, memory());
+        const driver = solo.states[0];
+        driver.armor = driver.bombs = driver.nitros = 0;
+        solo.resupply(driver);
+        expect(driver).toMatchObject({ armor: 1, bombs: 0, nitros: 0 });
+    });
+
     it.each(REGIONS)('generates a completable job in $id', region => {
         for (let n = 0; n < 3; n++) {
             const map = new MapManager(null, 50, 50, region);

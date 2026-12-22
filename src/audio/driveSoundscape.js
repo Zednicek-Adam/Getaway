@@ -65,6 +65,7 @@ export class DriveSoundscape {
         this.nextWhistle = 0;
         this.nextBell = 0;
         this.nextClack = 0;
+        this.nextSleepers = [0, 0];
     }
 
     update(scene, listeners) {
@@ -83,7 +84,12 @@ export class DriveSoundscape {
             const pitch = (47 + rev * (23 + gear * 4.3) + 1.7 * Math.sin(elapsed / 66)) * state.car.horn;
             const idle = car.waitingForInput ? 0 : 0.011;
             const volume = state.isOutOfFuel() ? 0 : (idle + 0.037 * rev) / this.motors.length ** 0.45;
-            this.motors[i].set(pitch, volume, 210 + rev * (scene.run.region.weather === 'rain' ? 1500 : 790));
+            this.motors[i].set(pitch, state.onRails ? volume * 0.66 : volume,
+                210 + rev * (scene.run.region.weather === 'rain' ? 1500 : 790));
+            if (state.onRails && car.isMoving && elapsed >= this.nextSleepers[i]) {
+                this.nextSleepers[i] = elapsed + Math.max(168, car.moveConfig.duration * 1.55);
+                sfx('sleepers', state.car.horn, { pan: scene.split ? (i ? 0.5 : -0.5) : 0 });
+            }
         });
 
         const mix = closestMix(rail.train.sprites[0], listeners, railEar);
