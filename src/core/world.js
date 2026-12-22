@@ -30,6 +30,7 @@ export class World {
     constructor({
         mode = 'line', region = 'city', seed = 1, players = [{}], wallet, perks = [], stop = null,
         lives = CONFIG.PLAYER.LIVES, steps = null, payRate = 1,
+        from = null, maxStars = 5,
     } = {}) {
         this.mode = mode;
         this.region = REGIONS[regionIndex(region)];
@@ -39,6 +40,7 @@ export class World {
         this.map = generateMap(this.region, seed);
         this.rules = { ...this.region.rules, noPolice: false };
         this.payRate = payRate;
+        this.maxStars = maxStars; // early chapters keep the police on a leash
         this.time = 0;
         this.events = [];
         this.over = null;       // { result: 'busted' | 'cleared' | 'win', ... }
@@ -59,7 +61,8 @@ export class World {
         this.bag = null;        // hot bag, when nobody has it
 
         const boss = !!steps?.some((s) => s.type === 'boss');
-        this.train = new Train(this.map, { boss });
+        // Picked up after he was stopped, Vane's train stays stopped
+        this.train = new Train(this.map, { boss, beaten: boss && !!from && steps.slice(0, from.step).some((s) => s.type === 'boss') });
         this.players = players.map((setup, index) => this.spawnPlayer({ index, ...setup }, lives));
         this.police = new Police(this);
         this.civilians = [];
@@ -74,7 +77,7 @@ export class World {
 
         this.setupMode();
         this.stock();
-        this.mission = steps ? new Mission(this, steps) : null;
+        this.mission = steps ? new Mission(this, steps, from) : null;
         this.jobs = mode === 'line' ? new Jobs(this) : null;
     }
 
@@ -287,13 +290,13 @@ export class World {
         this.heat += heat;
         const t = CONFIG.HEAT.THRESHOLDS;
         let stars = 0;
-        while (stars < 5 && this.heat >= t[stars + 1]) stars++;
+        while (stars < this.maxStars && this.heat >= t[stars + 1]) stars++;
         if (stars > this.stars) this.setStars(stars);
         this.refreshChase();
     }
 
     addStars(n) {
-        const stars = Math.min(5, this.stars + n);
+        const stars = Math.min(this.maxStars, this.stars + n);
         this.heat = Math.max(this.heat, CONFIG.HEAT.THRESHOLDS[stars]);
         if (stars !== this.stars) this.setStars(stars);
         this.refreshChase();
@@ -481,7 +484,7 @@ export class World {
 
         if (p.moving) {
             const was = p.fuel;
-            p.fuel = Math.max(0, p.fuel - CONFIG.FUEL.DRAIN * dt * (p.nitro > 0 ? 1.5 : 1));
+            p.fuel = Math.max(0, p.fuel - CONFIG.FUEL.DRAIN * (p.riding ? CONFIG.FUEL.ON_RAILS : 1) * dt * (p.nitro > 0 ? 1.5 : 1));
             if (was > 0 && p.fuel === 0) this.emit('dry', { p: p.index });
         }
         this.atPads(p, dt);
@@ -928,6 +931,8 @@ export class World {
             if (train.hp === 0) {
                 train.dead = true;
                 this.barrels = [];
+                // Nobody should have to push the car to the last platform
+                for (const o of this.players) o.fuel = this.tank(o);
                 this.emit('bossDown', { x: at.x, y: at.y });
                 this.scatter('gold', at.x, at.y, 10);
                 this.mission?.on('boss');

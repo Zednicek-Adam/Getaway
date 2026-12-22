@@ -8,18 +8,18 @@ const LINE_UP = ['engine', 'coach', 'gold', 'flat', 'coach', 'guard'];
 const BOSS_LINE_UP = ['engine', 'coach', 'gold', 'gold', 'turret', 'guard'];
 
 export class Train {
-    constructor(map, { boss = false } = {}) {
+    constructor(map, { boss = false, beaten = false } = {}) {
         this.rail = map.rail;
         this.crossings = map.crossings;
         this.station = map.station;
         this.boss = boss;
         this.wagons = boss ? BOSS_LINE_UP : LINE_UP;
-        this.hp = boss ? CONFIG.BOSS.HP : 0;
+        this.hp = boss && !beaten ? CONFIG.BOSS.HP : 0;
         this.loot = CONFIG.TRAIN.LOOT_PER_LAP;
         this.stopped = 0;     // seconds left at the platform
         this.lap = 0;
         this.away = true;     // it has left the platform and may stop there again
-        this.dead = false;
+        this.dead = beaten;
         this.v = 0;
         // The engine's nose stops here so the car-carrier lines up with the pad
         const flat = this.wagons.indexOf('flat');

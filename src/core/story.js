@@ -9,19 +9,21 @@
 export const CHAPTERS = [
     {
         id: 'city', region: 'city', crew: 'mags',
-        steps: [{ type: 'bank', amount: 2000 }, { type: 'van' }, { type: 'deliver' }, { type: 'board' }],
+        maxStars: 3, // Vane hasn't noticed you yet
+        steps: [{ type: 'bank', amount: 1500 }, { type: 'van' }, { type: 'deliver' }, { type: 'board' }],
         intro: ['dutch', 'dutch', 'you', 'dutch'],
         outro: ['mags', 'mags', 'dutch'],
     },
     {
         id: 'docks', region: 'docks', crew: 'fuse',
+        maxStars: 4,
         steps: [{ type: 'crates', n: 5 }, { type: 'bank', amount: 3000 }, { type: 'board' }],
         intro: ['mags', 'fuse', 'fuse', 'mags'],
         outro: ['fuse', 'vane', 'mags'],
     },
     {
         id: 'desert', region: 'desert', crew: 'dutch',
-        steps: [{ type: 'gold', n: 6 }, { type: 'bank', amount: 4500 }, { type: 'board' }],
+        steps: [{ type: 'gold', n: 5 }, { type: 'bank', amount: 3500 }, { type: 'board' }],
         intro: ['fuse', 'dutch', 'dutch', 'mags'],
         outro: ['dutch', 'mags', 'dutch'],
     },

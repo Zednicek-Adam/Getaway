@@ -204,7 +204,7 @@ export class App {
         this.enterWorld();
         const s = this.session;
         if (this.net) this.net.sendStart(s);
-        if (s.mode === 'story' && !this.net) {
+        if (s.mode === 'story' && !this.net && !setup.heard) {
             this.hold = true;
             this.talk('intro', () => { this.hold = false; this.ui.close(); this.sound.music('gameplay'); });
         } else {
@@ -256,9 +256,11 @@ export class App {
         screens.dialogue(this, lines, done, { place });
     }
 
-    restart() {
-        const { setup, checkpoint } = this;
-        this.begin({ ...setup, seed: undefined }, checkpoint);
+    // From the top, or for a chapter from the job that went wrong. Either way
+    // the briefing has been heard.
+    restart(from = null, checkpoint = this.checkpoint) {
+        const { setup } = this;
+        this.begin({ ...setup, seed: undefined, from, heard: true }, checkpoint);
     }
 
     // --- while driving ------------------------------------------------------------------------
@@ -372,7 +374,7 @@ export class App {
         if (over.result !== 'cleared') {
             screens.ticket(this, {
                 title: t('end.busted'), sub: t(`region.${c.region}`), stamp: t('end.stamp'), rows: screens.runRows(s.run),
-                actions: [[t('end.retry'), () => this.restart(), '.go'], board],
+                actions: [[t('end.retry'), () => this.restart(s.world.mission.resume, s.wallet), '.go'], board],
             });
             return;
         }
@@ -392,7 +394,7 @@ export class App {
     }
 
     startStoryNext(chapter) {
-        this.begin({ ...this.setup, chapter, seed: undefined }, this.save.story);
+        this.begin({ ...this.setup, chapter, seed: undefined, from: null, heard: false }, this.save.story);
     }
 
     endLine(s, over) {

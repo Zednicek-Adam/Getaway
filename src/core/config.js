@@ -15,6 +15,7 @@ export const CONFIG = {
 
     FUEL: {
         DRAIN: 1,             // per second while moving
+        ON_RAILS: 0.5,        // of that, rolling along the railway
         SPLASH: 45,           // units you grab by driving straight through a pump
         SPLASH_COOLDOWN: 8,
         PUMP_RATE: 40,        // per second while parked on the pad

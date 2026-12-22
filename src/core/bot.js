@@ -136,8 +136,9 @@ function pickGoal(w, p) {
 
 // For anything on the train: get to a crossing just behind it and follow
 function railPlan(w, p, at) {
-    if (p.riding) return 'ride';
     const type = w.mission?.step?.type;
+    // Nothing left to chase: off at the next crossing
+    if (p.riding) return (type === 'gold' || type === 'boss') || w.crossingIndex(at.x, at.y) < 0 ? 'ride' : null;
     if (type !== 'gold' && type !== 'boss') return null;
     if (!w.hasRails(p) || w.train.dead || p.fuel < 45) return null;
     if ([...w.pickups.values()].some((i) => i.type === 'gold') && type === 'gold') return null;

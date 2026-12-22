@@ -41,6 +41,8 @@ export class Session {
             mode: this.mode, region: this.region.id, seed: this.seed, stop: this.stop,
             players: this.setup.players.map((p) => ({ ...p, bot: !!p.bot })),
             steps: story ? this.chapter.steps : null,
+            from: story ? this.setup.from ?? null : null,
+            maxStars: story ? this.chapter.maxStars ?? 5 : 5,
             perks: story ? crewBefore(this.setup.chapter) : [],
             payRate: 1 + (this.mode === 'line' ? CONFIG.LINE.PAY_STEP * this.stop : 0),
         };

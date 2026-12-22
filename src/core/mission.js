@@ -14,18 +14,26 @@ import { DIRS, DX, DY } from './dirs';
 //   board   {}           be on the platform when the train is in
 
 export class Mission {
-    constructor(world, steps) {
+    constructor(world, steps, from = null) {
         this.world = world;
         this.steps = steps;
-        this.index = 0;
+        this.index = from?.step ?? 0;
         this.count = 0;
         this.masts = [];
         this.passenger = null; // index of the driver carrying the crew member
-        this.begin();
+        this.begin(from?.count);
     }
 
     get step() {
         return this.steps[this.index] ?? null;
+    }
+
+    // Where another go at the chapter picks up: the same job, as far along as
+    // it was. Whoever was in the back has to be broken out again, and Vane's
+    // train gets mended.
+    get resume() {
+        const { type } = this.step;
+        return type === 'deliver' ? { step: this.index - 1, count: 0 } : { step: this.index, count: type === 'boss' ? 0 : this.count };
     }
 
     get goal() {
@@ -38,23 +46,24 @@ export class Mission {
         return this.step?.type === 'boss';
     }
 
-    begin() {
+    begin(count = 0) {
         const w = this.world;
         const s = this.step;
-        this.count = 0;
+        this.count = count;
         if (!s) return;
+        const left = s.n - count;
         if (s.type === 'van') this.spawnVan();
         if (s.type === 'crates') {
             const placed = [];
-            for (let i = 0; i < s.n; i++) {
+            for (let i = 0; i < left; i++) {
                 const c = this.spread(placed, 9);
                 placed.push(c);
                 w.addPickup('crate', c.x, c.y);
             }
         }
         if (s.type === 'masts') {
-            for (let i = 0; i < s.n; i++) this.placeMast();
-            for (let i = 0; i < s.n + 1; i++) w.powerUp('bomb');
+            for (let i = 0; i < left; i++) this.placeMast();
+            for (let i = 0; i < left + 1; i++) w.powerUp('bomb');
         }
         if (s.type === 'gold') w.powerUp('pass');
         w.emit('step', { index: this.index, step: s.type });

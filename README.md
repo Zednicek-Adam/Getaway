@@ -25,7 +25,7 @@ home before the police get you.
 
 | On the board | What it is |
 | --- | --- |
-| **Story** | Five chapters, one per stop. Each has its own job and brings back a member of the crew, who helps from then on. Money and upgrades carry over. Alone or two on one screen. |
+| **Story** | Five chapters, one per stop. Each has its own job and brings back a member of the crew, who helps from then on. Money and upgrades carry over. Alone or two on one screen. Lose, and you pick the chapter up at the job that went wrong. |
 | **Free run** | Start from $0, bank the fare, catch the train, go further. Every stop pays better and costs more. The crew ring with odd jobs on the way, such as getting a police car hit by the train, and pay straight into the bank. Runs go in the records. |
 | **Today's train** | A free run that is the same for everyone that day: same start, same maps, same car. The ticket at the end has a button to copy your result. |
 | **Two players** | Split screen: the story or a free run together, Cops and Robbers, or Hot Bag (hold the bag to earn, everybody else wants it). |
