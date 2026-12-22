@@ -151,7 +151,7 @@
   },
   "pieces": [
    {
-    "name": "tower_1x1_blueglass",
+    "name": "downtown_1x1_0",
     "zone": "downtown",
     "w": 1,
     "h": 1,
@@ -160,48 +160,80 @@
     ]
    },
    {
-    "name": "tower_2x1_blueglass",
+    "name": "downtown_1x1_1",
     "zone": "downtown",
-    "w": 2,
+    "w": 1,
     "h": 1,
     "tiles": [
-     54,
+     54
+    ]
+   },
+   {
+    "name": "downtown_1x1_2",
+    "zone": "downtown",
+    "w": 1,
+    "h": 1,
+    "tiles": [
      55
     ]
    },
    {
-    "name": "tower_1x2_blueglass",
-    "zone": "downtown",
-    "w": 1,
-    "h": 2,
-    "tiles": [
-     56,
-     57
-    ]
-   },
-   {
-    "name": "tower_2x2_blueglass",
-    "zone": "downtown",
-    "w": 2,
-    "h": 2,
-    "tiles": [
-     58,
-     59,
-     60,
-     61
-    ]
-   },
-   {
-    "name": "tower_1x1_concrete",
+    "name": "downtown_1x1_3",
     "zone": "downtown",
     "w": 1,
     "h": 1,
     "tiles": [
+     56
+    ]
+   },
+   {
+    "name": "downtown_1x1_4",
+    "zone": "downtown",
+    "w": 1,
+    "h": 1,
+    "tiles": [
+     57
+    ]
+   },
+   {
+    "name": "downtown_1x1_5",
+    "zone": "downtown",
+    "w": 1,
+    "h": 1,
+    "tiles": [
+     58
+    ]
+   },
+   {
+    "name": "downtown_1x1_6",
+    "zone": "downtown",
+    "w": 1,
+    "h": 1,
+    "tiles": [
+     59
+    ]
+   },
+   {
+    "name": "downtown_1x1_7",
+    "zone": "downtown",
+    "w": 1,
+    "h": 1,
+    "tiles": [
+     60
+    ]
+   },
+   {
+    "name": "downtown_2x1_0",
+    "zone": "downtown",
+    "w": 2,
+    "h": 1,
+    "tiles": [
+     61,
      62
     ]
    },
    {
-    "name": "tower_2x1_concrete",
+    "name": "downtown_2x1_1",
     "zone": "downtown",
     "w": 2,
     "h": 1,
@@ -211,89 +243,97 @@
     ]
    },
    {
-    "name": "tower_1x2_concrete",
+    "name": "downtown_2x1_2",
     "zone": "downtown",
-    "w": 1,
-    "h": 2,
+    "w": 2,
+    "h": 1,
     "tiles": [
      65,
      66
     ]
    },
    {
-    "name": "tower_2x2_concrete",
+    "name": "downtown_2x1_3",
     "zone": "downtown",
     "w": 2,
-    "h": 2,
+    "h": 1,
     "tiles": [
      67,
-     68,
+     68
+    ]
+   },
+   {
+    "name": "downtown_2x1_4",
+    "zone": "downtown",
+    "w": 2,
+    "h": 1,
+    "tiles": [
      69,
      70
     ]
    },
    {
-    "name": "tower_1x1_granite",
-    "zone": "downtown",
-    "w": 1,
-    "h": 1,
-    "tiles": [
-     71
-    ]
-   },
-   {
-    "name": "tower_2x1_granite",
+    "name": "downtown_2x1_5",
     "zone": "downtown",
     "w": 2,
     "h": 1,
     "tiles": [
-     72,
-     73
+     71,
+     72
     ]
    },
    {
-    "name": "tower_1x2_granite",
+    "name": "downtown_2x1_6",
+    "zone": "downtown",
+    "w": 2,
+    "h": 1,
+    "tiles": [
+     73,
+     74
+    ]
+   },
+   {
+    "name": "downtown_2x1_7",
+    "zone": "downtown",
+    "w": 2,
+    "h": 1,
+    "tiles": [
+     75,
+     76
+    ]
+   },
+   {
+    "name": "downtown_1x2_0",
     "zone": "downtown",
     "w": 1,
     "h": 2,
     "tiles": [
-     74,
-     75
-    ]
-   },
-   {
-    "name": "tower_2x2_granite",
-    "zone": "downtown",
-    "w": 2,
-    "h": 2,
-    "tiles": [
-     76,
      77,
-     78,
-     79
+     78
     ]
    },
    {
-    "name": "tower_1x1_sandstone",
+    "name": "downtown_1x2_1",
     "zone": "downtown",
     "w": 1,
-    "h": 1,
+    "h": 2,
     "tiles": [
+     79,
      80
     ]
    },
    {
-    "name": "tower_2x1_sandstone",
+    "name": "downtown_1x2_2",
     "zone": "downtown",
-    "w": 2,
-    "h": 1,
+    "w": 1,
+    "h": 2,
     "tiles": [
      81,
      82
     ]
    },
    {
-    "name": "tower_1x2_sandstone",
+    "name": "downtown_1x2_3",
     "zone": "downtown",
     "w": 1,
     "h": 2,
@@ -303,211 +343,144 @@
     ]
    },
    {
-    "name": "tower_2x2_sandstone",
+    "name": "downtown_1x2_4",
     "zone": "downtown",
-    "w": 2,
+    "w": 1,
     "h": 2,
     "tiles": [
      85,
-     86,
+     86
+    ]
+   },
+   {
+    "name": "downtown_1x2_5",
+    "zone": "downtown",
+    "w": 1,
+    "h": 2,
+    "tiles": [
      87,
      88
     ]
    },
    {
-    "name": "plaza_0",
+    "name": "downtown_1x2_6",
     "zone": "downtown",
     "w": 1,
-    "h": 1,
+    "h": 2,
     "tiles": [
-     89
-    ]
-   },
-   {
-    "name": "plaza_1",
-    "zone": "downtown",
-    "w": 1,
-    "h": 1,
-    "tiles": [
+     89,
      90
     ]
    },
    {
-    "name": "shop_1x1_brick",
-    "zone": "commercial",
-    "w": 1,
-    "h": 1,
-    "tiles": [
-     91
-    ]
-   },
-   {
-    "name": "shop_2x1_brick",
-    "zone": "commercial",
-    "w": 2,
-    "h": 1,
-    "tiles": [
-     92,
-     93
-    ]
-   },
-   {
-    "name": "shop_1x2_brick",
-    "zone": "commercial",
+    "name": "downtown_1x2_7",
+    "zone": "downtown",
     "w": 1,
     "h": 2,
     "tiles": [
+     91,
+     92
+    ]
+   },
+   {
+    "name": "downtown_2x2_0",
+    "zone": "downtown",
+    "w": 2,
+    "h": 2,
+    "tiles": [
+     93,
      94,
-     95
+     95,
+     96
     ]
    },
    {
-    "name": "shop_2x2_brick",
-    "zone": "commercial",
+    "name": "downtown_2x2_1",
+    "zone": "downtown",
     "w": 2,
     "h": 2,
     "tiles": [
-     96,
      97,
      98,
-     99
-    ]
-   },
-   {
-    "name": "shop_1x1_sand",
-    "zone": "commercial",
-    "w": 1,
-    "h": 1,
-    "tiles": [
+     99,
      100
     ]
    },
    {
-    "name": "shop_2x1_sand",
-    "zone": "commercial",
+    "name": "downtown_2x2_2",
+    "zone": "downtown",
     "w": 2,
-    "h": 1,
+    "h": 2,
     "tiles": [
      101,
-     102
+     102,
+     103,
+     104
     ]
    },
    {
-    "name": "shop_1x1_rose",
-    "zone": "commercial",
-    "w": 1,
-    "h": 1,
-    "tiles": [
-     103
-    ]
-   },
-   {
-    "name": "shop_2x1_rose",
-    "zone": "commercial",
+    "name": "downtown_2x2_3",
+    "zone": "downtown",
     "w": 2,
-    "h": 1,
-    "tiles": [
-     104,
-     105
-    ]
-   },
-   {
-    "name": "shop_1x2_rose",
-    "zone": "commercial",
-    "w": 1,
     "h": 2,
     "tiles": [
+     105,
      106,
-     107
+     107,
+     108
     ]
    },
    {
-    "name": "shop_2x2_rose",
-    "zone": "commercial",
+    "name": "downtown_2x2_4",
+    "zone": "downtown",
     "w": 2,
     "h": 2,
     "tiles": [
-     108,
      109,
      110,
-     111
-    ]
-   },
-   {
-    "name": "shop_1x1_teal",
-    "zone": "commercial",
-    "w": 1,
-    "h": 1,
-    "tiles": [
+     111,
      112
     ]
    },
    {
-    "name": "shop_2x1_teal",
-    "zone": "commercial",
+    "name": "downtown_2x2_5",
+    "zone": "downtown",
     "w": 2,
-    "h": 1,
+    "h": 2,
     "tiles": [
      113,
-     114
-    ]
-   },
-   {
-    "name": "parking_2x1_0",
-    "zone": "commercial",
-    "w": 2,
-    "h": 1,
-    "tiles": [
+     114,
      115,
      116
     ]
    },
    {
-    "name": "parking_2x1_1",
-    "zone": "commercial",
-    "w": 2,
-    "h": 1,
-    "tiles": [
-     117,
-     118
-    ]
-   },
-   {
-    "name": "parking_2x2",
-    "zone": "commercial",
+    "name": "downtown_2x2_6",
+    "zone": "downtown",
     "w": 2,
     "h": 2,
     "tiles": [
+     117,
+     118,
      119,
-     120,
+     120
+    ]
+   },
+   {
+    "name": "downtown_2x2_7",
+    "zone": "downtown",
+    "w": 2,
+    "h": 2,
+    "tiles": [
      121,
-     122
-    ]
-   },
-   {
-    "name": "house_1x1_D_lawn",
-    "zone": "residential",
-    "faces": "D",
-    "w": 1,
-    "h": 1,
-    "tiles": [
-     123
-    ]
-   },
-   {
-    "name": "house_1x1_D_driveway",
-    "zone": "residential",
-    "faces": "D",
-    "w": 1,
-    "h": 1,
-    "tiles": [
+     122,
+     123,
      124
     ]
    },
    {
-    "name": "house_1x1_D_tree",
-    "zone": "residential",
-    "faces": "D",
+    "name": "commercial_1x1_0",
+    "zone": "commercial",
     "w": 1,
     "h": 1,
     "tiles": [
@@ -515,9 +488,8 @@
     ]
    },
    {
-    "name": "house_1x1_U_lawn",
-    "zone": "residential",
-    "faces": "U",
+    "name": "commercial_1x1_1",
+    "zone": "commercial",
     "w": 1,
     "h": 1,
     "tiles": [
@@ -525,9 +497,8 @@
     ]
    },
    {
-    "name": "house_1x1_U_driveway",
-    "zone": "residential",
-    "faces": "U",
+    "name": "commercial_1x1_2",
+    "zone": "commercial",
     "w": 1,
     "h": 1,
     "tiles": [
@@ -535,9 +506,8 @@
     ]
    },
    {
-    "name": "house_1x1_U_tree",
-    "zone": "residential",
-    "faces": "U",
+    "name": "commercial_1x1_3",
+    "zone": "commercial",
     "w": 1,
     "h": 1,
     "tiles": [
@@ -545,9 +515,8 @@
     ]
    },
    {
-    "name": "house_1x1_L_lawn",
-    "zone": "residential",
-    "faces": "L",
+    "name": "commercial_1x1_4",
+    "zone": "commercial",
     "w": 1,
     "h": 1,
     "tiles": [
@@ -555,9 +524,8 @@
     ]
    },
    {
-    "name": "house_1x1_L_driveway",
-    "zone": "residential",
-    "faces": "L",
+    "name": "commercial_1x1_5",
+    "zone": "commercial",
     "w": 1,
     "h": 1,
     "tiles": [
@@ -565,9 +533,8 @@
     ]
    },
    {
-    "name": "house_1x1_L_tree",
-    "zone": "residential",
-    "faces": "L",
+    "name": "commercial_1x1_6",
+    "zone": "commercial",
     "w": 1,
     "h": 1,
     "tiles": [
@@ -575,9 +542,8 @@
     ]
    },
    {
-    "name": "house_1x1_R_lawn",
-    "zone": "residential",
-    "faces": "R",
+    "name": "commercial_1x1_7",
+    "zone": "commercial",
     "w": 1,
     "h": 1,
     "tiles": [
@@ -585,29 +551,18 @@
     ]
    },
    {
-    "name": "house_1x1_R_driveway",
-    "zone": "residential",
-    "faces": "R",
-    "w": 1,
+    "name": "commercial_2x1_0",
+    "zone": "commercial",
+    "w": 2,
     "h": 1,
     "tiles": [
-     133
-    ]
-   },
-   {
-    "name": "house_1x1_R_tree",
-    "zone": "residential",
-    "faces": "R",
-    "w": 1,
-    "h": 1,
-    "tiles": [
+     133,
      134
     ]
    },
    {
-    "name": "house_2x1_D",
-    "zone": "residential",
-    "faces": "D",
+    "name": "commercial_2x1_1",
+    "zone": "commercial",
     "w": 2,
     "h": 1,
     "tiles": [
@@ -616,20 +571,18 @@
     ]
    },
    {
-    "name": "house_1x2_D",
-    "zone": "residential",
-    "faces": "D",
-    "w": 1,
-    "h": 2,
+    "name": "commercial_2x1_2",
+    "zone": "commercial",
+    "w": 2,
+    "h": 1,
     "tiles": [
      137,
      138
     ]
    },
    {
-    "name": "house_2x1_U",
-    "zone": "residential",
-    "faces": "U",
+    "name": "commercial_2x1_3",
+    "zone": "commercial",
     "w": 2,
     "h": 1,
     "tiles": [
@@ -638,61 +591,58 @@
     ]
    },
    {
-    "name": "house_1x2_U",
-    "zone": "residential",
-    "faces": "U",
-    "w": 1,
-    "h": 2,
+    "name": "commercial_2x1_4",
+    "zone": "commercial",
+    "w": 2,
+    "h": 1,
     "tiles": [
      141,
      142
     ]
    },
    {
-    "name": "flats_2x2",
-    "zone": "residential",
+    "name": "commercial_2x1_5",
+    "zone": "commercial",
     "w": 2,
-    "h": 2,
+    "h": 1,
     "tiles": [
      143,
-     144,
+     144
+    ]
+   },
+   {
+    "name": "commercial_2x1_6",
+    "zone": "commercial",
+    "w": 2,
+    "h": 1,
+    "tiles": [
      145,
      146
     ]
    },
    {
-    "name": "garden_0",
-    "zone": "residential",
-    "back": true,
-    "w": 1,
+    "name": "commercial_2x1_7",
+    "zone": "commercial",
+    "w": 2,
     "h": 1,
     "tiles": [
-     147
-    ]
-   },
-   {
-    "name": "garden_1",
-    "zone": "residential",
-    "back": true,
-    "w": 1,
-    "h": 1,
-    "tiles": [
+     147,
      148
     ]
    },
    {
-    "name": "warehouse_2x1_0",
-    "zone": "industrial",
-    "w": 2,
-    "h": 1,
+    "name": "commercial_1x2_0",
+    "zone": "commercial",
+    "w": 1,
+    "h": 2,
     "tiles": [
      149,
      150
     ]
    },
    {
-    "name": "warehouse_1x2_0",
-    "zone": "industrial",
+    "name": "commercial_1x2_1",
+    "zone": "commercial",
     "w": 1,
     "h": 2,
     "tiles": [
@@ -701,80 +651,80 @@
     ]
    },
    {
-    "name": "warehouse_2x2_0",
-    "zone": "industrial",
-    "w": 2,
+    "name": "commercial_1x2_2",
+    "zone": "commercial",
+    "w": 1,
     "h": 2,
     "tiles": [
      153,
-     154,
+     154
+    ]
+   },
+   {
+    "name": "commercial_1x2_3",
+    "zone": "commercial",
+    "w": 1,
+    "h": 2,
+    "tiles": [
      155,
      156
     ]
    },
    {
-    "name": "workshop_0",
-    "zone": "industrial",
+    "name": "commercial_1x2_4",
+    "zone": "commercial",
     "w": 1,
-    "h": 1,
+    "h": 2,
     "tiles": [
-     157
-    ]
-   },
-   {
-    "name": "yard_1x1_0",
-    "zone": "industrial",
-    "w": 1,
-    "h": 1,
-    "tiles": [
+     157,
      158
     ]
    },
    {
-    "name": "yard_2x1_0",
-    "zone": "industrial",
-    "w": 2,
-    "h": 1,
+    "name": "commercial_1x2_5",
+    "zone": "commercial",
+    "w": 1,
+    "h": 2,
     "tiles": [
      159,
      160
     ]
    },
    {
-    "name": "tanks_0",
-    "zone": "industrial",
-    "w": 2,
+    "name": "commercial_1x2_6",
+    "zone": "commercial",
+    "w": 1,
     "h": 2,
     "tiles": [
      161,
-     162,
+     162
+    ]
+   },
+   {
+    "name": "commercial_1x2_7",
+    "zone": "commercial",
+    "w": 1,
+    "h": 2,
+    "tiles": [
      163,
      164
     ]
    },
    {
-    "name": "warehouse_2x1_1",
-    "zone": "industrial",
+    "name": "commercial_2x2_0",
+    "zone": "commercial",
     "w": 2,
-    "h": 1,
-    "tiles": [
-     165,
-     166
-    ]
-   },
-   {
-    "name": "warehouse_1x2_1",
-    "zone": "industrial",
-    "w": 1,
     "h": 2,
     "tiles": [
+     165,
+     166,
      167,
      168
     ]
    },
    {
-    "name": "warehouse_2x2_1",
-    "zone": "industrial",
+    "name": "commercial_2x2_1",
+    "zone": "commercial",
     "w": 2,
     "h": 2,
     "tiles": [
@@ -785,36 +735,20 @@
     ]
    },
    {
-    "name": "workshop_1",
-    "zone": "industrial",
-    "w": 1,
-    "h": 1,
-    "tiles": [
-     173
-    ]
-   },
-   {
-    "name": "yard_1x1_1",
-    "zone": "industrial",
-    "w": 1,
-    "h": 1,
-    "tiles": [
-     174
-    ]
-   },
-   {
-    "name": "yard_2x1_1",
-    "zone": "industrial",
+    "name": "commercial_2x2_2",
+    "zone": "commercial",
     "w": 2,
-    "h": 1,
+    "h": 2,
     "tiles": [
+     173,
+     174,
      175,
      176
     ]
    },
    {
-    "name": "tanks_1",
-    "zone": "industrial",
+    "name": "commercial_2x2_3",
+    "zone": "commercial",
     "w": 2,
     "h": 2,
     "tiles": [
@@ -825,65 +759,562 @@
     ]
    },
    {
-    "name": "park_1x1_trees",
-    "zone": "park",
-    "w": 1,
-    "h": 1,
-    "tiles": [
-     181
-    ]
-   },
-   {
-    "name": "playground",
-    "zone": "park",
-    "w": 1,
-    "h": 1,
-    "tiles": [
-     182
-    ]
-   },
-   {
-    "name": "park_2x1_trees",
-    "zone": "park",
+    "name": "commercial_2x2_4",
+    "zone": "commercial",
     "w": 2,
-    "h": 1,
+    "h": 2,
     "tiles": [
+     181,
+     182,
      183,
      184
     ]
    },
    {
-    "name": "park_1x2_trees",
-    "zone": "park",
-    "w": 1,
+    "name": "commercial_2x2_5",
+    "zone": "commercial",
+    "w": 2,
     "h": 2,
     "tiles": [
      185,
-     186
-    ]
-   },
-   {
-    "name": "pond",
-    "zone": "park",
-    "w": 2,
-    "h": 2,
-    "tiles": [
+     186,
      187,
-     188,
-     189,
-     190
+     188
     ]
    },
    {
-    "name": "fountain",
-    "zone": "park",
+    "name": "commercial_2x2_6",
+    "zone": "commercial",
     "w": 2,
     "h": 2,
     "tiles": [
+     189,
+     190,
      191,
-     192,
+     192
+    ]
+   },
+   {
+    "name": "commercial_2x2_7",
+    "zone": "commercial",
+    "w": 2,
+    "h": 2,
+    "tiles": [
      193,
-     194
+     194,
+     195,
+     196
+    ]
+   },
+   {
+    "name": "industrial_1x1_0",
+    "zone": "industrial",
+    "w": 1,
+    "h": 1,
+    "tiles": [
+     197
+    ]
+   },
+   {
+    "name": "industrial_1x1_1",
+    "zone": "industrial",
+    "w": 1,
+    "h": 1,
+    "tiles": [
+     198
+    ]
+   },
+   {
+    "name": "industrial_1x1_2",
+    "zone": "industrial",
+    "w": 1,
+    "h": 1,
+    "tiles": [
+     199
+    ]
+   },
+   {
+    "name": "industrial_1x1_3",
+    "zone": "industrial",
+    "w": 1,
+    "h": 1,
+    "tiles": [
+     200
+    ]
+   },
+   {
+    "name": "industrial_1x1_4",
+    "zone": "industrial",
+    "w": 1,
+    "h": 1,
+    "tiles": [
+     201
+    ]
+   },
+   {
+    "name": "industrial_1x1_5",
+    "zone": "industrial",
+    "w": 1,
+    "h": 1,
+    "tiles": [
+     202
+    ]
+   },
+   {
+    "name": "industrial_1x1_6",
+    "zone": "industrial",
+    "w": 1,
+    "h": 1,
+    "tiles": [
+     203
+    ]
+   },
+   {
+    "name": "industrial_1x1_7",
+    "zone": "industrial",
+    "w": 1,
+    "h": 1,
+    "tiles": [
+     204
+    ]
+   },
+   {
+    "name": "industrial_2x1_0",
+    "zone": "industrial",
+    "w": 2,
+    "h": 1,
+    "tiles": [
+     205,
+     206
+    ]
+   },
+   {
+    "name": "industrial_2x1_1",
+    "zone": "industrial",
+    "w": 2,
+    "h": 1,
+    "tiles": [
+     207,
+     208
+    ]
+   },
+   {
+    "name": "industrial_2x1_2",
+    "zone": "industrial",
+    "w": 2,
+    "h": 1,
+    "tiles": [
+     209,
+     210
+    ]
+   },
+   {
+    "name": "industrial_2x1_3",
+    "zone": "industrial",
+    "w": 2,
+    "h": 1,
+    "tiles": [
+     211,
+     212
+    ]
+   },
+   {
+    "name": "industrial_2x1_4",
+    "zone": "industrial",
+    "w": 2,
+    "h": 1,
+    "tiles": [
+     213,
+     214
+    ]
+   },
+   {
+    "name": "industrial_2x1_5",
+    "zone": "industrial",
+    "w": 2,
+    "h": 1,
+    "tiles": [
+     215,
+     216
+    ]
+   },
+   {
+    "name": "industrial_2x1_6",
+    "zone": "industrial",
+    "w": 2,
+    "h": 1,
+    "tiles": [
+     217,
+     218
+    ]
+   },
+   {
+    "name": "industrial_2x1_7",
+    "zone": "industrial",
+    "w": 2,
+    "h": 1,
+    "tiles": [
+     219,
+     220
+    ]
+   },
+   {
+    "name": "industrial_1x2_0",
+    "zone": "industrial",
+    "w": 1,
+    "h": 2,
+    "tiles": [
+     221,
+     222
+    ]
+   },
+   {
+    "name": "industrial_1x2_1",
+    "zone": "industrial",
+    "w": 1,
+    "h": 2,
+    "tiles": [
+     223,
+     224
+    ]
+   },
+   {
+    "name": "industrial_1x2_2",
+    "zone": "industrial",
+    "w": 1,
+    "h": 2,
+    "tiles": [
+     225,
+     226
+    ]
+   },
+   {
+    "name": "industrial_1x2_3",
+    "zone": "industrial",
+    "w": 1,
+    "h": 2,
+    "tiles": [
+     227,
+     228
+    ]
+   },
+   {
+    "name": "industrial_1x2_4",
+    "zone": "industrial",
+    "w": 1,
+    "h": 2,
+    "tiles": [
+     229,
+     230
+    ]
+   },
+   {
+    "name": "industrial_1x2_5",
+    "zone": "industrial",
+    "w": 1,
+    "h": 2,
+    "tiles": [
+     231,
+     232
+    ]
+   },
+   {
+    "name": "industrial_1x2_6",
+    "zone": "industrial",
+    "w": 1,
+    "h": 2,
+    "tiles": [
+     233,
+     234
+    ]
+   },
+   {
+    "name": "industrial_1x2_7",
+    "zone": "industrial",
+    "w": 1,
+    "h": 2,
+    "tiles": [
+     235,
+     236
+    ]
+   },
+   {
+    "name": "industrial_2x2_0",
+    "zone": "industrial",
+    "w": 2,
+    "h": 2,
+    "tiles": [
+     237,
+     238,
+     239,
+     240
+    ]
+   },
+   {
+    "name": "industrial_2x2_1",
+    "zone": "industrial",
+    "w": 2,
+    "h": 2,
+    "tiles": [
+     241,
+     242,
+     243,
+     244
+    ]
+   },
+   {
+    "name": "industrial_2x2_2",
+    "zone": "industrial",
+    "w": 2,
+    "h": 2,
+    "tiles": [
+     245,
+     246,
+     247,
+     248
+    ]
+   },
+   {
+    "name": "industrial_2x2_3",
+    "zone": "industrial",
+    "w": 2,
+    "h": 2,
+    "tiles": [
+     249,
+     250,
+     251,
+     252
+    ]
+   },
+   {
+    "name": "industrial_2x2_4",
+    "zone": "industrial",
+    "w": 2,
+    "h": 2,
+    "tiles": [
+     253,
+     254,
+     255,
+     256
+    ]
+   },
+   {
+    "name": "industrial_2x2_5",
+    "zone": "industrial",
+    "w": 2,
+    "h": 2,
+    "tiles": [
+     257,
+     258,
+     259,
+     260
+    ]
+   },
+   {
+    "name": "industrial_2x2_6",
+    "zone": "industrial",
+    "w": 2,
+    "h": 2,
+    "tiles": [
+     261,
+     262,
+     263,
+     264
+    ]
+   },
+   {
+    "name": "industrial_2x2_7",
+    "zone": "industrial",
+    "w": 2,
+    "h": 2,
+    "tiles": [
+     265,
+     266,
+     267,
+     268
+    ]
+   },
+   {
+    "name": "house_U_1",
+    "zone": "residential",
+    "w": 1,
+    "h": 1,
+    "tiles": [
+     269
+    ],
+    "faces": "U"
+   },
+   {
+    "name": "house_U_2",
+    "zone": "residential",
+    "w": 1,
+    "h": 1,
+    "tiles": [
+     270
+    ],
+    "faces": "U"
+   },
+   {
+    "name": "house_U_4",
+    "zone": "residential",
+    "w": 1,
+    "h": 1,
+    "tiles": [
+     271
+    ],
+    "faces": "U"
+   },
+   {
+    "name": "villa_U",
+    "zone": "residential",
+    "w": 2,
+    "h": 1,
+    "tiles": [
+     272,
+     273
+    ],
+    "faces": "U"
+   },
+   {
+    "name": "house_D_1",
+    "zone": "residential",
+    "w": 1,
+    "h": 1,
+    "tiles": [
+     274
+    ],
+    "faces": "D"
+   },
+   {
+    "name": "house_D_2",
+    "zone": "residential",
+    "w": 1,
+    "h": 1,
+    "tiles": [
+     275
+    ],
+    "faces": "D"
+   },
+   {
+    "name": "house_D_4",
+    "zone": "residential",
+    "w": 1,
+    "h": 1,
+    "tiles": [
+     276
+    ],
+    "faces": "D"
+   },
+   {
+    "name": "villa_D",
+    "zone": "residential",
+    "w": 2,
+    "h": 1,
+    "tiles": [
+     277,
+     278
+    ],
+    "faces": "D"
+   },
+   {
+    "name": "house_L_1",
+    "zone": "residential",
+    "w": 1,
+    "h": 1,
+    "tiles": [
+     279
+    ],
+    "faces": "L"
+   },
+   {
+    "name": "house_L_2",
+    "zone": "residential",
+    "w": 1,
+    "h": 1,
+    "tiles": [
+     280
+    ],
+    "faces": "L"
+   },
+   {
+    "name": "house_L_4",
+    "zone": "residential",
+    "w": 1,
+    "h": 1,
+    "tiles": [
+     281
+    ],
+    "faces": "L"
+   },
+   {
+    "name": "villa_L",
+    "zone": "residential",
+    "w": 2,
+    "h": 1,
+    "tiles": [
+     282,
+     283
+    ],
+    "faces": "L"
+   },
+   {
+    "name": "house_R_1",
+    "zone": "residential",
+    "w": 1,
+    "h": 1,
+    "tiles": [
+     284
+    ],
+    "faces": "R"
+   },
+   {
+    "name": "house_R_2",
+    "zone": "residential",
+    "w": 1,
+    "h": 1,
+    "tiles": [
+     285
+    ],
+    "faces": "R"
+   },
+   {
+    "name": "house_R_4",
+    "zone": "residential",
+    "w": 1,
+    "h": 1,
+    "tiles": [
+     286
+    ],
+    "faces": "R"
+   },
+   {
+    "name": "villa_R",
+    "zone": "residential",
+    "w": 2,
+    "h": 1,
+    "tiles": [
+     287,
+     288
+    ],
+    "faces": "R"
+   },
+   {
+    "name": "garden_0",
+    "zone": "residential",
+    "w": 1,
+    "h": 1,
+    "tiles": [
+     289
+    ],
+    "back": true
+   },
+   {
+    "name": "farm_0",
+    "zone": "farm",
+    "w": 1,
+    "h": 1,
+    "tiles": [
+     290
     ]
    },
    {
@@ -892,84 +1323,219 @@
     "w": 1,
     "h": 1,
     "tiles": [
-     195
+     291
     ]
    },
    {
-    "name": "forest_1",
+    "name": "garden_3",
+    "zone": "residential",
+    "w": 1,
+    "h": 1,
+    "tiles": [
+     292
+    ],
+    "back": true
+   },
+   {
+    "name": "farm_3",
+    "zone": "farm",
+    "w": 1,
+    "h": 1,
+    "tiles": [
+     293
+    ]
+   },
+   {
+    "name": "forest_3",
     "zone": "forest",
     "w": 1,
     "h": 1,
     "tiles": [
-     196
+     294
     ]
    },
    {
-    "name": "forest_2",
+    "name": "garden_6",
+    "zone": "residential",
+    "w": 1,
+    "h": 1,
+    "tiles": [
+     295
+    ],
+    "back": true
+   },
+   {
+    "name": "farm_6",
+    "zone": "farm",
+    "w": 1,
+    "h": 1,
+    "tiles": [
+     296
+    ]
+   },
+   {
+    "name": "forest_6",
     "zone": "forest",
     "w": 1,
     "h": 1,
     "tiles": [
-     197
+     297
     ]
    },
    {
-    "name": "meadow_0",
-    "zone": "farm",
+    "name": "grove_1x1",
+    "zone": "park",
     "w": 1,
     "h": 1,
     "tiles": [
-     198
+     298
     ]
    },
    {
-    "name": "meadow_1",
-    "zone": "farm",
+    "name": "grove_1x2",
+    "zone": "park",
+    "w": 1,
+    "h": 2,
+    "tiles": [
+     299,
+     300
+    ]
+   },
+   {
+    "name": "grove_2x1",
+    "zone": "park",
+    "w": 2,
+    "h": 1,
+    "tiles": [
+     301,
+     302
+    ]
+   },
+   {
+    "name": "playground",
+    "zone": "park",
     "w": 1,
     "h": 1,
     "tiles": [
-     199
+     303
     ]
    },
    {
-    "name": "field_2x2_wheat",
+    "name": "pond",
+    "zone": "park",
+    "w": 2,
+    "h": 2,
+    "tiles": [
+     304,
+     305,
+     306,
+     307
+    ]
+   },
+   {
+    "name": "fountain",
+    "zone": "park",
+    "w": 2,
+    "h": 2,
+    "tiles": [
+     308,
+     309,
+     310,
+     311
+    ]
+   },
+   {
+    "name": "field",
     "zone": "farm",
     "w": 2,
     "h": 2,
     "tiles": [
-     200,
-     201,
-     202,
-     203
+     312,
+     313,
+     314,
+     315
     ]
    },
    {
-    "name": "field_2x2_greens",
-    "zone": "farm",
-    "w": 2,
-    "h": 2,
-    "tiles": [
-     204,
-     205,
-     206,
-     207
-    ]
-   },
-   {
-    "name": "field_2x1_ploughed",
+    "name": "meadow",
     "zone": "farm",
     "w": 2,
     "h": 1,
     "tiles": [
-     208,
-     209
+     316,
+     317
     ]
    }
   ],
-  "ground": 210,
+  "ground": 318,
   "tileSize": 64,
   "margin": 1,
   "spacing": 2
+ },
+ "regions": [
+  "neon",
+  "harbor",
+  "mesa",
+  "pines",
+  "frost",
+  "sun"
+ ],
+ "rail": {
+  "tiles": {
+   "DDDD": 0,
+   "DDDL": 1,
+   "DDLD": 2,
+   "DDLL": 3,
+   "DLDL": 4,
+   "DLLL": 5,
+   "DRDD": 6,
+   "DRDR": 7,
+   "LDLD": 8,
+   "LDLL": 9,
+   "LLLL": 10,
+   "LLLU": 11,
+   "LLUL": 12,
+   "LLUU": 13,
+   "LULU": 14,
+   "LUUU": 15,
+   "RDDD": 16,
+   "RDRD": 17,
+   "RRDD": 18,
+   "RRDR": 19,
+   "RRRD": 20,
+   "RRRR": 21,
+   "RURR": 22,
+   "RURU": 23,
+   "ULUL": 24,
+   "ULUU": 25,
+   "URRR": 26,
+   "URUR": 27,
+   "UURR": 28,
+   "UURU": 29,
+   "UUUR": 30,
+   "UUUU": 31
+  },
+  "crossing": {
+   "H": 32,
+   "V": 33
+  },
+  "tileSize": 64,
+  "margin": 1,
+  "spacing": 2
+ },
+ "dispatch": {
+  "tape": 0,
+  "crate": 1,
+  "battery": 2,
+  "relay": 3,
+  "tower": 4,
+  "key": 5,
+  "switch": 6,
+  "vault": 7,
+  "home": 8,
+  "air": 9,
+  "cat": 10,
+  "record": 11
  },
  "pickups": {
   "coin": 0,
@@ -978,7 +1544,9 @@
   "rocket": 8,
   "bomb": 9,
   "life": 11,
-  "planted": 12
+  "planted": 12,
+  "railPass": 14,
+  "diamond": 15
  },
  "icons": {
   "coin": 0,
@@ -995,10 +1563,22 @@
   "arrow": 11,
   "gauge": 12,
   "wrench": 13,
-  "bolt": 14
+  "bolt": 14,
+  "ticket": 15
+ },
+ "train": {
+  "cars": [
+   "loco",
+   "bullion",
+   "bullionOpen",
+   "boxcar",
+   "flatcar",
+   "tankcar"
+  ],
+  "frameSize": 80
  },
  "logo": {
-  "width": 736,
-  "height": 196
+  "width": 690,
+  "height": 192
  }
 }

@@ -1,22 +1,19 @@
 import { CONFIG } from './config';
 import { statsForUpgrades } from './garage';
 import { newRunStats } from './bests';
+import { CARS } from './campaign';
 
 // Pure game state — no Phaser dependencies, unit-testable.
 export class GameState {
-    constructor({ banked = 0, upgrades } = {}) {
-        const stats = statsForUpgrades(upgrades);
+    constructor({ banked = 0, upgrades, car = CARS[0], wallet, crew } = {}) {
+        this.car = car;
+        this.wallet = wallet ?? { banked };
+        this.crew = crew ?? { lives: CONFIG.PLAYER.LIVES };
+        this.applyUpgrades(upgrades);
         this.carried = 0;
-        this.banked = banked;
-        this.lives = CONFIG.PLAYER.LIVES;
-        this.moveDuration = stats.moveDuration; // derived from engine upgrade
-        this.maxFuel = stats.maxFuel;           // derived from fuelTank upgrade
         this.fuel = this.maxFuel;
         this.bombs = 0;
-        this.maxBombs = stats.maxBombs;         // derived from bombBay upgrade
         this.rockets = 0;
-        this.maxRockets = stats.maxRockets;     // derived from rocketRack upgrade
-        this.maxArmor = stats.maxArmor;         // derived from armor upgrade
         this.armor = this.startingArmor();      // rams left to soak before the next one busts you
         this.dents = 0;                         // rams soaked since the last fix; drives the smoke
         this.maxLives = CONFIG.PLAYER.MAX_LIVES;
@@ -29,13 +26,21 @@ export class GameState {
         this.chaseCountdown = 0;
         this.starDecayTimer = 0;
         this.invulnRemaining = 0;
+        this.railPasses = 0;
+        this.onRails = false;   // riding the track on a spent rail pass
+        this.heistTimer = 0;    // ms accumulated towards the next heist payout
         this.gameOver = false;
         this.gameOverReason = null;
         this.run = newRunStats();               // this run's counters for the summary and bests
     }
 
-    pickupMoney() {
-        this.carried += CONFIG.ECONOMY.MONEY_VALUE;
+    get banked() { return this.wallet.banked; }
+    set banked(value) { this.wallet.banked = value; }
+    get lives() { return this.crew.lives; }
+    set lives(value) { this.crew.lives = value; }
+
+    pickupMoney(value = CONFIG.ECONOMY.MONEY_VALUE) {
+        this.carried += value;
         this.heat += 1;
         this.recomputeStars();
         this.refreshChase();
@@ -72,6 +77,59 @@ export class GameState {
         return true;
     }
 
+    // False (leave the pickup) while already holding the most allowed.
+    pickupRailPass() {
+        if (this.railPasses >= CONFIG.RAIL_PASS.MAX_CARRY) return false;
+        this.railPasses++;
+        return true;
+    }
+
+    canBoardRails() {
+        return this.onRails || this.railPasses > 0;
+    }
+
+    // Turning off a crossing onto the track spends the pass for the whole ride
+    boardRails() {
+        if (this.onRails) return true;
+        if (this.railPasses <= 0) return false;
+        this.railPasses--;
+        this.onRails = true;
+        return true;
+    }
+
+    // Back on the road: getting on again takes another pass
+    leaveRails() {
+        this.onRails = false;
+    }
+
+    // Parked on the platform while the vault is open: every full second pays
+    // out and adds heat. Returns how many payouts landed this tick.
+    heistTick(delta) {
+        this.heistTimer += delta;
+        let payouts = 0;
+        while (this.heistTimer >= 1000) {
+            this.heistTimer -= 1000;
+            this.carried += CONFIG.TRAIN.HEIST_PER_SEC;
+            this.heat += CONFIG.TRAIN.HEIST_HEAT_PER_SEC;
+            payouts++;
+        }
+        if (payouts > 0) {
+            this.recomputeStars();
+            this.refreshChase();
+        }
+        return payouts;
+    }
+
+    resetHeist() {
+        this.heistTimer = 0;
+    }
+
+    // A train costs a life outright, armor or not
+    onTrainHit() {
+        this.onCaught();
+        if (this.gameOver) this.gameOverReason = 'hitByTrain';
+    }
+
     startingArmor() {
         return Math.min(CONFIG.DAMAGE.START_ARMOR, this.maxArmor);
     }
@@ -104,7 +162,7 @@ export class GameState {
     useNitro() {
         if (this.nitros <= 0 || this.isNitroActive() || this.isOutOfFuel()) return false;
         this.nitros--;
-        this.nitroRemaining = CONFIG.NITRO.DURATION_MS;
+        this.nitroRemaining = CONFIG.NITRO.DURATION_MS * (this.car.boost ?? 1);
         return true;
     }
 
@@ -157,6 +215,8 @@ export class GameState {
         this.starDecayTimer = 0;
         this.run.chaseMs = 0; // a bust ends the chase
         this.nitroRemaining = 0;
+        this.onRails = false;
+        this.heistTimer = 0;
         this.pushMeter = 0;
         this.invulnRemaining = CONFIG.PLAYER.INVULN_MS;
         if (this.lives <= 0) {
@@ -297,12 +357,17 @@ export class GameState {
     // maxes only grow, so existing counts stay valid (buying armor raises the
     // cap; the points still have to be picked up).
     applyUpgrades(upgrades) {
-        const stats = statsForUpgrades(upgrades);
-        this.moveDuration = stats.moveDuration;
-        this.maxFuel = stats.maxFuel;
-        this.maxArmor = stats.maxArmor;
-        this.maxBombs = stats.maxBombs;
-        this.maxRockets = stats.maxRockets;
+        Object.assign(this, statsForUpgrades(upgrades, this.car));
+    }
+
+    // Only a paid upgrade supplies the extra capacity. Reapplying stats on
+    // load or resize must never mint ammo.
+    install(upgrades, track) {
+        this.applyUpgrades(upgrades);
+        if (track === 'fuelTank') this.fuel = this.maxFuel;
+        if (track === 'armor') this.repair();
+        if (track === 'bombBay') this.pickupBomb();
+        if (track === 'rocketRack') this.pickupRocket();
     }
 
     addStars(count) {

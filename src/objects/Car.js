@@ -20,6 +20,18 @@ export class Car {
         // AI cars route around roadblocks (getValidMoves excludes blocked tiles);
         // the player is constructed with false so only they can crash into one.
         this.avoidsBlocked = options.avoidsBlocked ?? true;
+        this.autoCorner = options.autoCorner ?? false;
+
+        // Rail riding (player only). `passable(x, y, car)` replaces the plain road
+        // check; `trackFollow(car)` returns the direction the track forces on a
+        // plain rail cell (null elsewhere); `railPath(t, car)` places the car on the
+        // drawn rails mid-move ({ x, y, heading } with heading 0-7 clockwise
+        // from up) or returns null for an ordinary road move.
+        this.passable = options.passable ?? null;
+        this.trackFollow = options.trackFollow ?? null;
+        this.railPath = options.railPath ?? null;
+        // Frames for the four diagonal headings: UR, DR, DL, UL
+        this.diagonalFrames = options.diagonalFrames ?? null;
 
         // Grid State
         this.gridX = gridX;
@@ -51,9 +63,10 @@ export class Car {
 
     update(time, delta) {
         if (this.isMoving) {
-            this.moveTimer += delta;
-
-            const t = Math.min(this.moveTimer / this.moveConfig.duration, 1);
+            // Accumulate a fraction, so nitro, ice or a helicopter changing
+            // speed mid-tile can never teleport a car backwards.
+            this.moveTimer += delta / this.moveConfig.duration;
+            const t = Math.min(this.moveTimer, 1);
 
             this.updatePosition(t);
 
@@ -66,6 +79,15 @@ export class Car {
     }
 
     updatePosition(t) {
+        const onRail = this.railPath && this.railPath(t, this);
+        if (onRail) {
+            this.visual.x = onRail.x;
+            this.visual.y = onRail.y;
+            this.visual.rotation = 0;
+            this.applyHeadingFrame(onRail.heading);
+            return;
+        }
+
         // Lerp logic
         const startX = this.gridX * TILE_SIZE + TILE_SIZE / 2;
         const startY = this.gridY * TILE_SIZE + TILE_SIZE / 2;
@@ -84,6 +106,17 @@ export class Car {
 
     getFrameForDirection(direction) {
         return this.frameByDirection?.[direction];
+    }
+
+    // heading 0-7 clockwise from up; odd headings are the diagonals
+    applyHeadingFrame(heading) {
+        if (heading % 2 === 1 && this.diagonalFrames) {
+            this.visual.setFrame(this.diagonalFrames[(heading - 1) / 2]);
+            return;
+        }
+        const byHeading = [DIRECTIONS.UP, DIRECTIONS.RIGHT, DIRECTIONS.DOWN, DIRECTIONS.LEFT];
+        const frame = this.getFrameForDirection(byHeading[Math.round(heading / 2) % 4]);
+        if (frame !== undefined) this.visual.setFrame(frame);
     }
 
     applyDirectionFrame() {
@@ -115,10 +148,22 @@ export class Car {
         // finishes the current tile first.
         if (this.waitingForInput || this.halted || this.stalled) return;
 
+        // On plain track the rails steer: queued turns wait for a crossing
+        const forced = this.trackFollow && this.trackFollow(this);
+        if (forced !== null && forced !== undefined) {
+            if (this.canMove(forced)) this.startMove(forced);
+            return;
+        }
+
         // Queued turns fire at the first junction that allows them (see pickMove)
         const dir = pickMove(this.turnQueue, this.direction, (d) => this.canMove(d));
         if (dir !== null) {
             this.startMove(dir);
+        } else if (this.autoCorner) {
+            // The one legal forward bend is never a steering decision.
+            // A fork or a dead end still waits for the driver.
+            const exits = this.getValidMoves().filter(d => !isOpposite(d, this.direction));
+            if (exits.length === 1) this.startMove(exits[0]);
         }
     }
 
@@ -136,7 +181,10 @@ export class Car {
         const potentialX = this.gridX + dx;
         const potentialY = this.gridY + dy;
 
-        if (!this.mapManager.isRoad(potentialX, potentialY)) return false;
+        const open = this.passable
+            ? this.passable(potentialX, potentialY, this)
+            : this.mapManager.isRoad(potentialX, potentialY);
+        if (!open) return false;
         return !(this.avoidsBlocked && this.mapManager.isBlocked(potentialX, potentialY));
     }
 
@@ -205,9 +253,9 @@ export class Car {
     pickRoamMove(validMoves) {
         const forwardMoves = validMoves.filter(m => !isOpposite(m, this.direction));
         if (forwardMoves.length > 0) {
-            return forwardMoves[Math.floor(Math.random() * forwardMoves.length)];
+            return forwardMoves[Math.floor(this.mapManager.rand() * forwardMoves.length)];
         }
-        return validMoves[Math.floor(Math.random() * validMoves.length)]; // Dead end
+        return validMoves[Math.floor(this.mapManager.rand() * validMoves.length)]; // Dead end
     }
 
     getValidMoves() {
@@ -229,7 +277,7 @@ export class Car {
             this.targetY = tempY;
 
             // Reverse progress
-            this.moveTimer = this.moveConfig.duration - this.moveTimer;
+            this.moveTimer = 1 - this.moveTimer;
         }
 
         this.direction = newDir;

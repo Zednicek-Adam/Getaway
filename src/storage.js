@@ -1,10 +1,11 @@
-// Versioned persistent save — personal bests, the top runs and how many
-// runs have been played.
+// Persistent save for run records, route unlocks, the daily and the rail licence.
 // Pure and Phaser-free; storage is injected so this is unit-testable.
 //
 // Money and garage upgrades used to live here too. Every run now starts at
 // $0 with a stock car (see newWallet in garage.js), so a v1 save's `banked`
 // and `upgrades` are simply dropped on load.
+import { readDaily } from './daily';
+import { readProgress } from './campaign';
 import { defaultBests, sanitizeBests, sanitizeTopRuns } from './bests';
 
 export const SAVE_KEY = 'getaway-save';
@@ -15,7 +16,10 @@ export function defaultSave() {
         version: SAVE_VERSION,
         bests: defaultBests(),
         topRuns: [],
-        runsPlayed: 0, // every run ever ended; numbers the default run names
+        runsPlayed: 0, // numbers the default solo run names
+        unlocks: { railPass: false },
+        progress: readProgress(),
+        daily: readDaily(),
     };
 }
 
@@ -32,6 +36,9 @@ export function sanitizeSave(raw) {
     const runsPlayed = Math.floor(Number(raw.runsPlayed));
     return {
         version: SAVE_VERSION,
+        unlocks: { railPass: raw.unlocks?.railPass === true },
+        progress: readProgress(raw.progress),
+        daily: readDaily(raw.daily),
         bests: sanitizeBests(raw.bests),
         topRuns: sanitizeTopRuns(raw.topRuns),
         runsPlayed: Number.isFinite(runsPlayed) && runsPlayed > 0 ? runsPlayed : 0,
@@ -62,20 +69,22 @@ export function writeSave(storage, save) {
 }
 
 // Production wiring only — tests never call this.
+let fallback;
 export function getBrowserStorage() {
-    if (typeof localStorage !== 'undefined') {
-        try {
+    try {
+        if (typeof localStorage !== 'undefined') {
             const probe = '__getaway_probe__';
             localStorage.setItem(probe, '1');
             localStorage.removeItem(probe);
             return localStorage;
-        } catch {
-            // localStorage present but unusable (e.g. Safari private mode)
         }
+    } catch {
+        // Even accessing the localStorage property can throw in a sandboxed browser.
     }
-    // In-memory fallback so the game runs without persistence
+    // Keep progress across scenes when storage is disabled.
+    if (fallback) return fallback;
     const mem = new Map();
-    return {
+    return fallback = {
         getItem: (k) => (mem.has(k) ? mem.get(k) : null),
         setItem: (k, v) => { mem.set(k, String(v)); },
         removeItem: (k) => { mem.delete(k); },

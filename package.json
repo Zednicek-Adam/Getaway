@@ -1,15 +1,19 @@
 {
-  "name": "fiery-curie",
+  "name": "getaway-midnight-frequency",
   "private": true,
   "version": "0.0.0",
   "type": "module",
   "scripts": {
     "dev": "vite",
     "build": "vite build",
+    "build:portable": "vite build --base ./ --outDir dist-portable",
     "preview": "vite preview",
-    "test": "vitest run"
+    "test": "vitest run",
+    "test:play": "node tools/playtest.mjs",
+    "test:release": "npm run build && node tools/playtest.mjs --production"
   },
   "devDependencies": {
+    "playwright": "1.65.1",
     "vite": "^7.2.4",
     "vitest": "^3.2.4"
   },

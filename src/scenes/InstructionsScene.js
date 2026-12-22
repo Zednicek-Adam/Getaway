@@ -1,149 +1,99 @@
 import Phaser from 'phaser';
-import { TILE_SIZE } from '../constants';
-import { COLLECTIBLE_TYPES, createCollectibleIcon } from '../objects/Collectible';
-import { label, panel, dim, UI_COLORS, createMenu, cityBackdrop } from '../ui/ui';
-import { bindPad } from '../gamepad';
+import { ART } from '../art';
+import { CONTROLS, PAGES } from '../guide';
+import { useStage, stageOffset } from '../screen';
 import { t } from '../i18n';
-import { useStage } from '../screen';
-
-// Static "how to play" page reached from the main menu.
-//
-// The pickup legend is drawn with createCollectibleIcon — the same factory the
-// road pickups use — so the icons taught here can never drift from the icons in
-// play. Text comes from i18n.js, which keeps it inside the glyphs Press Start
-// 2P actually has.
-// Control and pickup rows start level; the eight control rows sit closer
-// together so they clear the notes
-const ROW_Y = 342;
-const CONTROL_STEP = 34;
-const PICKUP_STEP = 39;
+import { sfx } from '../audio/sound';
+import { UI_COLORS as C, cityBackdrop, dim, panel, type } from '../ui/ui';
+import { bindMenu, choice, hitArea, line } from '../ui/radio';
 
 export class InstructionsScene extends Phaser.Scene {
-    constructor() {
-        super({ key: 'InstructionsScene' });
-    }
+    constructor() { super({ key: 'InstructionsScene' }); }
 
-    // Reached from the main menu and from the pause menu, so BACK has to know
-    // where it came from. Opening from pause leaves GameScene paused and
-    // untouched underneath, so the run survives the detour.
-    init(data) {
-        this.returnTo = (data && data.returnTo) || 'MenuScene';
-    }
-
-    create() {
-        const { width, height } = useStage(this, () => ({ returnTo: this.returnTo }), { anchor: 'bottom' });
-        const centre = width / 2;
-
-        // The title screen's city, dimmed behind a big panel
+    create({ returnTo = 'MenuScene', page = 0 }) {
+        this.page = page;
+        useStage(this, () => ({ page: this.page, returnTo }));
+        this.large = stageOffset(this).y >= 476;
         cityBackdrop(this);
-        dim(this, 0.55);
-        panel(this, 40, 104, width - 80, height - 224);
-
-        label(this, centre, 56, t('help.title'), { size: 40, color: UI_COLORS.gold }).setOrigin(0.5);
-
-        // --- The goal -------------------------------------------------------
-        this.heading(centre, 146, t('help.job'));
-
-        const goal = [t('help.goal1'), t('help.goal2'), t('help.goal3')];
-        goal.forEach((line, i) => {
-            this.body(centre, 186 + i * 30, line, UI_COLORS.white).setOrigin(0.5);
-        });
-
-        // --- Controls (left column) ----------------------------------------
-        this.heading(330, 300, t('help.controls'));
-
-        // Keyboard / gamepad. A D-pad or stick steers too; that one needs no
-        // keycap.
-        const controls = [
-            [t('help.keySteer'), t('help.steer')],
-            ['F / A', t('help.brake')],
-            ['Q / LB', t('help.push')],
-            [t('help.keyBomb'), t('help.bomb')],
-            ['E / X', t('help.rocket')],
-            ['R / RB', t('help.useNitro')],
-            ['G / Y', t('help.garage')],
-            ['ESC / START', t('help.pause')],
-        ];
-        controls.forEach(([key, action], i) => {
-            const y = ROW_Y + i * CONTROL_STEP;
-            this.keycap(300, y, key);
-            this.body(320, y, action, UI_COLORS.white);
-        });
-
-        // --- Pickups (right column) -----------------------------------------
-        this.heading(940, 300, t('help.pickups'));
-
-        const pickups = [
-            [COLLECTIBLE_TYPES.MONEY, t('help.cash'), t('help.cashEffect')],
-            [COLLECTIBLE_TYPES.REPAIR, t('help.repair'), t('help.repairEffect')],
-            [COLLECTIBLE_TYPES.NITRO, t('help.nitro'), t('help.nitroEffect')],
-            [COLLECTIBLE_TYPES.ROCKET, t('help.rocketName'), t('help.ammoEffect')],
-            [COLLECTIBLE_TYPES.BOMB, t('help.bombName'), t('help.ammoEffect')],
-            [COLLECTIBLE_TYPES.LIFE, t('help.life'), t('help.lifeEffect')],
-        ];
-        pickups.forEach(([type, name, effect], i) => {
-            const y = ROW_Y + i * PICKUP_STEP;
-            const pickup = createCollectibleIcon(this, type, TILE_SIZE);
-            pickup.setPosition(770, y);
-            this.body(806, y, name, UI_COLORS.white);
-            this.body(1000, y, effect, UI_COLORS.dim);
-        });
-
-        // --- Things that are not obvious from playing ------------------------
-        const notes = [
-            [t('help.note1'), UI_COLORS.cyan],
-            [t('help.note2'), UI_COLORS.white],
-            [t('help.note3'), UI_COLORS.white],
-            [t('help.note4'), UI_COLORS.gold],
-            [t('help.note5'), UI_COLORS.white],
-        ];
-        notes.forEach(([line, colour], i) => {
-            this.body(centre, 616 + i * 26, line, colour).setOrigin(0.5);
-        });
-
-        // --- Wanted level ----------------------------------------------------
-        this.heading(centre, 762, t('help.heat'));
-        this.body(centre, 796, t('help.heat1'), UI_COLORS.white).setOrigin(0.5);
-        this.body(centre, 822, t('help.heat2'), UI_COLORS.red)
-            .setOrigin(0.5);
-
-        this.createBackButton(centre, height - 60);
-    }
-
-    // Section label
-    heading(x, y, text) {
-        return label(this, x, y, text, { size: 24, color: UI_COLORS.red }).setOrigin(0.5);
-    }
-
-    // Left-aligned by default; callers centre it with setOrigin where needed
-    body(x, y, text, color) {
-        return label(this, x, y, text, { size: 16, color }).setOrigin(0, 0.5);
-    }
-
-    // A key drawn as a little raised keycap, right-aligned to x
-    keycap(x, y, text) {
-        const t = label(this, 0, y, text, { size: 16, color: UI_COLORS.gold }).setOrigin(0.5);
-        const w = Math.ceil((t.width + 20) / 2) * 2;
-        panel(this, x - w, y - 16, w, 32);
-        t.setX(x - w / 2).setDepth(1);
-        return t;
-    }
-
-    createBackButton(x, y) {
-        // Mirrors MenuScene: a held ENTER/SPACE repeats, and the repeat can
-        // land on this scene the instant it opens, snapping straight back.
-        // Date.now(), not this.time.now — see the note in MenuScene.
-        const armedAt = Date.now();
-        const goBack = () => {
-            if (Date.now() - armedAt < 250) return;
-            this.scene.start(this.returnTo);
+        dim(this, 0.84);
+        this.content = this.add.layer();
+        const back = () => {
+            sfx('menuSelect');
+            this.scene.start(returnTo, returnTo === 'MenuScene' ? { selected: 4 } : { selected: 2 });
         };
+        const prev = () => this.go(-1);
+        const next = () => this.go(1);
+        const advance = () => this.page === PAGES.length - 1 ? back() : next();
+        bindMenu(this, { left: prev, right: next, up: prev, down: next, accept: advance, back });
+        const bottom = this.large ? 1280 : 885;
+        const h = this.large ? 130 : 79;
+        const size = this.large ? 48 : 31;
+        choice(this, 211, bottom, 320, h, t('menu.back'), back, { size });
+        choice(this, 653, bottom, 370, h, '<  ' + t('guide.prev'), prev, { size });
+        choice(this, 1040, bottom, 370, h, t('guide.next'), next, { size }).select(true);
+        this.draw();
+    }
 
-        createMenu(this, { x, y, width: 280, items: [{ label: t('help.back'), action: goBack }] });
+    go(step) {
+        this.page = Phaser.Math.Wrap(this.page + step, 0, PAGES.length);
+        sfx('menuMove');
+        this.draw();
+    }
 
-        this.input.keyboard.on('keydown-ESC', goBack);
-        this.input.keyboard.on('keydown-ENTER', goBack);
-        this.input.keyboard.on('keydown-SPACE', goBack);
-        bindPad(this, { a: goBack, b: goBack, start: goBack });
+    draw() {
+        this.content.removeAll(true);
+        const first = this.children.length;
+        const big = this.large;
+        const y = big ? -391 : 65;
+        const [title, ...rows] = PAGES[this.page];
+        line(this, 60, y, t('guide.' + title), big ? 69 : 52, C.gold, 791, 0);
+        line(this, 1214, y, t('menu.guide') + '     ' + (this.page + 1) + ' / ' + PAGES.length,
+            big ? 38 : 28, C.cyan, 325, 1);
+        PAGES.forEach((_, i) => {
+            const x = 56 + 196 * i;
+            const on = i === this.page;
+            this.add.rectangle(x, y + (big ? 75 : 55), 185, big ? 14 : 8, on ? 0x54f6dc : 0x414f6e).setOrigin(0);
+            hitArea(this, x + 92, y + (big ? 82 : 59), 184, big ? 80 : 44, () => this.go(i - this.page));
+        });
+
+        if (title === 'keys') this.table();
+        else rows.forEach((key, i) => {
+            const top = big ? -260 + i * 356 : 154 + i * 167;
+            const h = big ? 325 : 152;
+            panel(this, 54, top, 1172, h);
+            this.add.image(158, top + h / 2, 'glow').setTint(i % 2 ? 0x4af5df : 0xff6ba5)
+                .setAlpha(0.37).setBlendMode('ADD').setScale(2.4);
+            const dispatch = ART.dispatch[key];
+            const pickup = ART.pickups[key];
+            const sheet = dispatch != null ? 'dispatch' : pickup != null ? 'pickups' : 'icons';
+            this.add.image(158, top + h / 2, sheet, dispatch ?? pickup ?? ART.icons[key])
+                .setScale(dispatch != null ? 2 : 2.4);
+            line(this, 255, top + (big ? 55 : 38), t('tip.' + key), big ? 46 : 32, C.cyan, 904, 0);
+            const desc = type(this, 255, top + (big ? 100 : 65), t('body.' + key),
+                { size: big ? 38 : 25, width: 930, color: C.white });
+            desc.setScale(Math.min(1, (big ? 205 : 78) / desc.height));
+        });
+        this.content.add(this.children.list.slice(first));
+    }
+
+    table() {
+        const big = this.large;
+        const top = big ? -251 : 164;
+        const step = big ? 97 : 46;
+        panel(this, 54, top - 8, 1172, 12 * step + 18);
+        const headings = ['action', 'P1', 'P2', 'pad'];
+        [headings, ...CONTROLS].forEach((row, i) => {
+            const y = top + Math.round((i + 0.5) * step);
+            if (i % 2 === 1) this.add.rectangle(640, y, 1146, step, 0x1e2844);
+            row.forEach((key, j) => {
+                const translate = !j || (!i && j === 3) || key === 'SPACE' || key === 'ARROWS';
+                const text = translate ? t('guide.' + key) : key;
+                const ink = !i ? C.gold : j === 1 ? C.cyan : j === 2 ? C.goldLight : C.white;
+                line(this, [98, 617, 835, 1072][j], y, text, big ? 40 : 27, ink, j ? 188 : 379, j ? 0.5 : 0);
+            });
+        });
+        type(this, 640, big ? 1060 : 784, t('guide.touch'), {
+            size: big ? 36 : 24, width: 1120, color: C.dim, align: 'center',
+        }).setOrigin(0.5);
     }
 }

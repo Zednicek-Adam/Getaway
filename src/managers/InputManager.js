@@ -1,127 +1,54 @@
-import Phaser from 'phaser';
 import { DIRECTIONS } from '../constants';
 import { bindPad } from '../gamepad';
 
+// Capture edges in event order, even a press and release between two frames.
+// The driver on the left always gets WASD. Solo can use either set of arrows.
+const WASD = { KeyW: 'up', KeyS: 'down', KeyA: 'left', KeyD: 'right' };
+const ARROWS = { ArrowUp: 'up', ArrowDown: 'down', ArrowLeft: 'left', ArrowRight: 'right' };
+const P1 = { ...WASD, Space: 'bomb', KeyE: 'rocket', KeyF: 'stop', KeyQ: 'push', KeyR: 'nitro', KeyH: 'horn', KeyG: 'garage', KeyT: 'gps', KeyC: 'pump' };
+const P2 = { ...ARROWS, KeyJ: 'bomb', KeyL: 'rocket', KeyK: 'stop', KeyU: 'push', KeyI: 'nitro', KeyO: 'horn', KeyP: 'garage', KeyY: 'gps', KeyM: 'pump' };
+const TURNS = { up: DIRECTIONS.UP, down: DIRECTIONS.DOWN, left: DIRECTIONS.LEFT, right: DIRECTIONS.RIGHT };
+
 export class InputManager {
-    constructor(scene) {
+    constructor(scene, index, split, garage, pause) {
         this.scene = scene;
-
-        // Append-only queue of direction presses, drained once per frame
-        this.pressQueue = [];
-
-        // Bomb key state (consumed by GameScene in WP5)
-        this.bombPressed = false;
-
-        // Rocket key state (E) — consumed by GameScene
-        this.rocketPressed = false;
-
-        // Brake/stop toggle state (F) — consumed by GameScene
-        this.stopToggled = false;
-
-        // Push taps (Q) since the last drain — a count, since mashing can land
-        // two taps in one frame
-        this.pushPresses = 0;
-
-        // Nitro key state (R) — consumed by GameScene
-        this.nitroPressed = false;
-
-        // Keyboard Keys
-        this.cursors = this.scene.input.keyboard.createCursorKeys();
-        this.wasd = {
-            up: this.scene.input.keyboard.addKey(Phaser.Input.Keyboard.KeyCodes.W),
-            down: this.scene.input.keyboard.addKey(Phaser.Input.Keyboard.KeyCodes.S),
-            left: this.scene.input.keyboard.addKey(Phaser.Input.Keyboard.KeyCodes.A),
-            right: this.scene.input.keyboard.addKey(Phaser.Input.Keyboard.KeyCodes.D),
-        };
-        this.spaceKey = this.scene.input.keyboard.addKey(Phaser.Input.Keyboard.KeyCodes.SPACE);
-        this.rocketKey = this.scene.input.keyboard.addKey(Phaser.Input.Keyboard.KeyCodes.E);
-        this.stopKey = this.scene.input.keyboard.addKey(Phaser.Input.Keyboard.KeyCodes.F);
-        // Q, not SHIFT: five quick SHIFT taps open Windows' Sticky Keys prompt
-        this.pushKey = this.scene.input.keyboard.addKey(Phaser.Input.Keyboard.KeyCodes.Q);
-        this.nitroKey = this.scene.input.keyboard.addKey(Phaser.Input.Keyboard.KeyCodes.R);
-
-        // Pump stop toggle (touch PUMP button) — consumed by GameScene
-        this.pumpStopToggled = false;
-
-        // One handler per action, shared by the gamepad and the touch buttons
-        this.actions = {
-            bomb: () => { this.bombPressed = true; },
-            rocket: () => { this.rocketPressed = true; },
-            nitro: () => { this.nitroPressed = true; },
-            stop: () => { this.stopToggled = true; },
-            // A count, since mashing can land two taps in one frame
-            push: () => { this.pushPresses++; },
-            pump: () => { this.pumpStopToggled = true; },
-        };
-
-        // Gamepad: D-pad or left stick steers. Rocket and bomb sit on both the
-        // face buttons and the triggers, so either grip works; nitro is the
-        // right bumper, next to the rocket trigger, and push the left one.
-        const { bomb, rocket, nitro, stop, push } = this.actions;
-        bindPad(this.scene, {
-            up: () => this.pressQueue.push(DIRECTIONS.UP),
-            down: () => this.pressQueue.push(DIRECTIONS.DOWN),
-            left: () => this.pressQueue.push(DIRECTIONS.LEFT),
-            right: () => this.pressQueue.push(DIRECTIONS.RIGHT),
-            a: stop,
-            x: rocket,
-            rt: rocket,
-            b: bomb,
-            lt: bomb,
-            rb: nitro,
-            lb: push,
-        });
-
-        // Swipe Handling. Each finger is tracked on its own, so one thumb can
-        // steer while the other works the touch buttons.
+        this.index = index;
+        this.split = split;
+        this.queue = [];
         this.swipes = new Map();
-        this.scene.input.on('pointerdown', this.onPointerDown, this);
-        this.scene.input.on('pointerup', this.onPointerUp, this);
+        const push = value => () => this.queue.push(value);
+        this.actions = { garage, pause };
+        for (const key of ['bomb', 'rocket', 'nitro', 'stop', 'push', 'pump', 'horn', 'gps']) {
+            this.actions[key] = push(key);
+        }
+        for (const [key, dir] of Object.entries(TURNS)) this.actions[key] = push(dir);
+
+        const keys = split ? (index ? P2 : P1) : { ...P1, ...ARROWS };
+        scene.input.keyboard.on('keydown', event => {
+            if (event.repeat || event.ctrlKey || event.altKey || event.metaKey || scene.gameOver) return;
+            const key = keys[event.code];
+            if (key) this.actions[key]();
+        });
+        const { up, down, left, right, stop, rocket, bomb, nitro, push: shove, horn } = this.actions;
+        bindPad(scene, {
+            up, down, left, right, a: stop, x: rocket, rt: rocket, b: bomb, lt: bomb,
+            rb: nitro, lb: shove, y: garage, start: pause, select: horn, l3: this.actions.gps, r3: this.actions.pump,
+        }, split ? index : null);
+        scene.input.on('pointerdown', this.onPointerDown, this);
+        scene.input.on('pointerup', this.onPointerUp, this);
+        scene.input.on('pointerupoutside', pointer => this.swipes.delete(pointer.id));
+        const reset = () => { this.queue.length = 0; this.swipes.clear(); };
+        scene.events.on('pause', reset);
+        scene.events.once('shutdown', () => scene.events.off('pause', reset));
     }
 
-    update() {
-        this.checkKeyboard();
-    }
-
-    checkKeyboard() {
-        // Each press event (Just Down) appends to the queue
-        if (Phaser.Input.Keyboard.JustDown(this.cursors.up) || Phaser.Input.Keyboard.JustDown(this.wasd.up)) {
-            this.pressQueue.push(DIRECTIONS.UP);
+    onPointerDown(pointer, over) {
+        if (over.length || this.scene.gameOver) return;
+        if (this.split) {
+            const { width, height } = this.scene.scale;
+            const second = width >= height ? pointer.x >= width / 2 : pointer.y >= height / 2;
+            if (Number(second) !== this.index) return;
         }
-        if (Phaser.Input.Keyboard.JustDown(this.cursors.down) || Phaser.Input.Keyboard.JustDown(this.wasd.down)) {
-            this.pressQueue.push(DIRECTIONS.DOWN);
-        }
-        if (Phaser.Input.Keyboard.JustDown(this.cursors.left) || Phaser.Input.Keyboard.JustDown(this.wasd.left)) {
-            this.pressQueue.push(DIRECTIONS.LEFT);
-        }
-        if (Phaser.Input.Keyboard.JustDown(this.cursors.right) || Phaser.Input.Keyboard.JustDown(this.wasd.right)) {
-            this.pressQueue.push(DIRECTIONS.RIGHT);
-        }
-
-        if (Phaser.Input.Keyboard.JustDown(this.spaceKey)) {
-            this.bombPressed = true;
-        }
-
-        if (Phaser.Input.Keyboard.JustDown(this.rocketKey)) {
-            this.rocketPressed = true;
-        }
-
-        if (Phaser.Input.Keyboard.JustDown(this.stopKey)) {
-            this.stopToggled = true;
-        }
-
-        if (Phaser.Input.Keyboard.JustDown(this.pushKey)) {
-            this.pushPresses++;
-        }
-
-        if (Phaser.Input.Keyboard.JustDown(this.nitroKey)) {
-            this.nitroPressed = true;
-        }
-    }
-
-    // A touch that lands on a button is a button press, not the start of a swipe
-    onPointerDown(pointer, currentlyOver) {
-        if (currentlyOver.length > 0) return;
         this.swipes.set(pointer.id, { x: pointer.x, y: pointer.y });
     }
 
@@ -129,72 +56,16 @@ export class InputManager {
         const start = this.swipes.get(pointer.id);
         if (!start) return;
         this.swipes.delete(pointer.id);
-
-        const diffX = pointer.x - start.x;
-        const diffY = pointer.y - start.y;
-
-        // Min Distance for swipe
-        const minSwipeDist = 30;
-
-        if (Math.abs(diffX) > Math.abs(diffY)) {
-            // Horizontal
-            if (Math.abs(diffX) > minSwipeDist) {
-                this.pressQueue.push(diffX > 0 ? DIRECTIONS.RIGHT : DIRECTIONS.LEFT);
-            }
-        } else {
-            // Vertical
-            if (Math.abs(diffY) > minSwipeDist) {
-                this.pressQueue.push(diffY > 0 ? DIRECTIONS.DOWN : DIRECTIONS.UP);
-            }
-        }
+        const dx = pointer.x - start.x, dy = pointer.y - start.y;
+        if (Math.max(Math.abs(dx), Math.abs(dy)) < 30) return;
+        this.queue.push(Math.abs(dx) > Math.abs(dy)
+            ? (dx > 0 ? DIRECTIONS.RIGHT : DIRECTIONS.LEFT)
+            : (dy > 0 ? DIRECTIONS.DOWN : DIRECTIONS.UP));
     }
 
-    // Returns all direction presses since the last drain (in press order)
     drainInputs() {
-        const inputs = this.pressQueue;
-        this.pressQueue = [];
-        return inputs;
-    }
-
-    // True once per SPACE (or pad B/LT) press (WP5 wires bomb dropping)
-    consumeBombPress() {
-        if (!this.bombPressed) return false;
-        this.bombPressed = false;
-        return true;
-    }
-
-    // True once per E (or pad X/RT) press — fires a rocket along the player's facing
-    consumeRocketPress() {
-        if (!this.rocketPressed) return false;
-        this.rocketPressed = false;
-        return true;
-    }
-
-    // Push taps (Q or pad LB) since the last call
-    drainPushPresses() {
-        const count = this.pushPresses;
-        this.pushPresses = 0;
-        return count;
-    }
-
-    // True once per F (or pad A) press — toggles the player's brake (stop/refuel)
-    consumeStopToggle() {
-        if (!this.stopToggled) return false;
-        this.stopToggled = false;
-        return true;
-    }
-
-    // True once per R (or pad RB) press — fires a stored nitro
-    consumeNitroPress() {
-        if (!this.nitroPressed) return false;
-        this.nitroPressed = false;
-        return true;
-    }
-
-    // True once per PUMP tap — arms or cancels a stop at the next gas station
-    consumePumpStopToggle() {
-        if (!this.pumpStopToggled) return false;
-        this.pumpStopToggled = false;
-        return true;
+        const queue = this.queue;
+        this.queue = [];
+        return queue;
     }
 }

@@ -1,8 +1,9 @@
 import Phaser from 'phaser';
-import { label, panel, dim, UI_COLORS, INK, createMenu, cityBackdrop } from '../ui/ui';
-import { bindPad } from '../gamepad';
+import { label, panel, dim, UI_COLORS as C, INK, cityBackdrop } from '../ui/ui';
+import { line, list, meter } from '../ui/radio';
+import { loadSave, getBrowserStorage } from '../storage';
 import { t } from '../i18n';
-import { useStage } from '../screen';
+import { useStage, stageOffset } from '../screen';
 
 const REPO_URL = 'https://github.com/Zednicek-Adam/Getaway';
 // Shown on screen in the font's capitals; GitHub paths are case-insensitive
@@ -20,60 +21,58 @@ const MARKS = {
     '̌': [[1, -3], [2, -3], [4, -3], [5, -3], [2, -2], [3, -2], [4, -2]], // caron
 };
 
-// Static credits page reached from the main menu. Headings come from i18n.js;
-// names and product names are the same in every language, so they live here.
 export class CreditsScene extends Phaser.Scene {
     constructor() {
         super({ key: 'CreditsScene' });
     }
 
-    create() {
-        const { width } = useStage(this, undefined, { anchor: 'bottom' });
-        const centre = width / 2;
-
+    create({ selected = 0 }) {
+        useStage(this, () => ({ selected: this.menu.selected }));
+        const large = stageOffset(this).y >= 492;
+        const { reducedMotion } = loadSave(getBrowserStorage()).progress;
         cityBackdrop(this);
-        dim(this, 0.55);
-        panel(this, 40, 104, width - 80, 696);
+        dim(this, 0.85);
+        const title = large ? -363 : 66;
+        line(this, 64, title, t('credits.title'), large ? 74 : 53, C.gold, 494, 0);
+        line(this, 1216, title, t('menu.version'), large ? 43 : 35, C.cyan, 533, 1);
+        meter(this, large ? 537 : 595, title + 12, 0x51f9ed, reducedMotion, 10);
 
-        label(this, centre, 56, t('credits.title'), { size: 40, color: UI_COLORS.gold }).setOrigin(0.5);
+        const top = large ? -226 : 129;
+        const hero = large ? 239 : 147;
+        panel(this, 65, top, 1150, hero, 'gold');
+        this.add.image(large ? 206 : 190, top + hero / 2, 'mina').setDisplaySize(hero - 24, hero - 24);
+        line(this, 649, top + hero * 0.27, t('credits.by') + '    /    ' + t('credits.design'),
+            large ? 43 : 28, C.dim, large ? 697 : 684);
+        this.accented(649, top + hero * 0.68, NAME, { size: large ? 48 : 40, color: C.gold });
+        this.add.image(1086, top + hero / 2, 'playerCar', 2).setScale(large ? 3.1 : 2.4);
 
-        // --- Headliner -------------------------------------------------------
-        this.accented(centre, 136, t('credits.by'), { color: UI_COLORS.dim });
-        this.accented(centre, 186, NAME, { size: 32, color: UI_COLORS.gold });
-
-        // --- The roll --------------------------------------------------------
-        const blocks = this.column(centre, [
-            [t('credits.design'), [NAME]],
-            // Strudel made the music: see tools/music
-            [t('credits.engine'), ['PHASER 3 - PHASER.IO', 'STRUDEL - STRUDEL.CC']],
-            [t('credits.languages'), ['ENGLISH, ESPAÑOL']],
-            [t('credits.thanks'), [t('credits.thanksWho')]],
-            [t('credits.source'), [REPO_LABEL]],
-        ]);
-        this.linkify(blocks[blocks.length - 1][0]);
-
-        // --- Small print -----------------------------------------------------
-        this.accented(centre, 738, t('credits.disclaimer'), { color: UI_COLORS.dim });
-        this.accented(centre, 770, `© 2026 ${NAME}`, { color: UI_COLORS.faint });
-
-        this.createButtons(centre, 846);
-    }
-
-    // Stacks [heading, lines] blocks down the page, centred on x. Returns each
-    // block's line labels so callers can dress individual lines.
-    column(x, blocks) {
-        let y = 246;
-        return blocks.map(([heading, lines]) => {
-            label(this, x, y, heading, { size: 24, color: UI_COLORS.red }).setOrigin(0.5);
-            const shown = lines.map((line, j) => this.accented(x, y + 36 + j * 24, line, { color: UI_COLORS.white }));
-            y += 36 + (lines.length - 1) * 24 + 58;
-            return shown;
+        const credits = [
+            [t('credits.engine'), 'PHASER 3    /    STRUDEL'],
+            [t('credits.fonts'), 'PRESS START 2P    /    CHAKRA PETCH'],
+            [t('credits.cover'), 'OPENAI IMAGE GENERATION'],
+            [t('credits.languages'), 'ENGLISH    /    ESPAÑOL'],
+            [t('credits.thanks'), t('credits.thanksWho')],
+            [t('credits.source'), REPO_LABEL],
+        ];
+        credits.forEach(([heading, text], i) => {
+            const y = (large ? 125 : 339) + i * (large ? 135 : 52);
+            const size = large ? 41 : 28;
+            line(this, 104, y, heading, size, C.dim, 340, 0);
+            const value = line(this, 1176, y, text, size, C.white, 695, 1);
+            if (i === credits.length - 1) this.linkify(value);
+            if (i) this.add.rectangle(640, y - (large ? 66 : 26), 1075, 2, 0x343e60);
         });
+
+        line(this, 640, large ? 942 : 686, t('credits.disclaimer'), large ? 35 : 25, C.dim, 1150);
+        this.accented(640, large ? 1026 : 739, `© 2026 ${NAME}`, { size: large ? 24 : 16, color: C.dim });
+        const back = () => this.scene.start('MenuScene', { options: true, selected: 3 });
+        this.menu = list(this, [
+            { title: t('menu.back'), action: back },
+            { title: t('credits.github'), action: openRepo },
+        ], { x: 640, y: large ? 1182 : 812, w: large ? 830 : 510, h: large ? 110 : 59,
+            gap: large ? 28 : 13, size: large ? 46 : 31, initial: selected, back });
     }
 
-    // A label centred on (x, y) whose acute and caron letters are rebuilt
-    // from the bare letter plus a drawn mark (see MARKS). Every other
-    // character, Ñ included, is left to the font.
     accented(x, y, text, opts) {
         const size = opts.size || 16;
         let plain = '';
@@ -121,43 +120,13 @@ export class CreditsScene extends Phaser.Scene {
 
     // Turns a label into a clickable link to the repo
     linkify(text) {
-        text.setColor(UI_COLORS.cyan).setInteractive({ useHandCursor: true });
-        text.on('pointerover', () => text.setColor(UI_COLORS.goldLight));
-        text.on('pointerout', () => text.setColor(UI_COLORS.cyan));
+        text.setColor(C.cyan).setInteractive({ useHandCursor: true });
+        text.on('pointerover', () => text.setColor(C.goldLight));
+        text.on('pointerout', () => text.setColor(C.cyan));
         text.on('pointerdown', openRepo);
-    }
-
-    createButtons(x, y) {
-        // Mirrors InstructionsScene: a held ENTER/SPACE repeats, and the
-        // repeat can land on this scene the instant it opens. Date.now(), not
-        // this.time.now — see the note in MenuScene.
-        const armedAt = Date.now();
-        const armed = () => Date.now() - armedAt >= 250;
-        const goBack = () => {
-            if (armed()) this.scene.start('MenuScene');
-        };
-
-        const menu = createMenu(this, {
-            x, y, width: 440, height: 52, spacing: 64,
-            items: [
-                { label: t('credits.github'), action: openRepo },
-                { label: t('help.back'), action: goBack },
-            ],
-        });
-
-        const activate = () => {
-            if (armed()) menu.activate();
-        };
-        this.input.keyboard.on('keydown-ESC', goBack);
-        this.input.keyboard.on('keydown-ENTER', activate);
-        this.input.keyboard.on('keydown-SPACE', activate);
-        bindPad(this, { a: activate, b: goBack, start: activate });
     }
 }
 
-// A new tab, so the game stays open on the credits page. Browsers
-// only allow this from a click or key press; a gamepad press does not count as
-// one, so from a pad the tab may be blocked. The address is on screen anyway.
 function openRepo() {
     window.open(REPO_URL, '_blank', 'noopener');
 }

@@ -20,6 +20,8 @@ export const PAD_BUTTONS = {
     rt: 7,
     select: 8,
     start: 9,
+    l3: 10,
+    r3: 11,
     up: 12,
     down: 13,
     left: 14,
@@ -115,20 +117,29 @@ function browserPads() {
     }
 }
 
-export function hasGamepad() {
-    return Array.from(browserPads()).some((pad) => pad && pad.connected);
+export function hasGamepad(slot = null) {
+    const pads = browserPads();
+    return slot === null ? Array.from(pads).some(pad => pad?.connected) : !!pads[slot]?.connected;
 }
 
 // Calls handlers[name]() for each newly pressed button while the scene is
 // running. A paused scene gets no update events, so its bindings go quiet
 // with it, just like its keyboard listeners. Unbinds itself on shutdown.
-export function bindPad(scene, handlers) {
-    const reader = new PadReader();
+export function bindPad(scene, handlers, slot = null) {
+    let reader = new PadReader();
+    const reset = () => { reader = new PadReader(); };
     const poll = () => {
-        for (const name of reader.poll(readPads(browserPads()))) {
+        const pads = browserPads();
+        const snapshot = readPads(slot === null ? pads : [pads[slot]]);
+        for (const name of reader.poll(snapshot)) {
             if (handlers[name]) handlers[name]();
         }
     };
     scene.events.on('update', poll);
-    scene.events.once('shutdown', () => scene.events.off('update', poll));
+    // The button used to leave a submenu is often also a weapon in play.
+    scene.events.on('resume', reset);
+    scene.events.once('shutdown', () => {
+        scene.events.off('update', poll);
+        scene.events.off('resume', reset);
+    });
 }

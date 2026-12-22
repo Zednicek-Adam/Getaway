@@ -6,9 +6,28 @@ import {
     purchase,
     newWallet,
 } from '../src/garage';
+import { CARS } from '../src/campaign';
+import { GameState } from '../src/GameState';
 import { CONFIG } from '../src/config';
 
 describe('garage', () => {
+    it('matches the installed engine, tank, armor and racks on a Boxcar', () => {
+        expect(statsForUpgrades({ engine: 1, fuelTank: 1, armor: 1, bombBay: 1 }, CARS[2])).toEqual({
+            moveDuration: 289, maxFuel: 150, maxArmor: 6, maxBombs: 6, maxRockets: 2,
+        });
+    });
+
+    it('gives a supply with a paid upgrade, never on a stats refresh', () => {
+        const car = new GameState({ car: CARS[1] });
+        car.install({ fuelTank: 1 }, 'fuelTank');
+        expect(car.fuel).toBe(105);
+        car.install({ fuelTank: 1, rocketRack: 1 }, 'rocketRack');
+        expect(car.rockets).toBe(1);
+        car.applyUpgrades({ fuelTank: 1, rocketRack: 1 });
+        expect(car.rockets).toBe(1);
+        expect(car.maxRockets).toBe(3);
+    });
+
     it('a new wallet is $0 and a stock car on every track', () => {
         const wallet = newWallet();
         expect(wallet.banked).toBe(0);

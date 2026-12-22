@@ -3,7 +3,7 @@
 // with where everything is; each loop's level and pan follow its unit, so you
 // hear a patrol closing in before it's on screen.
 import { createLoop, effectsOn } from './sound';
-import { PATROL_SIREN, SWAT_SIREN, HEARING, spatialMix } from './loopRecipes';
+import { PATROL_SIREN, SWAT_SIREN, HEARING, closestMix } from './loopRecipes';
 
 export class PoliceSoundscape {
     constructor() {
@@ -13,7 +13,7 @@ export class PoliceSoundscape {
 
     // units: PoliceCar / SwatVan list; helicopter: Helicopter or null;
     // x, y: the player, in px
-    update({ units, helicopter, x, y }) {
+    update({ units, helicopter, listeners }) {
         if (!effectsOn()) {
             this.stopAll();
             return;
@@ -29,7 +29,7 @@ export class PoliceSoundscape {
                 if (!loop) continue;
                 this.sirens.set(unit, loop);
             }
-            const { level, pan } = spatialMix(unit.visual.x - x, unit.visual.y - y, HEARING.siren);
+            const { level, pan } = closestMix(unit.visual, listeners, HEARING.siren);
             loop.set(level, pan);
         }
         // Destroyed, despawned, or the chase is over
@@ -42,7 +42,7 @@ export class PoliceSoundscape {
         if (helicopter) {
             if (!this.rotor) this.rotor = createLoop('rotor');
             if (this.rotor) {
-                const { level, pan } = spatialMix(helicopter.x - x, helicopter.y - y, HEARING.rotor);
+                const { level, pan } = closestMix(helicopter, listeners, HEARING.rotor);
                 this.rotor.set(level, pan);
             }
         } else if (this.rotor) {

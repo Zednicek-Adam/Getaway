@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Regenerates every pixel-art asset the game loads.
+"""Regenerates the game's pixel art apart from the illustrated title backdrop.
 
     python tools/generate_art.py
 
@@ -17,7 +17,9 @@ from pathlib import Path
 from PIL import Image
 
 import art_city
-import art_menu
+import art_fleet
+import art_radio
+import art_rail
 import art_sprites as spr
 from pixelkit import Art, hexc, sheet
 
@@ -65,13 +67,35 @@ def main():
     MANIFEST.parent.mkdir(parents=True, exist_ok=True)
     manifest = {}
 
-    # City
-    tiles, city = art_city.build_city_tiles()
-    city.update(save_tileset(tiles, 'city.png'))
-    manifest['city'] = city
+    # Same autotile and frontage contract in every region.
+    for region in art_city.REGIONS:
+        tiles, city = art_city.build_city_tiles(region)
+        city.update(save_tileset(tiles, f'city_{region}.png'))
+        assert city == manifest.setdefault('city', city), region
+    manifest['regions'] = list(art_city.REGIONS)
+
+    # Railway: track tiles keyed by the loop's local move signature, plus the
+    # rails-over-road overlay for crossings (src/railway.js, MapManager.render)
+    sigs = art_rail.all_signatures()
+    rail_tiles = [art_rail.track_tile(sig) for sig in sigs]
+    rail = {'tiles': {sig: i for i, sig in enumerate(sigs)}}
+    rail['crossing'] = {'H': len(rail_tiles), 'V': len(rail_tiles) + 1}
+    rail_tiles += [art_rail.crossing_tile('H'), art_rail.crossing_tile('V')]
+    rail.update(save_tileset(rail_tiles, 'rail.png', cols=8))
+    manifest['rail'] = rail
 
     # Vehicles: frames ordered LEFT, UP, RIGHT, DOWN (police/SWAT: 3 light rows)
-    save_sheet(spr.direction_frames(spr.player_car()), 'car_player.png')
+    # Player: LEFT, UP, RIGHT, DOWN, then the diagonals UR, DR, DL, UL for
+    # riding the rails round the loop's corners
+    for key in art_fleet.PAINT:
+        player = art_fleet.car(key)
+        file = 'car_player.png' if key == 'comet' else 'car_' + key + '.png'
+        save_sheet(spr.direction_frames(player) + art_rail.eight_ways(player)[1::2], file)
+        remix = art_fleet.car(key, remix=True)
+        save_sheet(spr.direction_frames(remix) + art_rail.eight_ways(remix)[1::2], 'remix_' + key + '.png')
+    symbols = ('tape', 'crate', 'battery', 'relay', 'tower', 'key', 'switch', 'vault', 'home', 'air', 'cat', 'record')
+    save_sheet([art_fleet.dispatch(k) for k in symbols], 'dispatch.png')
+    manifest['dispatch'] = {name: i for i, name in enumerate(symbols)}
     save_sheet([f for s in range(3) for f in spr.direction_frames(spr.police_car(s))], 'car_police.png', cols=4)
     save_sheet([f for s in range(3) for f in spr.direction_frames(spr.swat_van(s))], 'van_swat.png', cols=4)
     save_sheet(spr.direction_frames(spr.diamond_truck()), 'truck_diamond.png')
@@ -83,9 +107,15 @@ def main():
 
     # Pickups + HUD icons
     frames, idx = spr.pickup_frames()
+    idx['railPass'] = len(frames)
+    frames.append(art_rail.rail_pass_token())
+    idx['diamond'] = len(frames)
+    frames.append(art_rail.diamond_pickup())
     save_sheet(frames, 'pickups.png')
     manifest['pickups'] = idx
     frames, idx = spr.icon_frames()
+    idx['ticket'] = len(frames)
+    frames.append(art_rail.ticket_icon())
     save_sheet(frames, 'icons.png')
     manifest['icons'] = idx
 
@@ -96,6 +126,8 @@ def main():
     save_sheet(spr.flame_frames(), 'flame.png')
     save_sheet(spr.rocket_frames(), 'rocket.png')
     save(spr.glow(), 'glow.png')
+    save(art_radio.headlights(), 'headlights.png')
+    save(art_radio.vignette(), 'vignette.png', scale=1)
     save(spr.spotlight(), 'spotlight.png')
     save(spr.scorch(), 'scorch.png')
     save(spr.blob_shadow(), 'shadow.png')
@@ -108,23 +140,20 @@ def main():
     save(spr.pad(hexc('#ffc933'), spr.BIG_DOLLAR), 'pad_base.png')
     save(spr.pad(hexc('#3fdf6a'), spr.BIG_DROP), 'pad_fuel.png')
 
-    # UI
-    save(spr.panel(hexc('#454b63'), hexc('#6a7190'), hexc('#2a2e3f')), 'panel.png')
-    save(spr.panel(hexc('#c8932a'), hexc('#ffe07a'), hexc('#7a5214'), fill=(34, 28, 22, 242)), 'panel_gold.png')
-    save(spr.panel(hexc('#9c2a2a'), hexc('#e0605a'), hexc('#5a1414'), fill=(30, 16, 22, 242)), 'panel_red.png')
+    # Railway: train cars (8 headings each), crossing barriers, the station
+    save_sheet(art_rail.train_frames(), 'train.png', cols=8)
+    manifest['train'] = {'cars': list(art_rail.TRAIN_CARS), 'frameSize': art_rail.FRAME * WORLD}
+    save_sheet(art_rail.crossing_frames(), 'crossing.png')
+    save(art_rail.station(), 'station.png')
+    save(art_rail.station_pad(), 'pad_station.png')
 
-    # Title screen
-    save(art_menu.sky(), 'menu_sky.png', scale=MENU)
-    save(art_menu.far_layer(), 'menu_far.png', scale=MENU)
-    save(art_menu.near_layer(), 'menu_near.png', scale=MENU)
-    save(art_menu.street_layer(), 'menu_street.png', scale=MENU)
-    save_sheet([art_menu.side_car('player', 0), art_menu.side_car('player', 1),
-                art_menu.side_car('police', 0), art_menu.side_car('police', 1)], 'menu_cars.png', scale=MENU)
-    lw, lh = save(art_menu.logo(), 'logo.png', scale=MENU)
+    # Station ID. The illustrated key art (midnight.png) ships separately.
+    save(art_radio.portrait(), 'mina.png', scale=MENU)
+    lw, lh = save(art_radio.logo(), 'logo.png', scale=3)
     manifest['logo'] = {'width': lw, 'height': lh}
 
     # Browser tab icon: the getaway car, nose up
-    spr.direction_frames(spr.player_car())[1].scaled(WORLD).save(ROOT / 'public' / 'favicon.png', optimize=True)
+    spr.direction_frames(art_fleet.car('comet'))[1].scaled(WORLD).save(ROOT / 'public' / 'favicon.png', optimize=True)
 
     MANIFEST.write_text(json.dumps(manifest, indent=1) + '\n', encoding='utf-8')
     print(f'wrote {len(list(OUT.glob("*.png")))} images to {OUT} and {MANIFEST}')

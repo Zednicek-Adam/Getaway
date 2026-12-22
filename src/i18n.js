@@ -13,12 +13,17 @@
 // size 16, 24px at size 24), so a translation has to fit the same space as the
 // English it replaces.
 
+import { radioText } from './radioText';
+import { guideText } from './guide';
+
 export const LANG_KEY = 'getaway-lang';
 export const LANGUAGES = ['en', 'es'];
 const DEFAULT_LANGUAGE = 'en';
 
 export const STRINGS = {
     en: {
+        ...radioText('en'),
+        ...guideText('en'),
         'lang.name': 'ENGLISH',
         'boot.loading': 'LOADING',
 
@@ -56,6 +61,11 @@ export const STRINGS = {
         'toast.nitroKeys': 'PRESS R FOR NITRO',
         'toast.nitroPad': 'PRESS RB FOR NITRO',
         'toast.life': '+1 LIFE',
+        'toast.onRails': 'ON THE RAILS',
+        'toast.bullionTrain': 'BULLION TRAIN INBOUND',
+        'toast.vaultOpen': 'VAULT OPEN AT THE STATION',
+        'toast.hitByTrain': 'HIT BY THE TRAIN',
+        'toast.railPass': 'TURN AT A CROSSING TO RIDE',
         'toast.dryKeys': 'OUT OF GAS! TAP Q TO PUSH',
         'toast.dryPad': 'OUT OF GAS! TAP LB TO PUSH',
         'toast.dryTouch': 'OUT OF GAS! TAP PUSH FAST',
@@ -74,9 +84,11 @@ export const STRINGS = {
         'pickup.life': '+1 LIFE',
         'pickup.nitro': '+1 NITRO',
         'pickup.rocket': '+1 ROCKET',
+        'pickup.railPass': 'RAIL PASS',
 
         'gameOver.title': 'GAME OVER',
         'gameOver.busted': 'BUSTED!',
+        'gameOver.hitByTrain': 'HIT BY A TRAIN!',
         'gameOver.restart': 'RESTART',
         'gameOver.hintKeys': 'PRESS ENTER',
         'gameOver.hintPad': 'PRESS A',
@@ -118,6 +130,10 @@ export const STRINGS = {
         'garage.armor': 'ARMOR',
         'garage.bombBay': 'BOMB BAY',
         'garage.rocketRack': 'ROCKETS',
+        'garage.railPass': 'RAIL LICENCE',
+        'garage.passesSpawn': 'FREE PASS EACH LEG',
+        'garage.rideTracks': 'PERMANENT  +  1 TICKET',
+        'garage.owned': 'OWNED',
 
         'help.title': 'HOW TO PLAY',
         'help.back': 'BACK',
@@ -143,16 +159,19 @@ export const STRINGS = {
         'help.rocketName': 'ROCKET',
         'help.bombName': 'BOMB',
         'help.life': 'LIFE',
+        'help.railPass': 'RAIL PASS',
         'help.cashEffect': '+$100',
         'help.repairEffect': 'SOAKS 1 RAM',
         'help.nitroEffect': '4S BOOST',
         'help.ammoEffect': '+1 AMMO',
         'help.lifeEffect': '+1 LIFE',
+        'help.railPassEffect': 'RIDE RAILS',
         'help.note1': 'YOUR CAR DRIVES ITSELF - YOU ONLY CHOOSE THE TURNS',
         'help.note2': 'QUEUE UP TO 2 TURNS AHEAD - DOUBLE-TAP BACK TO U-TURN',
         'help.note3': 'RAM THE DIAMOND CAR FOR $1000 - IT COSTS YOU 2 STARS',
-        'help.note4': 'GAS COSTS MONEY: CARRIED CASH PAYS FIRST, THEN THE BANK',
-        'help.note5': 'OUT OF GAS? TAP PUSH FAST TO ROLL THE CAR TO CASH OR A PUMP',
+        'help.note4': 'PUMPS TAKE CASH, THEN THE BANK. OUT OF GAS? PUSH TO CASH OR A PUMP',
+        'help.note5': 'COPS STOP AT LOWERED BARRIERS - YOU CAN BEAT THE TRAIN',
+        'help.note6': 'RAIL PASS (GARAGE UNLOCK): TURN AT A CROSSING TO RIDE',
         'help.heat': 'HEAT',
         'help.heat1': 'EVERY PICKUP RAISES YOUR WANTED STARS',
         'help.heat2': '1-3 PATROLS HUNT   4 SWAT + ROADBLOCKS   5 HELICOPTER',
@@ -170,6 +189,8 @@ export const STRINGS = {
     },
 
     es: {
+        ...radioText('es'),
+        ...guideText('es'),
         'lang.name': 'ESPAÑOL',
         'boot.loading': 'CARGANDO',
 
@@ -207,6 +228,11 @@ export const STRINGS = {
         'toast.nitroKeys': 'PULSA R PARA EL NITRO',
         'toast.nitroPad': 'PULSA RB PARA EL NITRO',
         'toast.life': '+1 VIDA',
+        'toast.onRails': 'SOBRE LOS RIELES',
+        'toast.bullionTrain': 'LLEGA EL TREN DEL ORO',
+        'toast.vaultOpen': 'BOVEDA ABIERTA EN LA ESTACION',
+        'toast.hitByTrain': '¡ARROLLADO POR EL TREN!',
+        'toast.railPass': 'GIRA EN UN CRUCE PARA SUBIR',
         'toast.dryKeys': '¡SIN GASOLINA! PULSA Q PARA EMPUJAR',
         'toast.dryPad': '¡SIN GASOLINA! PULSA LB PARA EMPUJAR',
         'toast.dryTouch': '¡SIN GASOLINA! TOCA EMPUJAR RAPIDO',
@@ -225,9 +251,11 @@ export const STRINGS = {
         'pickup.life': '+1 VIDA',
         'pickup.nitro': '+1 NITRO',
         'pickup.rocket': '+1 COHETE',
+        'pickup.railPass': 'PASE TREN',
 
         'gameOver.title': 'FIN DEL JUEGO',
         'gameOver.busted': '¡ATRAPADO!',
+        'gameOver.hitByTrain': '¡ARROLLADO POR UN TREN!',
         'gameOver.restart': 'REINICIAR',
         'gameOver.hintKeys': 'PULSA ENTER',
         'gameOver.hintPad': 'PULSA A',
@@ -269,6 +297,10 @@ export const STRINGS = {
         'garage.armor': 'BLINDAJE',
         'garage.bombBay': 'BOMBAS',
         'garage.rocketRack': 'COHETES',
+        'garage.railPass': 'LICENCIA DE TREN',
+        'garage.passesSpawn': 'PASE EN CADA ZONA',
+        'garage.rideTracks': 'PERMANENTE  +  1 PASE',
+        'garage.owned': 'TUYO',
 
         'help.title': 'COMO JUGAR',
         'help.back': 'VOLVER',
@@ -294,16 +326,19 @@ export const STRINGS = {
         'help.rocketName': 'COHETE',
         'help.bombName': 'BOMBA',
         'help.life': 'VIDA',
+        'help.railPass': 'PASE TREN',
         'help.cashEffect': '+$100',
         'help.repairEffect': '+1 BLINDAJE',
         'help.nitroEffect': 'TURBO 4S',
         'help.ammoEffect': '+1 MUNICION',
         'help.lifeEffect': '+1 VIDA',
+        'help.railPassEffect': 'POR LA VIA',
         'help.note1': 'TU COCHE AVANZA SOLO - TU SOLO ELIGES LOS GIROS',
         'help.note2': 'ENCADENA HASTA 2 GIROS - DOBLE TOQUE ATRAS: MEDIA VUELTA',
         'help.note3': 'CHOCA CON EL COCHE DIAMANTE: +$1000, PERO +2 ESTRELLAS',
-        'help.note4': 'LA GASOLINA SE PAGA: PRIMERO EL BOTIN, LUEGO EL BANCO',
-        'help.note5': '¿SIN GASOLINA? EMPUJA RAPIDO HASTA EL DINERO O UN SURTIDOR',
+        'help.note4': 'LA GASOLINA SE PAGA: BOTIN Y LUEGO BANCO. ¿DEPOSITO VACIO? EMPUJA',
+        'help.note5': 'LA POLICIA PARA EN LAS BARRERAS - GANALE AL TREN',
+        'help.note6': 'PASE TREN (TALLER): GIRA EN UN CRUCE PARA SUBIR',
         'help.heat': 'NIVEL DE BUSQUEDA',
         'help.heat1': 'CADA OBJETO RECOGIDO SUBE TUS ESTRELLAS',
         'help.heat2': '1-3 PATRULLAS CAZAN   4 SWAT + BARRICADAS   5 HELICOPTERO',

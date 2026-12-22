@@ -1,182 +1,124 @@
 import Phaser from 'phaser';
-import { loadSave, getBrowserStorage } from '../storage';
-import { label, panel, icon, money, UI_COLORS, createMenu, cityBackdrop } from '../ui/ui';
-import { bindPad } from '../gamepad';
+import { loadSave, writeSave, getBrowserStorage } from '../storage';
+import { label, cityBackdrop, dim, fit, panel, UI_COLORS } from '../ui/ui';
+import { hitArea, line, list, meter } from '../ui/radio';
+import { CARS, REGIONS, SECRETS } from '../campaign';
 import { t, setLanguage, nextLanguage } from '../i18n';
-import { useStage } from '../screen';
-import { playMusic, cycleAudioMode, getAudioMode } from '../audio/sound';
-
-// Parallax speeds in texture pixels per millisecond
-const SCROLL = { far: 0.012, near: 0.035, street: 0.3 };
+import { useStage, stageOffset } from '../screen';
+import { playMusic, cycleAudioMode, getAudioMode, sfx } from '../audio/sound';
 
 export class MenuScene extends Phaser.Scene {
-    constructor() {
-        super({ key: 'MenuScene' });
-    }
+    constructor() { super({ key: 'MenuScene' }); }
 
-    // Switching language restarts this scene so every label is rebuilt; the
-    // restart carries the menu selection over so the cursor stays on the
-    // language button.
-    init(data) {
-        this.initialSelection = (data && data.selected) || 0;
-    }
-
-    create() {
-        // A size change mid-slide is left alone: the scene is on its way out
-        const { width } = useStage(this, () => (this.isTransitioning ? null : { selected: this.menu.selected }),
-            { anchor: 'bottom' });
-
+    create({ options = false, selected = 0 }) {
+        useStage(this, () => ({ options, selected: this.menu.selected }));
         playMusic('theme');
+        const storage = getBrowserStorage();
+        const save = loadSave(storage);
+        const progress = save.progress;
+        const { cleared, secrets, reducedMotion } = progress;
+        const { x, y } = stageOffset(this);
+        const portrait = y >= 423;
+        const left = portrait ? 200 : 32 - Math.min(140, x * 0.6);
+        const cover = cityBackdrop(this);
+        if (portrait) cover.setY(255 - y * 0.52);
+        if (options) dim(this, 0.72);
+        const logoY = portrait ? -20 - y * 0.55 : 50;
+        this.add.image(left, logoY, 'logo').setOrigin(0);
+        fit(label(this, left + 36, logoY + 205, t('menu.version'), {
+            color: UI_COLORS.cyan, size: 26,
+        }), 631);
 
-        // Container for all menu elements (so we can slide them as one unit)
-        this.menuContainer = this.add.container(0, 0);
-
-        // Night-city backdrop with a chase playing out on the street
-        this.layers = cityBackdrop(this, this.menuContainer);
-        this.createChase();
-
-        // Title
-        const logo = this.add.image(width / 2, 160, 'logo');
-        this.menuContainer.add(logo);
-        this.tweens.add({ targets: logo, y: 168, duration: 1400, yoyo: true, repeat: -1, ease: 'Sine.easeInOut' });
-
-        const subtitle = label(this, width / 2, 290, t('menu.subtitle'), { color: UI_COLORS.white }).setOrigin(0.5);
-        this.menuContainer.add(subtitle);
-
-        // The score to beat: the best run's takings. Every run starts at $0,
-        // so there's no bank to show here. Hidden until a run makes the list.
-        const best = loadSave(getBrowserStorage()).topRuns[0];
-        if (best) {
-            const bestLabel = label(this, 0, 0, t('menu.bestRun', { amount: money(best.banked) }), { color: UI_COLORS.gold }).setOrigin(0, 0.5);
-            const bestW = Math.ceil((bestLabel.width + 72) / 2) * 2;
-            const bestX = width / 2 - bestW / 2;
-            const bestPanel = panel(this, bestX, 700, bestW, 52);
-            const coin = icon(this, bestX + 28, 726, 'coin');
-            bestLabel.setPosition(bestX + 50, 726);
-            this.menuContainer.add([bestPanel, coin, bestLabel]);
-        }
-
-        // Track whether transition is already in progress
-        this.isTransitioning = false;
-
-        // Start Game Action — garage door slide-up transition
-        const startGame = () => {
-            if (this.isTransitioning) return;
-            this.isTransitioning = true;
-
-            // Stop the idle tweens so they don't fight the slide
-            this.tweens.killAll();
-
-            // Launch GameScene behind the menu so it's visible as menu slides up
-            this.scene.launch('GameScene');
-            this.scene.bringToTop('MenuScene');
-
-            // Slide the entire menu container upward off-screen (the whole
-            // canvas, which can be taller than the stage)
-            this.tweens.add({
-                targets: this.menuContainer,
-                y: -this.scale.height,
-                duration: 600,
-                ease: 'Power2',
-                onComplete: () => {
-                    this.scene.stop('MenuScene');
-                }
-            });
-        };
-
-        const showInstructions = () => {
-            if (this.isTransitioning) return;
-            this.scene.start('InstructionsScene', { returnTo: 'MenuScene' });
-        };
-
-        const showBestRuns = () => {
-            if (this.isTransitioning) return;
-            this.scene.start('BestRunsScene', { selected: this.menu.selected });
-        };
-
-        // Cycles ON -> SFX ONLY -> OFF and relabels the button in place
-        const soundLabel = () => t('menu.sound', { mode: t(`sound.${getAudioMode()}`) });
-        const switchSound = () => {
-            if (this.isTransitioning) return;
+        const open = (key, data) => this.scene.start(key, data);
+        const route = mode => open('RouteScene', { mode });
+        const back = () => this.scene.restart({ selected: 6 });
+        const redraw = () => this.scene.restart({ options: true, selected: this.menu.selected });
+        const sound = () => t('menu.sound', { mode: t('sound.' + getAudioMode()) });
+        const toggle = () => {
             cycleAudioMode();
-            this.menu.buttons[4].text.setText(soundLabel());
+            if (options) this.menu.buttons[0].setText(sound());
+            fit(audio.setText(sound()), portrait ? 392 : 184);
+            sfx('tuned');
         };
+        const settings = [
+            { title: sound(), action: toggle },
+            { title: t('menu.language', { name: t('lang.name') }), action: () => {
+                document.documentElement.lang = setLanguage(storage, nextLanguage());
+                redraw();
+            } },
+            { title: t('menu.motion', { mode: t(reducedMotion ? 'menu.reduced' : 'menu.full') }), action: () => {
+                progress.reducedMotion = !reducedMotion;
+                writeSave(storage, save);
+                redraw();
+            } },
+            { title: t('menu.credits'), action: () => open('CreditsScene') },
+            { title: t('menu.back'), action: back },
+        ];
+        const items = [
+            { title: cleared && cleared < REGIONS.length ? t('menu.continue', { n: '0' + (cleared + 1) }) : t('menu.story'),
+                action: () => route('story') },
+            { title: t('menu.local'), action: () => route('crew') },
+            { title: t('menu.arcade'), action: () => route('arcade') },
+            { title: t('mode.daily'), action: () => open('DailyScene', {}) },
+            { title: t('menu.guide'), action: () => open('InstructionsScene', { returnTo: 'MenuScene' }) },
+            { title: t('menu.bestRuns'), action: () => open('BestRunsScene', { selected: 5 }) },
+            { title: t('menu.options'), action: () => this.scene.restart({ options: true }) },
+        ];
 
-        const showCredits = () => {
-            if (this.isTransitioning) return;
-            this.scene.start('CreditsScene');
-        };
-
-        const switchLanguage = () => {
-            if (this.isTransitioning) return;
-            document.documentElement.lang = setLanguage(getBrowserStorage(), nextLanguage());
-            this.scene.restart({ selected: this.menu.selected });
-        };
-
-        this.menu = createMenu(this, {
-            x: width / 2,
-            y: 360,
-            width: 440,
-            height: 52,
-            spacing: 60,
-            items: [
-                { label: t('menu.start'), action: startGame },
-                { label: t('menu.instructions'), action: showInstructions },
-                { label: t('menu.bestRuns'), action: showBestRuns },
-                { label: t('menu.language', { name: t('lang.name') }), action: switchLanguage },
-                { label: soundLabel(), action: switchSound },
-                { label: t('menu.credits'), action: showCredits },
-            ],
-            container: this.menuContainer,
+        const w = portrait ? 880 : 434;
+        this.menu = list(this, options ? settings : items, {
+            x: left + w / 2 + (portrait ? 0 : 14), y: portrait ? 426 : 359,
+            w, h: portrait ? 108 : 62, gap: portrait ? 14 : 9, size: portrait ? 51 : 34,
+            initial: selected, align: 'left', back: options ? back : undefined,
         });
-        this.menu.select(this.initialSelection);
-
-        // Held keys repeat, and the repeat can land on the scene we just
-        // switched to — holding ENTER on the instructions page would otherwise
-        // bounce straight back here and start a run. Ignore the first moment.
-        // Date.now() rather than this.time.now: the Scene Clock is seeded from
-        // wall-clock at construction but then reassigned to the game loop's
-        // performance.now() timebase, so a value read in create() is not
-        // comparable to one read in a later callback.
-        const armedAt = Date.now();
-        const activate = () => {
-            if (Date.now() - armedAt < 250) return;
-            this.menu.activate();
+        const bottom = portrait ? 1249 : 915;
+        const panelX = portrait ? 0 : -x;
+        this.add.rectangle(panelX, bottom, this.scale.width, portrait ? 108 : 74, 0x080c25, 0.94).setOrigin(0, 0.5);
+        const rx = portrait ? 118 : left + 32;
+        meter(this, rx, bottom + 12, 0x51f9ed, reducedMotion, 11);
+        const station = line(this, rx + 110, bottom, t('menu.radio') + '    /    88.1 FM', portrait ? 41 : 28,
+            UI_COLORS.gold, portrait ? 408 : 262, 0);
+        let taps = 0;
+        const tune = () => {
+            if (++taps < 3) {
+                sfx('tuned', 0.55 + taps * 0.13);
+                station.setText(t('menu.radio') + '    /    ' + (taps === 1 ? '44.0' : '22.0') + ' FM');
+                return;
+            }
+            if (taps !== 3) return;
+            fit(station.setText(t('menu.ghost')).setColor(UI_COLORS.purple), portrait ? 462 : 268);
+            sfx('secret');
+            if (!secrets.includes('ghost')) {
+                secrets.push('ghost');
+                refreshStats();
+                writeSave(storage, save);
+            }
+            const ghost = this.add.image(1020, portrait ? 110 : 807, 'car-ghost', 0).setScale(2.5);
+            if (!reducedMotion) {
+                ghost.x = 1400 + x;
+                this.tweens.add({ targets: ghost, x: -160 - x, duration: 2550, ease: 'Sine.easeIn',
+                    onComplete: () => ghost.destroy() });
+            }
         };
-
-        this.input.keyboard.on('keydown-ENTER', activate);
-        this.input.keyboard.on('keydown-SPACE', activate);
-        // Pad presses never repeat, so they skip the guard
-        bindPad(this, { a: () => this.menu.activate(), start: () => this.menu.activate() });
-    }
-
-    // The getaway car tearing along the street with a patrol car on its tail
-    createChase() {
-        const roadY = 888;
-        const police = this.add.sprite(330, roadY, 'menuCars', 2).play('menu-police');
-        const player = this.add.sprite(790, roadY, 'menuCars', 0).play('menu-player');
-        this.sirenGlow = this.add.image(330, roadY - 38, 'glow').setBlendMode('ADD').setScale(3).setAlpha(0.7);
-        this.menuContainer.add([this.sirenGlow, police, player]);
-
-        // Cars jostle on their suspension, out of step with each other
-        this.tweens.add({ targets: player, y: roadY - 4, duration: 180, yoyo: true, repeat: -1 });
-        this.tweens.add({ targets: police, y: roadY - 4, duration: 210, yoyo: true, repeat: -1, delay: 90 });
-        // The cop surges and drops back as if trying to close the gap
-        this.tweens.add({
-            targets: [police, this.sirenGlow], x: '+=90', duration: 2200, yoyo: true, repeat: -1,
-            ease: 'Sine.easeInOut',
-        });
-        // Keep the glow in step with the light bar frame (red first, then blue)
-        police.on('animationupdate', (anim, frame) => {
-            this.sirenGlow.setTint(frame.index === 1 ? 0xff2a3a : 0x2a6aff);
-        });
-    }
-
-    update(time, delta) {
-        const { far, near, street } = this.layers;
-        this.scroll = (this.scroll || 0) + delta;
-        far.tilePositionX = Math.floor(this.scroll * SCROLL.far);
-        near.tilePositionX = Math.floor(this.scroll * SCROLL.near);
-        street.tilePositionX = Math.floor(this.scroll * SCROLL.street);
+        hitArea(this, rx + 180, bottom, portrait ? 647 : 384, 76, tune);
+        const soundX = portrait ? 937 : rx + 491;
+        const soundW = portrait ? 451 : 204;
+        const soundH = portrait ? 94 : 51;
+        panel(this, soundX - soundW / 2, bottom - soundH / 2, soundW, soundH);
+        const audio = line(this, soundX, bottom, sound(), portrait ? 38 : 23, UI_COLORS.cyan, soundW - 20);
+        hitArea(this, soundX, bottom, soundW, soundH, toggle);
+        this.input.keyboard.on('keydown-M', e => { if (!e.repeat) toggle(); });
+        this.input.keyboard.on('keydown-ZERO', e => { if (!e.repeat) tune(); });
+        const statsY = portrait ? bottom + 98 : bottom;
+        const stats = line(this, portrait ? 640 : 1255 + x * 0.6, statsY, '', portrait ? 42 : 25,
+            UI_COLORS.dim, 626, portrait ? 0.5 : 1);
+        const refreshStats = () => {
+            const text = t('menu.unlocks', {
+                n: cleared, cars: CARS.filter(car => car.clears <= cleared).length, secrets: secrets.length,
+            });
+            fit(stats.setText(text), portrait ? 1160 : 594);
+            if (secrets.length === SECRETS.length) stats.setColor(UI_COLORS.gold);
+        };
+        refreshStats();
     }
 }

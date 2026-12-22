@@ -1,12 +1,8 @@
 // Game canvas size, and the fixed-layout "stage" the menus are drawn on.
 //
-// On a desktop the canvas is always the 1280x960 design size, letterboxed by
-// Phaser's FIT. A phone screen is a very different shape (about 2.2:1 held
-// sideways, 1:2.2 upright), so there the canvas takes the screen's shape
-// instead: the design size is kept on the short side and the long side grows
-// until it fills the page. The map simply shows more road; the HUD lays itself
-// out from the live size. Menus stay laid out at 1280x960, centred, with
-// their backdrop stretched to the edges (useStage).
+// The canvas fills the window. Keep at least one full design stage
+// visible as it grows to match the aspect ratio. Menus centre that stage
+// while the driving cameras show more road on the longer axis.
 
 export const STAGE_WIDTH = 1280;
 export const STAGE_HEIGHT = 960;
@@ -78,12 +74,7 @@ export function onScreenResize(scene, fn) {
 // with restartData(), or not at all if that returns null) when the canvas
 // changes size. Returns the stage size to lay out against. Full-screen
 // pieces (dim, cityBackdrop) cover the whole canvas themselves.
-//
-// anchor 'bottom' sits the stage on the bottom edge of a tall canvas instead
-// (the city-backdrop screens: the street meets the bottom of the phone and
-// night sky fills the rest).
-export function useStage(scene, restartData = () => undefined, { anchor = 'centre' } = {}) {
-    scene.stageAnchor = anchor;
+export function useStage(scene, restartData = () => undefined) {
     const { x, y } = stageOffset(scene);
     scene.cameras.main.setScroll(-x, -y);
     onScreenResize(scene, () => {
@@ -98,17 +89,12 @@ export function stageOffset(scene) {
     const spareY = scene.scale.height - STAGE_HEIGHT;
     return {
         x: (scene.scale.width - STAGE_WIDTH) / 2,
-        y: scene.stageAnchor === 'bottom' ? spareY : spareY / 2,
+        y: spareY / 2,
     };
 }
 
-// The HUD's coordinate space in a scene whose camera zooms (GameScene on a
-// touch screen). Objects pinned to the screen with scroll factor 0 still zoom
-// with the camera, about the canvas centre, so each HUD layer is a container
-// that undoes the map zoom and applies the HUD's own scale instead: a child at
-// (x, y) lands at uiScale * (x, y) on the canvas. Lay out against width x
-// height, the canvas size in HUD pixels. Children keep scroll factor 0, which
-// is what input hit-testing reads.
+// The last camera draws HUD layers with no zoom. World cameras can follow
+// independent cars without splitting buttons, messages or the central timer.
 export class HudSpace {
     constructor(scene) {
         this.scene = scene;
@@ -116,26 +102,20 @@ export class HudSpace {
         this.setScale(1);
     }
 
-    // Call after the camera zoom or the canvas size changes
+    // Call after a viewport resize
     setScale(uiScale) {
         this.uiScale = uiScale;
         this.width = this.scene.scale.width / uiScale;
         this.height = this.scene.scale.height / uiScale;
-        this.layers.forEach((layer) => this.fit(layer));
+        this.layers.forEach(layer => layer.setScale(uiScale));
     }
 
     // A container for HUD objects, drawn at `depth`
     layer(depth) {
         const layer = this.scene.add.container(0, 0).setScrollFactor(0).setDepth(depth);
+        layer.isHudLayer = true;
+        this.scene.views.forEach(view => view.ignore(layer));
         this.layers.push(layer);
-        this.fit(layer);
-        return layer;
-    }
-
-    fit(layer) {
-        const zoom = this.scene.cameras.main.zoom;
-        const { width, height } = this.scene.scale;
-        const pull = 1 - 1 / zoom;
-        layer.setPosition((width / 2) * pull, (height / 2) * pull).setScale(this.uiScale / zoom);
+        return layer.setScale(this.uiScale);
     }
 }

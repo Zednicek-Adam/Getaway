@@ -8,17 +8,18 @@
 // when the tab loses focus. Sirens and the helicopter rotor are endless
 // loops built from loopRecipes.js (see createLoop).
 import { SFX } from './sfxRecipes';
+import { cutRecord } from './records';
 import { LOOPS } from './loopRecipes';
 import { loadAudioMode, saveAudioMode, nextAudioMode, musicAllowed, sfxAllowed } from './audioSettings';
 import { getBrowserStorage } from '../storage';
 
 // The title theme plays on the menu screens, the gameplay loop during a run
 export const MUSIC = {
-    theme: { key: 'music-theme', volume: 0.5 },
-    gameplay: { key: 'music-gameplay', volume: 0.45 },
+    theme: { key: 'music-theme', volume: 0.43 },
+    gameplay: { key: 'music-gameplay', volume: 0.31 },
 };
 
-const SFX_VOLUME = 0.9;
+const SFX_VOLUME = 0.86;
 const DUCKED = 0.35;     // share of the music volume left under the pause menu and garage
 const FADE_IN_S = 0.3;
 const FADE_OUT_S = 0.6;
@@ -27,6 +28,7 @@ const REPEAT_GUARD_S = 0.03; // the same effect twice inside this window plays o
 let game = null;
 let mode = 'on';
 let wanted = null;   // the track the current screen asked for, even while music is off
+let introBeat = 0;
 let current = null;  // { name, sound } actually playing
 let ducked = false;
 let sfxBus = null;
@@ -56,6 +58,8 @@ export function getAudioMode() {
 export function cycleAudioMode() {
     mode = nextAudioMode(mode);
     saveAudioMode(getBrowserStorage(), mode);
+    const ctx = webAudio();
+    if (ctx && sfxBus) sfxBus.gain.setTargetAtTime(sfxAllowed(mode) ? SFX_VOLUME : 0, ctx.currentTime, 0.008);
     if (!musicAllowed(mode)) {
         fadeOut(0.2);
     } else if (wanted && !current) {
@@ -67,7 +71,10 @@ export function cycleAudioMode() {
 // Ask for a track. Already playing, it carries on (un-ducked) unless
 // `restart` asks for it from the top; otherwise the old track fades out under
 // the new one.
-export function playMusic(name, { restart = false } = {}) {
+export function playMusic(name, { restart = false, bar = 0 } = {}) {
+    // The 42-bar gameplay loop is arranged in D Dorian at 174 BPM.
+    // Cue a different section on each leg so short jobs also hear the hook.
+    introBeat = bar * 240 / 174;
     wanted = name;
     ducked = false;
     if (!musicAllowed(mode)) return;
@@ -94,7 +101,7 @@ export function duckMusic(on) {
 // Fire a named effect from SFX. Skipped while the audio context is still
 // locked (before the first click or key press) so effects don't pile up and
 // burst out all at once on unlock.
-export function sfx(name) {
+export function sfx(name, pitch = 1, { pan = 0, level = 1 } = {}) {
     if (!sfxAllowed(mode)) return;
     const ctx = webAudio();
     const voices = SFX[name];
@@ -104,8 +111,37 @@ export function sfx(name) {
     if (now - (lastPlayed[name] ?? -1) < REPEAT_GUARD_S) return;
     lastPlayed[name] = now;
 
-    const bus = getBus(ctx);
-    for (const voice of voices) playVoice(ctx, bus, voice, now + 0.005);
+    let bus = getBus(ctx);
+    if (pan && ctx.createStereoPanner) {
+        const stereo = ctx.createStereoPanner();
+        stereo.pan.value = Math.max(-1, Math.min(1, pan));
+        stereo.connect(bus);
+        bus = stereo;
+    }
+    for (const voice of voices) playVoice(ctx, bus, voice, now + 0.005, pitch, level);
+}
+
+// The record player is an explicit listen action. It leaves the music
+// setting alone and fades the preview out if the listener changes stations.
+export function spinRecord(id) {
+    const ctx = webAudio();
+    if (!effectsOn() || ctx?.state !== 'running') return null;
+    const { voices, duration } = cutRecord(id);
+    const out = ctx.createGain();
+    out.connect(getBus(ctx));
+    const offset = ctx.currentTime + 0.035;
+    const sources = voices.map(v => playVoice(ctx, out, v, offset, 1, 0.72));
+    if (current) ramp(current.sound, 0, 0.15);
+    return {
+        duration: duration + 0.035,
+        stop() {
+            const now = ctx.currentTime;
+            out.gain.setTargetAtTime(0, now, 0.012);
+            for (const source of sources) source.stop(now + 0.06);
+            setTimeout(() => out.disconnect(), 100);
+            if (current) ramp(current.sound, level(current.name), 0.23);
+        },
+    };
 }
 
 export function effectsOn() {
@@ -123,7 +159,7 @@ export function createLoop(name, { detune = 1, pace = 1 } = {}) {
 
     const level = ctx.createGain();
     level.gain.value = 0;
-    const panner = ctx.createStereoPanner();
+    const panner = ctx.createStereoPanner?.() ?? ctx.createGain();
     level.connect(panner);
     panner.connect(getLoopBus(ctx));
 
@@ -139,7 +175,7 @@ export function createLoop(name, { detune = 1, pace = 1 } = {}) {
             if (stopped) return;
             const t = ctx.currentTime;
             level.gain.setTargetAtTime(recipe.vol * amount, t, 0.05);
-            panner.pan.setTargetAtTime(pan, t, 0.05);
+            panner.pan?.setTargetAtTime(pan, t, 0.05);
         },
         stop() {
             if (stopped) return;
@@ -220,6 +256,14 @@ function buildRotor(ctx, recipe, out, pace) {
     return [noise, thump, lfo];
 }
 
+// Continuous vehicle and weather voices use the same mute, limiter and
+// master volume as the police. No sources survive a scene change.
+export function loopOutput() {
+    const ctx = webAudio();
+    if (!ctx || !effectsOn() || ctx.state !== 'running') return null;
+    return { ctx, bus: getLoopBus(ctx), noise: getNoise(ctx) };
+}
+
 function getLoopBus(ctx) {
     if (!loopBus || loopBus.context !== ctx) {
         loopBus = ctx.createGain();
@@ -239,7 +283,7 @@ function start(name) {
     // A track that failed to load is skipped; the game plays on in silence
     if (!game || !game.cache.audio.exists(key)) return;
     const sound = game.sound.add(key, { loop: true, volume: 0 });
-    sound.play();
+    sound.play({ seek: introBeat });
     current = { name, sound };
     ramp(sound, level(name), FADE_IN_S);
 }
@@ -280,8 +324,16 @@ function webAudio() {
 function getBus(ctx) {
     if (!sfxBus || sfxBus.context !== ctx) {
         sfxBus = ctx.createGain();
-        sfxBus.gain.value = SFX_VOLUME;
-        sfxBus.connect(game.sound.destination);
+        sfxBus.gain.value = sfxAllowed(mode) ? SFX_VOLUME : 0;
+        // Hold simultaneous impacts in check when both drivers are wanted.
+        const limiter = ctx.createDynamicsCompressor();
+        limiter.threshold.value = -12;
+        limiter.knee.value = 6;
+        limiter.ratio.value = 6;
+        limiter.attack.value = 0.003;
+        limiter.release.value = 0.15;
+        sfxBus.connect(limiter);
+        limiter.connect(game.sound.destination);
     }
     return sfxBus;
 }
@@ -296,7 +348,7 @@ function getNoise(ctx) {
     return noiseBuffer;
 }
 
-function playVoice(ctx, bus, voice, base) {
+function playVoice(ctx, bus, voice, base, pitch, level) {
     const t0 = base + voice.at;
     const t1 = t0 + voice.dur;
 
@@ -308,8 +360,8 @@ function playVoice(ctx, bus, voice, base) {
     } else {
         source = ctx.createOscillator();
         source.type = voice.wave;
-        source.frequency.setValueAtTime(voice.freq, t0);
-        if (voice.to) source.frequency.exponentialRampToValueAtTime(voice.to, t1);
+        source.frequency.setValueAtTime(voice.freq * pitch, t0);
+        if (voice.to) source.frequency.exponentialRampToValueAtTime(voice.to * pitch, t1);
     }
 
     let out = source;
@@ -327,17 +379,15 @@ function playVoice(ctx, bus, voice, base) {
     // A 4 ms attack keeps the start click-free; then hold or fade
     const gain = ctx.createGain();
     gain.gain.setValueAtTime(0, t0);
-    gain.gain.linearRampToValueAtTime(voice.vol, t0 + 0.004);
-    if (voice.flat) {
-        gain.gain.setValueAtTime(voice.vol, t1 - 0.01);
-        gain.gain.linearRampToValueAtTime(0, t1);
-    } else {
-        gain.gain.exponentialRampToValueAtTime(0.0001, t1);
-    }
+    const peak = voice.vol * level;
+    gain.gain.linearRampToValueAtTime(peak, t0 + (voice.attack ?? 0.004));
+    if (voice.hold) gain.gain.setValueAtTime(peak, t0 + voice.hold);
+    gain.gain.exponentialRampToValueAtTime(0.0001, t1);
     out.connect(gain);
     gain.connect(bus);
 
     source.start(t0);
     source.stop(t1 + 0.02);
     source.onended = () => gain.disconnect();
+    return source;
 }
