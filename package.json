@@ -1,8 +1,9 @@
 {
-  "name": "fiery-curie",
+  "name": "the-getaway",
   "private": true,
-  "version": "0.0.0",
+  "version": "3.0.0",
   "type": "module",
+  "description": "The Getaway: Blackout. Switch a city's lights back on, one block at a time.",
   "scripts": {
     "dev": "vite",
     "build": "vite build",
@@ -14,6 +15,9 @@
     "vitest": "^3.2.4"
   },
   "dependencies": {
-    "phaser": "^3.90.0"
+    "@fontsource/jersey-10": "^5.3.1",
+    "@fontsource/jersey-15": "^5.3.1",
+    "@fontsource/pixelify-sans": "^5.3.1",
+    "@fontsource/press-start-2p": "^5.3.1"
   }
 }
