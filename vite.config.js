@@ -10,4 +10,5 @@ import { defineConfig } from 'vite';
 // serve at http://localhost:<port>/Getaway/.
 export default defineConfig({
   base: '/Getaway/',
+  build: { chunkSizeWarningLimit: 900 }, // three.js is most of it, and the first screen needs it
 });

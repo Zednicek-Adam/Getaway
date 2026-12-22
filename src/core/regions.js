@@ -50,7 +50,7 @@ export const REGIONS = [
     {
         id: 'terminus',
         gen: { gap: [4, 6], drop: 0.12, bump: 0.0 },
-        rules: { civilians: 5, coins: 46, searchlights: 3, starBonus: 1 },
+        rules: { civilians: 5, coins: 46, searchlights: 3 },
         look: {
             sky: 0x4a1a38, fog: 0x64243c, fogNear: 26, fogFar: 60, night: 0.8,
             sun: 0xff9a66, sunPower: 1.7, sunDir: [0.85, 0.7, 0.4], ambSky: 0xb06a9a, ambGround: 0x5a2a34, amb: 1.15,
