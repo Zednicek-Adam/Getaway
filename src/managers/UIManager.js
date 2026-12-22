@@ -72,10 +72,11 @@ class Radar {
                 i === 0 ? 0xffffff : s.railManager.run.bullion ? GOLD : 0xb48afd, 4);
         }
         if (s.diamondCar) this.dot(g, { x: s.diamondCar.gridX, y: s.diamondCar.gridY }, 0x49a8ff, 6);
-        if (s.job.goal) {
-            const p = s.job.goal;
+        if (s.sideB.spot) this.dot(g, s.sideB.spot, 0xff5d9f, 9);
+        if (path.target && !['cover', 'steal'].includes(path.target.type)) {
+            const p = path.target;
             const size = s.reduced ? 12 : 13 + Math.round(2 * Math.sin(s.elapsed / 190));
-            g.lineStyle(2, ['home', 'air'].includes(p.type) ? GOLD : MINT);
+            g.lineStyle(2, ['home', 'air', 'booking', 'bankRecord'].includes(p.type) ? GOLD : MINT);
             g.strokeRect((p.x + 0.5) * this.step - size / 2, (p.y + 0.5) * this.step - size / 2, size, size);
         }
         for (const d of s.drivers) {
@@ -138,12 +139,19 @@ class Dashboard {
         const radarSize = short ? 128 : 178;
         const radarW = radarSize + 20;
         const rx = w - radarW - 14;
-        add(panel(scene, rx, 14, radarW, radarSize + 99));
+        add(panel(scene, rx, 14, radarW, radarSize + 129));
         this.stars = Array.from({ length: 5 }, (_, i) =>
             mark(rx + 10 + radarSize * (i + 0.5) / 5, 39, 'starEmpty', short ? 0.76 : 0.93));
         this.chase = add(scene.add.rectangle(rx + 10, 58, radarSize, 4, 0xff4265).setOrigin(0));
         this.radar = new Radar(scene, layer, rx + 10, 69, radarSize);
         this.eta = read(rx + radarW / 2, radarSize + 89, '', UI_COLORS.purple, short ? 17 : 20, 0.5);
+
+        const gps = t(controlHint('drive.pickRoute', d));
+        read(rx + radarW / 2, radarSize + 118, gps, UI_COLORS.cyan, short ? 16 : 20, 0.5);
+        const hit = scene.add.zone(rx + radarW / 2, 70 + radarSize / 2, radarW, radarSize + 128)
+            .setScrollFactor(0).setInteractive({ useHandCursor: true });
+        hit.on('pointerdown', () => d.input.actions.gps());
+        add(hit);
 
         const available = rx - statsW - 38;
         this.jobW = Math.min(490, available);
@@ -186,7 +194,6 @@ class Dashboard {
         const { scene, d } = this, { state: s, car } = d;
         const { run, job } = scene;
         const rail = scene.railManager.run;
-        const goal = job.goal;
         const queue = car.turnQueue.items;
         const moneyLimit = this.short ? 130 : 135;
         updateText(this.bank, money(s.banked), moneyLimit);
@@ -219,15 +226,16 @@ class Dashboard {
         const prefix = scene.split ? 'P' + (d.index + 1) + '  /  ' : run.region.dial + ' FM   ';
         const channel = run.versus ? formatDuration(run.remaining) : t('region.' + run.region.id);
         updateText(this.channel, prefix + channel, this.jobW - 20);
-        const cover = job.carrier !== null && job.carrier !== d.index;
-        const target = cover ? 'cover' : goal?.type ?? (s.carried ? 'home' : 'cash');
+        const target = scene.navigation.targetFor(d).type;
         updateText(this.objective, t('job.' + target), this.jobW - 20);
         this.progress.clear();
-        const w = (this.jobW - 22) / job.stops.length;
+        const w = (this.jobW - 22) / Math.max(1, job.stops.length);
         job.stops.forEach((_, i) => this.progress.fillStyle(i < job.index ? MINT : i === job.index ? GOLD : 0x334163)
             .fillRect(this.center - this.jobW / 2 + 12 + i * w, this.short ? 93 : 103, w - 4, 4));
         updateText(this.info, job.remaining > 0 ? '+$750  ' + seconds(job.remaining) :
-            s.onRails ? t('toast.onRails') : s.isNitroActive() ? 'NITRO  ' + seconds(s.nitroRemaining) : '', this.jobW);
+            d.rush.pot ? t('drive.railExit', { cash: money(d.rush.pot) }) :
+            s.onRails ? t('toast.onRails') : s.isNitroActive() ? 'NITRO  ' + seconds(s.nitroRemaining) :
+            scene.sideB.carrier === d.index ? t('drive.ship') : '', this.jobW);
         this.arrows.forEach((a, i) => a.setAngle(ANGLE[queue[i]] ?? 0).setAlpha(i < queue.length ? 1 : 0.17));
         this.queue.setVisible(!touchControlsActive());
         this.toast.setAlpha(Math.max(0, Math.min(1, (this.toastUntil - scene.elapsed) / 240)));
@@ -240,22 +248,26 @@ class Dashboard {
         const near = scene.job.goal && Math.abs(car.gridX - scene.job.goal.x) + Math.abs(car.gridY - scene.job.goal.y) <= 2;
         let message = '', sub = '';
         if (car.waitingForInput || (d.atHome && !car.isMoving)) {
-            message = t(controlHint('drive.go'));
-            if (scene.split && !touchControlsActive()) message = t(d.index ? 'drive.p2' : 'drive.p1');
-            sub = scene.run.versus ? t('drive.duel') : !scene.started ? t('drive.route') :
-                t(controlHint('toast.garage'));
-        } else if (target === 'tower' && near) {
-            message = t(controlHint('drive.tune'));
+            const go = controlHint('drive.go', d);
+            message = scene.split && go === 'drive.goKeys' ? t(d.index ? 'drive.p2' : 'drive.p1') : t(go);
+            sub = scene.run.versus ? t('drive.duel') : !scene.started && !d.state.banked ?
+                t('drive.route') : t(controlHint('toast.garage', d));
+        } else if (target === 'steal' && scene.elapsed >= scene.sideB.protectedUntil &&
+            scene.drivers.some(o => o !== d && Math.hypot(o.car.visual.x - car.visual.x,
+                o.car.visual.y - car.visual.y) <= TILE_SIZE * 1.65)) {
+            message = t('drive.steal');
+        } else if (scene.job.goal?.type === 'tower' && near && target !== 'cover') {
+            message = t(controlHint('drive.tune', d));
             sub = t('drive.inRange');
         } else if (target === 'vault' && scene.mapManager.isStationPad(car.gridX, car.gridY)) {
             message = t('rail.arrival') + ' ' + seconds(rail.run.vaultEta);
-            sub = t('rail.wait');
+            sub = t(rail.run.express ? 'rail.wait' : 'rail.call');
         } else if (!car.isMoving && d.state.isOutOfFuel()) {
-            message = t(controlHint('toast.dry'));
+            message = t(controlHint('toast.dry', d));
             sub = t('drive.pumps');
         } else if (!car.isMoving) {
             message = car.halted ? t('drive.stopped') : t('drive.choose');
-            sub = t(controlHint('drive.turn'));
+            sub = t(controlHint('drive.turn', d));
         } else if (d.nearGate && rail.isCrossingIndexClosed(d.nearGate.index)) {
             message = t('rail.danger');
         }

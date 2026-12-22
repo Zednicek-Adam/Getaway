@@ -5,8 +5,8 @@ import { bindPad } from '../gamepad';
 // The driver on the left always gets WASD. Solo can use either set of arrows.
 const WASD = { KeyW: 'up', KeyS: 'down', KeyA: 'left', KeyD: 'right' };
 const ARROWS = { ArrowUp: 'up', ArrowDown: 'down', ArrowLeft: 'left', ArrowRight: 'right' };
-const P1 = { ...WASD, Space: 'bomb', KeyE: 'rocket', KeyF: 'stop', KeyQ: 'push', KeyR: 'nitro', KeyH: 'horn', KeyG: 'garage' };
-const P2 = { ...ARROWS, KeyJ: 'bomb', KeyL: 'rocket', KeyK: 'stop', KeyU: 'push', KeyI: 'nitro', KeyO: 'horn', KeyP: 'garage' };
+const P1 = { ...WASD, Space: 'bomb', KeyE: 'rocket', KeyF: 'stop', KeyQ: 'push', KeyR: 'nitro', KeyH: 'horn', KeyG: 'garage', KeyT: 'gps', KeyC: 'pump' };
+const P2 = { ...ARROWS, KeyJ: 'bomb', KeyL: 'rocket', KeyK: 'stop', KeyU: 'push', KeyI: 'nitro', KeyO: 'horn', KeyP: 'garage', KeyY: 'gps', KeyM: 'pump' };
 const TURNS = { up: DIRECTIONS.UP, down: DIRECTIONS.DOWN, left: DIRECTIONS.LEFT, right: DIRECTIONS.RIGHT };
 
 export class InputManager {
@@ -18,7 +18,7 @@ export class InputManager {
         this.swipes = new Map();
         const push = value => () => this.queue.push(value);
         this.actions = { garage, pause };
-        for (const key of ['bomb', 'rocket', 'nitro', 'stop', 'push', 'pump', 'horn']) {
+        for (const key of ['bomb', 'rocket', 'nitro', 'stop', 'push', 'pump', 'horn', 'gps']) {
             this.actions[key] = push(key);
         }
         for (const [key, dir] of Object.entries(TURNS)) this.actions[key] = push(dir);
@@ -32,7 +32,7 @@ export class InputManager {
         const { up, down, left, right, stop, rocket, bomb, nitro, push: shove, horn } = this.actions;
         bindPad(scene, {
             up, down, left, right, a: stop, x: rocket, rt: rocket, b: bomb, lt: bomb,
-            rb: nitro, lb: shove, y: garage, start: pause, select: horn,
+            rb: nitro, lb: shove, y: garage, start: pause, select: horn, l3: this.actions.gps, r3: this.actions.pump,
         }, split ? index : null);
         scene.input.on('pointerdown', this.onPointerDown, this);
         scene.input.on('pointerup', this.onPointerUp, this);

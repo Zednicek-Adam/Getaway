@@ -3,9 +3,9 @@ import { COLLECTIBLE_TYPES as TYPE } from './Collectible';
 import { InputManager } from '../managers/InputManager';
 import { DIRECTIONS, TILE_SIZE } from '../constants';
 import { CONFIG } from '../config';
-import { at } from '../campaign';
+import { at, carTexture, distance } from '../campaign';
+import { RailRush } from '../sideB';
 import { CloseCalls, Horn, Streak, cashOut, passPump } from '../street';
-import { oppositeOf } from '../turnQueue';
 import { CarTrail, floatText, rearVector, smokePuff, sparkBurst } from '../fx';
 import { sfx } from '../audio/sound';
 import { money, UI_COLORS } from '../ui/ui';
@@ -32,6 +32,8 @@ export class Driver {
         this.rail = scene.railManager;
         this.color = index === 0 ? 0x54f3ff : 0xffc346;
         this.streak = new Streak();
+        this.rush = new RailRush();
+        this.detour = null;
         this.horn = new Horn();
         this.closeCalls = new CloseCalls();
         this.pumpBill = this.pumpTick = this.lastStars = this.skidCooldown = this.straight = 0;
@@ -43,7 +45,7 @@ export class Driver {
         this.nextTaunt = 0;
         const { x, y } = this.map.base.pad;
         this.car = new Car(scene, x, y, this.map, {
-            textureKey: state.car.id === 'comet' ? 'playerCar' : 'car-' + state.car.id,
+            textureKey: carTexture(state.car, scene.run.progress),
             avoidsBlocked: false, autoCorner: true,
             brakeAt: (tx, ty) => this.brakeAt(tx, ty),
             passable: (tx, ty, car) => this.passable(tx, ty, car),
@@ -71,6 +73,8 @@ export class Driver {
         c.waitingForInput = true;
         c.updatePosition(0);
         this.landed = { x, y };
+        this.rush.leave();
+        this.detour = null;
         this.lastGate = this.nearGate = this.arrival = null;
         this.straight = 0;
         this.state.fuel = this.state.maxFuel;
@@ -90,8 +94,10 @@ export class Driver {
         // completed move should collect its loot or count towards a job.
         this.arrival = { x, y };
         if (this.map.isBasePad(x, y)) return true;
+        if (this.detour === 'station' && this.map.isStationPad(x, y)) return true;
+        if (this.detour === 'fuel' && at(this.pumpTarget, x, y)) return true;
         const goal = this.scene.job.goal;
-        if (at(goal, x, y) && ['tower', 'vault', 'tape'].includes(goal.type)) return true;
+        if (at(goal, x, y) && ['tower', 'vault', 'tape', 'recover'].includes(goal.type)) return true;
         if (this.map.getFuelStationAt(x, y) && (this.pumpStopArmed || this.state.isOutOfFuel())) {
             this.pumpStopArmed = false;
             return true;
@@ -135,6 +141,8 @@ export class Driver {
                     if (action === DIRECTIONS.UP || action === DIRECTIONS.DOWN) continue;
                 }
                 car.enqueueTurn(action);
+            } else if (action === 'gps') {
+                scene.navigation.cycle(this);
             } else if (action === 'bomb') {
                 scene.weapons.drop(this);
             } else if (action === 'rocket') {
@@ -174,7 +182,8 @@ export class Driver {
         car.stalled = state.isOutOfFuel() && !state.isPushing();
         const heli = scene.policeManager.isHeliOverhead(this) ? CONFIG.HELICOPTER.SLOW_FACTOR : 1;
         const ice = map.region.slipstream && this.straight >= 3 && !state.isOutOfFuel() ? 0.78 : 1;
-        car.moveConfig.duration = state.playerMoveDuration(heli * ice);
+        const transit = state.onRails && !state.isOutOfFuel() ? 0.62 : ice;
+        car.moveConfig.duration = state.playerMoveDuration(heli * transit);
         car.update(time, delta);
         this.updateRide();
         if (car.direction !== this.lastDirection) {
@@ -187,8 +196,11 @@ export class Driver {
         }
         this.trail.update(delta, { nitro: state.isNitroActive() || ice < 1, armor: state.armor, dents: state.dents });
 
-        if (car.isMoving && scene.policeManager.getRoadblockAt(car.targetX, car.targetY)) {
-            car.performUturn(oppositeOf(car.direction));
+        const barricade = car.isMoving && scene.policeManager.getRoadblockAt(car.targetX, car.targetY);
+        if (barricade && car.moveTimer > 0.4) {
+            // An armored ram clears a dead-end blockade. Bouncing the
+            // player back used to trap the route planner in a U-turn loop.
+            scene.policeManager.destroyRoadblock(barricade);
             scene.shake(this, 150, 0.006);
             sfx('crash');
             if (!state.isInvulnerable()) this.ram(null);
@@ -200,6 +212,7 @@ export class Driver {
         if (!car.isMoving) return;
         const toTrack = map.isRail(car.targetX, car.targetY);
         if (toTrack && !map.isRoad(car.targetX, car.targetY) && !state.onRails && state.boardRails()) {
+            this.rush.board(this.rail.line.indexOf(car.gridX, car.gridY));
             this.tell(t('toast.onRails'));
             sfx('ticket');
         } else if (!toTrack && state.onRails) state.leaveRails();
@@ -216,7 +229,20 @@ export class Driver {
         this.arrival = null;
         if (at(previous, x, y)) return;
         this.straight++;
+        if (map.isCrossing(x, y)) {
+            if (this.rush.gate(rail.line.indexOf(x, y))) sfx('coin', 1.3);
+        } else if (this.rush.aboard && !map.isRail(x, y)) {
+            const bonus = this.rush.leave();
+            if (bonus) {
+                this.prize(bonus, 1);
+                state.pickupNitro();
+                this.tell(t('drive.railBonus', { cash: money(bonus) }));
+                sfx('signal');
+            }
+        }
+        this.scene.takeRecord(this);
         if (this.atHome && state.carried > 0) this.deposit();
+        if (this.detour && at(this.scene.navigation.targetFor(this), x, y)) this.detour = null;
 
         const pump = map.getFuelStationAt(x, y);
         const splash = passPump(state, pump, this.scene.elapsed);
@@ -267,7 +293,7 @@ export class Driver {
             if (type === TYPE.RAIL_PASS) this.tell(t('toast.railPass'));
             if (type === TYPE.NITRO && !this.nitroHint) {
                 this.nitroHint = true;
-                this.tell(t(controlHint('toast.nitro')));
+                this.tell(t(controlHint('toast.nitro', this)));
             }
         }
         sparkBurst(scene, item.visual.x, item.visual.y, { count: 6, radius: 34, tint: parseInt(UI_COLORS[color].slice(1), 16) });
@@ -331,7 +357,12 @@ export class Driver {
         const { x, y } = car.visual;
         this.lastStars = 0;
         this.streak.reset();
-        const lost = scene.job.busted(this.index);
+        const roads = this.map.spawnable;
+        const street = scene.job.carrier === this.index && roads.length
+            ? roads.reduce((a, b) => distance(a, this.landed) <= distance(b, this.landed) ? a : b)
+            : null;
+        const lost = scene.job.busted(this.index, street);
+        const dropped = scene.sideB.drop(this.index);
         scene.shake(this, 240, 0.009);
         sparkBurst(scene, x, y, { count: 12, tint: 0xff6034 });
         for (let n = -1; n <= 1; n++) smokePuff(scene, x + n * 12, y, { drift: 26, scale: 1.5, depth: 2 });
@@ -341,7 +372,7 @@ export class Driver {
         }
         if (scene.run.versus) state.lives = CONFIG.PLAYER.LIVES;
         sfx('busted');
-        this.tell(t(lost ? 'drive.lost' : 'drive.bust'));
+        this.tell(t(lost ? 'drive.lost' : dropped ? 'drive.dropped' : 'drive.bust'));
         this.resetCar();
         if (!scene.split) scene.policeManager.despawnAll();
         this.blink(CONFIG.PLAYER.INVULN_MS);
@@ -396,13 +427,18 @@ export class Driver {
             }
         }
         if (scene.gameOver) return;
-        if (car.isMoving) state.drainFuel(CONFIG.FUEL.DRAIN_PER_SEC * (delta / 1000) * (map.region.fuel ?? 1));
+        if (car.isMoving) state.drainFuel(CONFIG.FUEL.DRAIN_PER_SEC * (delta / 1000) * (map.region.fuel ?? 1) * (state.onRails ? 0 : 1));
         state.tick(delta, { spotted: police.isPlayerSpotted(this) });
         if (state.isOutOfFuel() && !this.dryWarned) {
             this.dryWarned = true;
             sfx('stall');
-            this.tell(t(controlHint('toast.dry')));
+            this.tell(t(controlHint('toast.dry', this)));
         } else if (!state.isOutOfFuel()) this.dryWarned = false;
+        if (state.fuel > state.maxFuel * 0.42) this.warned = false;
+        if (!this.warned && !state.isOutOfFuel() && state.fuel < state.maxFuel * 0.26) {
+            this.warned = true;
+            this.tell(t('drive.sos'));
+        }
         if (state.stars > this.lastStars) sfx('wanted');
         else if (!state.stars && this.lastStars > 0) sfx('escaped');
         this.lastStars = state.stars;

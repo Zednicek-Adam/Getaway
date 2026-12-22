@@ -91,7 +91,9 @@ def main():
         player = art_fleet.car(key)
         file = 'car_player.png' if key == 'comet' else 'car_' + key + '.png'
         save_sheet(spr.direction_frames(player) + art_rail.eight_ways(player)[1::2], file)
-    symbols = ('tape', 'crate', 'battery', 'relay', 'tower', 'key', 'switch', 'vault', 'home', 'air', 'cat')
+        remix = art_fleet.car(key, remix=True)
+        save_sheet(spr.direction_frames(remix) + art_rail.eight_ways(remix)[1::2], 'remix_' + key + '.png')
+    symbols = ('tape', 'crate', 'battery', 'relay', 'tower', 'key', 'switch', 'vault', 'home', 'air', 'cat', 'record')
     save_sheet([art_fleet.dispatch(k) for k in symbols], 'dispatch.png')
     manifest['dispatch'] = {name: i for i, name in enumerate(symbols)}
     save_sheet([f for s in range(3) for f in spr.direction_frames(spr.police_car(s))], 'car_police.png', cols=4)

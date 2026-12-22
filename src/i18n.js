@@ -14,6 +14,7 @@
 // English it replaces.
 
 import { radioText } from './radioText';
+import { guideText } from './guide';
 
 export const LANG_KEY = 'getaway-lang';
 export const LANGUAGES = ['en', 'es'];
@@ -22,6 +23,7 @@ const DEFAULT_LANGUAGE = 'en';
 export const STRINGS = {
     en: {
         ...radioText('en'),
+        ...guideText('en'),
         'lang.name': 'ENGLISH',
         'boot.loading': 'LOADING',
 
@@ -128,9 +130,9 @@ export const STRINGS = {
         'garage.armor': 'ARMOR',
         'garage.bombBay': 'BOMB BAY',
         'garage.rocketRack': 'ROCKETS',
-        'garage.railPass': 'RAIL PASS',
-        'garage.passesSpawn': 'PASSES NOW SPAWN',
-        'garage.rideTracks': 'RIDE THE TRACKS',
+        'garage.railPass': 'RAIL LICENCE',
+        'garage.passesSpawn': 'FREE PASS EACH LEG',
+        'garage.rideTracks': 'PERMANENT  +  1 TICKET',
         'garage.owned': 'OWNED',
 
         'help.title': 'HOW TO PLAY',
@@ -188,6 +190,7 @@ export const STRINGS = {
 
     es: {
         ...radioText('es'),
+        ...guideText('es'),
         'lang.name': 'ESPAÑOL',
         'boot.loading': 'CARGANDO',
 
@@ -294,9 +297,9 @@ export const STRINGS = {
         'garage.armor': 'BLINDAJE',
         'garage.bombBay': 'BOMBAS',
         'garage.rocketRack': 'COHETES',
-        'garage.railPass': 'PASE TREN',
-        'garage.passesSpawn': 'YA SALEN PASES',
-        'garage.rideTracks': 'RECORRE LA VIA',
+        'garage.railPass': 'LICENCIA DE TREN',
+        'garage.passesSpawn': 'PASE EN CADA ZONA',
+        'garage.rideTracks': 'PERMANENTE  +  1 PASE',
         'garage.owned': 'TUYO',
 
         'help.title': 'COMO JUGAR',

@@ -13,6 +13,29 @@ function seeded(seed = 1) {
     };
 }
 
+describe('flagging the express', () => {
+    it('halves the vault ETA and crossing warnings account for the faster approach', () => {
+        const line = new RailLine(50, 50);
+        const train = new TrainRun(line, { stationIndex: 50, cars: 5 });
+        const before = train.msUntilArrival(20);
+        const after = train.msUntilArrival(70);
+        expect(train.callExpress()).toBe(false);
+        train.flagVault();
+        const wait = train.vaultEta;
+        expect(train.callExpress()).toBe(true);
+        expect(train.callExpress()).toBe(false);
+        expect(train.vaultEta).toBeCloseTo(wait / 2);
+        expect(train.msUntilArrival(20)).toBeCloseTo(before / 2);
+        expect(train.msUntilArrival(70)).toBeCloseTo(
+            after - wait / 2 + cfg.BULLION_DWELL_MS - cfg.STATION_DWELL_MS);
+        expect(train.tick(wait / 2 + 1)).toContain('arrived');
+        expect(train.vaultOpen).toBe(true);
+        expect(train.callExpress()).toBe(false);
+        expect(train.express).toBe(false);
+        expect(train.tileMs).toBe(cfg.MS_PER_TILE);
+    });
+});
+
 describe('buildLoop', () => {
     it('is a closed cycle of orthogonal steps with no repeated cell', () => {
         const cells = buildLoop(50, 50, 9, 5);

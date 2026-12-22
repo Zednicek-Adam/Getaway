@@ -81,10 +81,11 @@ export class MenuScene extends Phaser.Scene {
                 return;
             }
             if (taps !== 3) return;
-            station.setText(t('menu.ghost')).setColor(UI_COLORS.purple);
+            fit(station.setText(t('menu.ghost')).setColor(UI_COLORS.purple), portrait ? 720 : 415);
             sfx('secret');
             if (!secrets.includes('ghost')) {
                 secrets.push('ghost');
+                refreshStats();
                 writeSave(storage, save);
             }
             this.add.image(1020, portrait ? 110 : 796, 'car-ghost', 0).setScale(2.5);
@@ -92,9 +93,15 @@ export class MenuScene extends Phaser.Scene {
         hitArea(this, rx + 185, bottom, 450, 76, tune);
         this.input.keyboard.on('keydown-ZERO', e => { if (!e.repeat) tune(); });
         const statsY = portrait ? bottom + 98 : bottom;
-        const stats = line(this, portrait ? 640 : 1255 + x * 0.6, statsY, t('menu.unlocks', {
-            n: cleared, cars: CARS.filter(car => car.clears <= cleared).length, secrets: secrets.length,
-        }), portrait ? 42 : 25, UI_COLORS.dim, portrait ? 1160 : 626, portrait ? 0.5 : 1);
-        if (secrets.length === SECRETS.length) stats.setColor(UI_COLORS.gold);
+        const stats = line(this, portrait ? 640 : 1255 + x * 0.6, statsY, '', portrait ? 42 : 25,
+            UI_COLORS.dim, 626, portrait ? 0.5 : 1);
+        const refreshStats = () => {
+            const text = t('menu.unlocks', {
+                n: cleared, cars: CARS.filter(car => car.clears <= cleared).length, secrets: secrets.length,
+            });
+            fit(stats.setText(text), portrait ? 1160 : 594);
+            if (secrets.length === SECRETS.length) stats.setColor(UI_COLORS.gold);
+        };
+        refreshStats();
     }
 }

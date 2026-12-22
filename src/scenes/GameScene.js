@@ -2,6 +2,7 @@ import Phaser from 'phaser';
 import { TILE_SIZE, MAP_WIDTH, MAP_HEIGHT } from '../constants';
 import { CONFIG } from '../config';
 import { Job, keyOf, planJob, distance } from '../campaign';
+import { SideB, recordSpots } from '../sideB';
 import { Run } from '../run';
 import { collectibleWeights } from '../garage';
 import { Atmosphere } from '../objects/Atmosphere';
@@ -14,6 +15,7 @@ import { RailManager } from '../managers/RailManager';
 import { UIManager } from '../managers/UIManager';
 import { Weapons } from '../managers/Weapons';
 import { Navigation } from '../managers/Navigation';
+import { money } from '../ui/ui';
 import { TouchControls, touchControlsActive } from '../ui/touchControls';
 import { onScreenResize, viewScales, HudSpace } from '../screen';
 import { explosion, rearVector, sparkBurst } from '../fx';
@@ -32,6 +34,7 @@ export class GameScene extends Phaser.Scene {
         this.elapsed = 0;
         this.gameOver = this.started = this.overlay = this.passing = false;
         this.secretSpawned = false;
+        this.newPaint = null;
     }
 
     create() {
@@ -40,7 +43,9 @@ export class GameScene extends Phaser.Scene {
         map.generate();
         map.collectibleWeights = () => collectibleWeights(run.states[0].wallet);
         this.job = new Job(run.story ? planJob(map, run.region) : []);
-        this.job.stops.forEach(stop => map.reserved.add(keyOf(stop)));
+        this.sideB = new SideB(recordSpots(map, this.job.stops), run.mode);
+        this.handoffAt = 0;
+        for (const p of [...this.job.stops, ...this.sideB.spots]) map.reserved.add(keyOf(p));
         map.render();
         map.renderLandmarks();
         this.railManager = new RailManager(this, map);
@@ -187,7 +192,7 @@ export class GameScene extends Phaser.Scene {
         this.overlay = true;
         this.scene.pause();
         this.scene.launch('GarageScene', {
-            gameState: driver.state, wallet: driver.state.wallet, states: this.run.states,
+            gameState: driver.state, progress: this.run.progress, wallet: driver.state.wallet, states: this.run.states,
             onUnlock: () => this.run.unlock(driver.state.wallet),
         });
     }
@@ -258,8 +263,9 @@ export class GameScene extends Phaser.Scene {
             { horn: driver.honked, vault: rolling || this.railManager.vaultOpen });
         if (!hit) return;
         driver.prize(hit.payout + hit.bonus, hit.heat);
-        if (hit.type === 'vault') {
-            driver.state.addStars(this.run.final ? 3 : 1);
+        if (hit.type === 'vault' || hit.type === 'recover') {
+            if (hit.type === 'vault') driver.state.addStars(this.run.final ? 2 : 1);
+            driver.state.invulnRemaining = Math.max(driver.state.invulnRemaining, 1600);
             driver.chase();
             driver.state.repair();
             driver.state.pickupNitro();
@@ -277,11 +283,66 @@ export class GameScene extends Phaser.Scene {
         this.notify(hit.bonus ? t('drive.delivery') : t('radio.' + hit.type));
     }
 
+    takeRecord(driver) {
+        const { index, landed } = driver;
+        const tape = this.sideB;
+        if (tape.claim(index, landed, this.elapsed)) {
+            driver.prize(0, 2);
+            for (const d of this.drivers) if (d.detour === 'record') d.detour = null;
+            this.notify(t(this.run.versus ? 'drive.taken' : 'drive.bSide', { n: index + 1 }));
+            sfx('tuned');
+        }
+        if (!driver.atHome) return;
+        const pay = tape.deliver(index);
+        if (!pay) return;
+        driver.prize(pay);
+        const car = this.run.collectRecord();
+        const notice = car ? t('drive.remix', { car: car.name }) : t('drive.remixBank', { cash: money(pay) });
+        this.time.delayedCall(150, () => this.notify(notice));
+        this.newPaint = car?.name;
+        sfx('secret');
+    }
+
+    exchange(driver) {
+        if (!this.split) return false;
+        const i = driver.index;
+        const other = this.drivers[1 - i];
+        const a = driver.car.visual, b = other.car.visual;
+        const gap = Math.hypot(a.x - b.x, a.y - b.y) / TILE_SIZE;
+        // Only a carrier can give up a co-op package. Rivals steal it from
+        // the other seat, and a short grace period prevents instant returns.
+        if (!driver.atHome && this.sideB.steal(i, gap, this.elapsed)) {
+            this.notify(t('drive.stolen', { n: i + 1 }));
+            driver.prize(0, 1);
+            sfx('tuned');
+            return true;
+        }
+        if (this.run.team && gap <= 1.65 && this.elapsed >= this.handoffAt && !other.atHome &&
+            this.job.handoff(i, other.index)) {
+            this.handoffAt = this.elapsed + 1400;
+            this.notify(t('drive.passed', { n: other.index + 1 }));
+            other.prize(0, 1);
+            sfx('tuned');
+            return true;
+        }
+        return false;
+    }
+
     honk(driver, sound) {
         const { car, state } = driver;
         const { x, y } = car.visual;
         sfx(sound, state.car.horn, { pan: this.split ? driver.index ? 0.5 : -0.5 : 0 });
         driver.popup(t('drive.honk'), 'white');
+        if (!car.isMoving && this.mapManager.isStationPad(car.gridX, car.gridY) &&
+            this.railManager.run.callExpress()) {
+            this.notify(t('rail.called'));
+            sfx('whistle');
+            return;
+        }
+        if (this.exchange(driver)) {
+            driver.honked = false;
+            return;
+        }
         if (sound === 'encore') this.secret('encore');
         else if (this.mapManager.isCrossing(car.gridX, car.gridY) ||
             this.railManager.train.sprites.some(s => Math.hypot(s.x - x, s.y - y) < 225)) {
@@ -344,6 +405,6 @@ export class GameScene extends Phaser.Scene {
         this.refreshHud();
         this.scene.pause();
         this.hudCamera.setVisible(false);
-        this.scene.launch('DebriefScene', { run: this.run, reason, record, clear });
+        this.scene.launch('DebriefScene', { run: this.run, reason, record, clear, paint: this.newPaint });
     }
 }

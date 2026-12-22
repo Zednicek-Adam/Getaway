@@ -16,6 +16,8 @@ const SHEETS = {
     playerCar: ['car_player.png', 64, 64],
     ...Object.fromEntries(['bolt', 'van', 'cab', 'rally', 'ghost'].map(id =>
         ['car-' + id, ['car_' + id + '.png', 64, 64]])),
+    ...Object.fromEntries(['comet', 'bolt', 'van', 'cab', 'rally', 'ghost'].map(id =>
+        ['remix-' + id, ['remix_' + id + '.png', 64, 64]])),
     dispatch: ['dispatch.png', 48, 48],
     policeCar: ['car_police.png', 64, 64],
     swatVan: ['van_swat.png', 64, 64],

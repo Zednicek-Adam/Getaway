@@ -73,6 +73,15 @@ export class Run {
         this.persist();
     }
 
+    collectRecord() {
+        const bit = 1 << this.index;
+        if (this.versus || this.progress.records & bit) return null;
+        this.progress.records |= bit;
+        this.progress.paint |= bit;
+        this.persist();
+        return CARS[this.index];
+    }
+
     discover(secret) {
         if (this.progress.secrets.includes(secret)) return false;
         this.progress.secrets.push(secret);

@@ -1,4 +1,4 @@
-"""Night Mail vehicles and the floating mission pictograms, drawn at 1x."""
+"""Midnight Frequency vehicles and the floating mission pictograms, drawn at 1x."""
 from pixelkit import Art, hexc as c, mix
 
 INK, TYRE, WINDOW, SKY, WHITE, LAMP = map(c, ('090d22', '211d34', '171f45', '5094c0', 'fff6db', 'fff693'))
@@ -14,8 +14,20 @@ PAINT = {
 }
 
 
-def car(key):
+REMIX = {
+    'comet': ('fff1c8', 'ffffff', 'a294bb', 'fa2649'),
+    'bolt':  ('ff6344', 'ffe477', '972346', 'fff3b1'),
+    'van':   ('9f56f7', 'ff9bdf', '552ba8', 'ffed7e'),
+    'cab':   ('1679c0', '6aefff', '1d2c63', 'fff3b4'),
+    'rally': ('79f4c5', 'edfff2', '1f7593', 'fa4d79'),
+    'ghost': ('ffd84a', 'fff6ac', 'b07238', '613471'),
+}
+
+
+def car(key, remix=False):
     paint, light, shade, decal, w, h = PAINT[key]
+    if remix:
+        paint, light, shade, decal = REMIX[key]
     base, rim, shadow, stripe = map(c, (paint, light, shade, decal))
     a = Art(32, 32)
     l, t = 16 - w // 2, 16 - h // 2
@@ -114,7 +126,16 @@ def car(key):
 
 def dispatch(kind):
     a = Art(24, 24)
-    if kind == 'tape':
+    if kind == 'record':
+        a.disc(12, 12, 9.5, PINK)
+        a.disc(12, 12, 8.5, WINDOW)
+        a.disc(12, 12, 7.5, INK)
+        a.disc(12, 12, 4.5, PINK)
+        a.disc(12, 12, 1.8, WHITE)
+        for i in range(2):
+            a.line(5, 11 - i, 10, 5 - i, MINT)
+            a.line(13, 19 - i, 18, 13 - i, MINT)
+    elif kind == 'tape':
         a.rect(3, 6, 18, 12, PINK)
         a.hline(4, 19, 6, WHITE)
         a.rect(5, 8, 14, 6, WHITE)

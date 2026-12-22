@@ -14,10 +14,13 @@ export function touchControlsActive() {
     return touchSeen || primaryInputIsTouch();
 }
 
+const P2_HINTS = new Set(['toast.garage', 'toast.dry', 'toast.nitro', 'drive.tune', 'drive.pickRoute']);
+
 // The variant of a control hint that names the buttons in the player's
 // hands: `${base}Pad`, `${base}Touch` or `${base}Keys`
-export function controlHint(base) {
-    if (hasGamepad()) return `${base}Pad`;
+export function controlHint(base, driver) {
+    if (hasGamepad(driver?.scene.split ? driver.index : null)) return `${base}Pad`;
+    if (driver?.index && !touchControlsActive() && P2_HINTS.has(base)) return `${base}Keys2`;
     return touchControlsActive() ? `${base}Touch` : `${base}Keys`;
 }
 

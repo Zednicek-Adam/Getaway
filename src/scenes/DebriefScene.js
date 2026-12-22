@@ -1,5 +1,5 @@
 import Phaser from 'phaser';
-import { REGIONS } from '../campaign';
+import { REGIONS, carTexture } from '../campaign';
 import { formatDuration, BEST_STATS } from '../bests';
 import { useStage, stageOffset } from '../screen';
 import { UI_COLORS as C, dim, money, panel, toCss, type } from '../ui/ui';
@@ -69,9 +69,15 @@ export class DebriefScene extends Phaser.Scene {
             line(this, 500 + i * 282, 258, (on ? '+  ' : '-  ') + t('result.' + key), 28, on ? C.cyan : C.faint, 249);
         }
         if (reward) {
-            this.add.image(386, 337, 'car-' + reward.id, 2).setScale(1.48);
+            this.add.image(386, 337, carTexture(reward, run.progress), 2).setScale(1.48);
             line(this, 670, 337, t('result.reward', { car: reward.name }), 32, toCss(reward.color), 454);
-        } else line(this, 640, 337, t(run.final ? 'result.end' : 'result.saved'), 29, C.dim, 1090);
+        } else {
+            const paint = this.dataIn.paint;
+            const { lives, maxLives } = run.states[0];
+            const caption = run.final ? 'result.encore' : lives >= maxLives ? 'result.limit' : 'result.saved';
+            line(this, 640, 337, paint ? t('drive.remix', { car: paint }) : t(caption),
+                29, paint ? C.cyan : C.dim, 1090);
+        }
     }
 
     next(run) {
@@ -90,7 +96,7 @@ export class DebriefScene extends Phaser.Scene {
             const s = run.states[i];
             panel(this, x - 270, 242, 540, 479, record.winner === i + 1 ? 'gold' : 'steel');
             line(this, x, 325, 'P' + (i + 1) + '    /    ' + s.car.name, 37, color, 480);
-            this.add.image(x, 463, s.car.id === 'comet' ? 'playerCar' : 'car-' + s.car.id, 2).setScale(4.2);
+            this.add.image(x, 463, carTexture(s.car, run.progress), 2).setScale(4.2);
             line(this, x, 593, t('result.banked'), 27, C.dim, 440);
             line(this, x, 648, money(v), 56, color, 460);
         });

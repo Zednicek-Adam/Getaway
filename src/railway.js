@@ -233,6 +233,7 @@ export class TrainRun {
         this.lap = 0;
         this.bullion = false;
         this.breached = false;
+        this.express = false;
 
         // The head stops 1.5 tiles past the platform cell's middle, which puts
         // the bullion car (second in line) right alongside the platform
@@ -258,6 +259,17 @@ export class TrainRun {
         if (!this.moving) this.dwellRemaining = Math.max(this.dwellRemaining, this.cfg.BULLION_DWELL_MS);
     }
 
+    // The engineer can run a priority service on request. Only the
+    // distance remaining to this platform is accelerated, including in
+    // gate ETAs, so a call cannot shorten a later crossing's warning.
+    callExpress() {
+        if (this.express || this.stopArc === null || !this.moving || !this.bullion) return false;
+        this.express = true;
+        return true;
+    }
+
+    get tileMs() { return this.cfg.MS_PER_TILE / (this.express ? 2 : 1); }
+
     // One rolling robbery per train, even if both drivers hit it together.
     breach() {
         if (this.breached || !this.moving) return false;
@@ -269,7 +281,7 @@ export class TrainRun {
         if (this.stopArc === null) return Infinity;
         if (this.vaultOpen) return 0;
         const lapTime = this.line.arcLength * this.cfg.MS_PER_TILE;
-        const toStop = (this.stopArc - this.head) * this.cfg.MS_PER_TILE;
+        const toStop = (this.stopArc - this.head) * this.tileMs;
         const lap = this.lap + (this.moving ? 0 : 1);
         const ordinary = this.moving && this.bullion ? 0 :
             this.cfg.BULLION_EVERY - 1 - lap % this.cfg.BULLION_EVERY;
@@ -296,8 +308,9 @@ export class TrainRun {
             if (this.bullion) events.push('bullionLap');
         }
 
-        const advance = delta / this.cfg.MS_PER_TILE;
+        const advance = delta / this.tileMs;
         if (this.stopArc !== null && this.head + advance >= this.stopArc) {
+            this.express = false;
             this.head = this.stopArc;
             this.stopArc += this.line.arcLength;
             this.dwellRemaining = this.dwellFor(this.bullion);
@@ -325,7 +338,8 @@ export class TrainRun {
     // ms until the locomotive's nose reaches cell i (station stops included)
     msUntilArrival(i) {
         const dist = this.line.wrapArc(this.line.arcStart[i] - this.head);
-        let ms = dist * this.cfg.MS_PER_TILE;
+        const expressPart = this.express ? Math.min(dist, this.stopArc - this.head) : 0;
+        let ms = expressPart * this.tileMs + (dist - expressPart) * this.cfg.MS_PER_TILE;
         if (!this.moving) ms += this.dwellRemaining;
         else if (this.stopArc !== null && this.stopArc - this.head <= dist) ms += this.dwellFor(this.bullion);
         return ms;

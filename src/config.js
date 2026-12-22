@@ -20,7 +20,7 @@ export const CONFIG = {
 
     FUEL: {
         MAX: 100,
-        DRAIN_PER_SEC: 1,     // % per second while moving
+        DRAIN_PER_SEC: 1.7,     // % per second while moving
         PICKUP_AMOUNT: 35,    // fuel collectible refill
         REFUEL_PER_SEC: 25,   // station refuel rate
         PRICE: 1,             // $ per fuel unit; carried cash pays first, then the bank. No cash, no gas.

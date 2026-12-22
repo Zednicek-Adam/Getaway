@@ -1534,7 +1534,8 @@
   "vault": 7,
   "home": 8,
   "air": 9,
-  "cat": 10
+  "cat": 10,
+  "record": 11
  },
  "pickups": {
   "coin": 0,

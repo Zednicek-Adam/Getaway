@@ -1,10 +1,11 @@
 import Phaser from 'phaser';
 import { getBrowserStorage, loadSave, writeSave } from '../storage';
-import { CARS, REGIONS, isTeam, isStory, settingsFor } from '../campaign';
+import { CARS, REGIONS, carTexture, isTeam, isStory, settingsFor } from '../campaign';
 import { formatDuration } from '../bests';
 import { useStage, stageOffset } from '../screen';
 import { UI_COLORS as C, cityBackdrop, dim, panel, toCss, type } from '../ui/ui';
 import { bindMenu, choice, hitArea, line } from '../ui/radio';
+import { bindPad } from '../gamepad';
 import { controlHint } from '../ui/touchControls';
 import { t } from '../i18n';
 import { sfx, playMusic } from '../audio/sound';
@@ -46,6 +47,9 @@ export class RouteScene extends Phaser.Scene {
         dim(this, 0.81);
         this.content = this.add.layer();
         this.draw();
+        const repaint = () => this.paint(this.focus === 3 ? 1 : 0);
+        this.input.keyboard.on('keydown-X', e => { if (!e.repeat) repaint(); });
+        bindPad(this, { x: repaint });
         bindMenu(this, {
             up: () => this.shift(-1), down: () => this.shift(1),
             left: () => this.change(this.focus, -1), right: () => this.change(this.focus, 1),
@@ -81,6 +85,21 @@ export class RouteScene extends Phaser.Scene {
     lock(i) {
         sfx('denied');
         this.draw(t('route.lock', { name: t('region.' + REGIONS[i - 1].id) }));
+    }
+
+    paint(i) {
+        const car = this.cars[i];
+        const bit = 1 << car;
+        if (!(this.progress.records & bit)) {
+            sfx('denied');
+            this.draw(t('route.paintAt', { name: t('region.' + REGIONS[car].id) }));
+            return;
+        }
+        this.focus = 2 + i;
+        this.progress.paint ^= bit;
+        writeSave(this.storage, this.save);
+        sfx('tuned');
+        this.draw(t(this.progress.paint & bit ? 'route.paint' : 'route.default'));
     }
 
     back() {
@@ -155,7 +174,9 @@ export class RouteScene extends Phaser.Scene {
 
         const unlock = CARS.find(c => c.clears > progress.cleared);
         const goal = unlock && t('route.nextCar', { name: t('region.' + REGIONS[unlock.clears - 1].id) });
-        const detail = mode === 'crew' ? t('route.coop') : goal;
+        const record = t(progress.records & (1 << index) ? 'route.recorded' : 'route.record', { car: CARS[index].name });
+        const detail = mode === 'crew' ? t('route.coop') : mode === 'rivals' ? t('drive.duel') :
+            (goal ? goal + '      /      ' : '') + record;
         if (hint || detail) line(this, 640, large ? 1115 : 774, hint || detail, large ? 37 : 24,
             hint ? C.orange : C.dim, 1150);
 
@@ -187,7 +208,10 @@ export class RouteScene extends Phaser.Scene {
         const mid = tight ? x + 135 : x + 240;
         const yy = y + h / 2;
         const size = large ? 4.1 : tight ? 2.45 : 3.4;
-        this.add.image(mid, yy, car.id === 'comet' ? 'playerCar' : 'car-' + car.id, 2).setScale(size);
+        const painted = this.progress.records & (1 << this.cars[i]);
+        this.add.image(mid, yy - (painted ? 9 : 0), carTexture(car, this.progress), 2).setScale(size);
+        if (painted) line(this, mid, yy + (large ? 92 : 63), t('route.skin'), large ? 25 : 18,
+            C.gold, tight ? 145 : 262);
         const tx = tight ? x + 224 : x + 400;
         const space = w - (tx - x) - (large ? 112 : 68);
         const player = team ? t('route.p' + (i + 1)) : t('route.car');
@@ -196,6 +220,7 @@ export class RouteScene extends Phaser.Scene {
         line(this, tx, yy - (large ? 31 : 17), car.name, large ? 50 : 36, toCss(car.color), space, 0);
         line(this, tx, yy + (large ? 27 : 21), t('car.' + car.id), large ? 33 : 25, C.white, space, 0);
         line(this, tx, yy + (large ? 78 : 57), specs, large ? 31 : 22, C.dim, space, 0);
-        hitArea(this, x + w / 2, yy, w - (large ? 250 : 168), h, () => this.change(2 + i, 1));
+        hitArea(this, mid, yy, tight ? 139 : 266, h, () => this.paint(i));
+        hitArea(this, tx + space / 2, yy, space, h, () => this.change(2 + i, 1));
     }
 }

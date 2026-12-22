@@ -94,7 +94,7 @@ export class DriveSoundscape {
             sfx('whistle', 1, { pan: mix.pan, level: 0.7 });
         }
         if (moving && mix.level > 0.05 && elapsed >= this.nextClack) {
-            this.nextClack = elapsed + (scene.run.region.railSpeed ?? 180) * 1.6;
+            this.nextClack = elapsed + rail.run.tileMs * 1.6;
             sfx('clack', 1, mix);
         }
         if (elapsed < this.nextBell) return;

@@ -357,12 +357,17 @@ export class GameState {
     // maxes only grow, so existing counts stay valid (buying armor raises the
     // cap; the points still have to be picked up).
     applyUpgrades(upgrades) {
-        const stats = statsForUpgrades(upgrades);
-        this.moveDuration = Math.round(stats.moveDuration * this.car.speed);
-        this.maxFuel = stats.maxFuel + this.car.tank - CONFIG.FUEL.MAX;
-        this.maxArmor = stats.maxArmor + this.car.plates - CONFIG.DAMAGE.MAX_ARMOR;
-        this.maxBombs = stats.maxBombs + (this.car.bombs ?? 0);
-        this.maxRockets = stats.maxRockets;
+        Object.assign(this, statsForUpgrades(upgrades, this.car));
+    }
+
+    // Only a paid upgrade supplies the extra capacity. Reapplying stats on
+    // load or resize must never mint ammo.
+    install(upgrades, track) {
+        this.applyUpgrades(upgrades);
+        if (track === 'fuelTank') this.fuel = this.maxFuel;
+        if (track === 'armor') this.repair();
+        if (track === 'bombBay') this.pickupBomb();
+        if (track === 'rocketRack') this.pickupRocket();
     }
 
     addStars(count) {

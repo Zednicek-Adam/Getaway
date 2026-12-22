@@ -34,10 +34,9 @@ const config = {
     mode: Phaser.Scale.FIT,
     autoCenter: Phaser.Scale.CENTER_BOTH,
   },
-  // Two thumbs at once: one swiping to steer while the other taps a touch
-  // button. Phaser tracks a single touch unless asked for more.
+  // Both drivers can steer and use an item at the same time.
   input: {
-    activePointers: 3,
+    activePointers: 4,
   },
   physics: {
     default: 'arcade',

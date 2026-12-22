@@ -1,12 +1,8 @@
 // Game canvas size, and the fixed-layout "stage" the menus are drawn on.
 //
-// On a desktop the canvas is always the 1280x960 design size, letterboxed by
-// Phaser's FIT. A phone screen is a very different shape (about 2.2:1 held
-// sideways, 1:2.2 upright), so there the canvas takes the screen's shape
-// instead: the design size is kept on the short side and the long side grows
-// until it fills the page. The map simply shows more road; the HUD lays itself
-// out from the live size. Menus stay laid out at 1280x960, centred, with
-// their backdrop stretched to the edges (useStage).
+// The canvas fills the window. Keep at least one full design stage
+// visible as it grows to match the aspect ratio. Menus centre that stage
+// while the driving cameras show more road on the longer axis.
 
 export const STAGE_WIDTH = 1280;
 export const STAGE_HEIGHT = 960;

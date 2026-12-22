@@ -3,15 +3,15 @@ import { CONFIG } from './config';
 
 // Resolve the five derived stats from a per-track upgrade-level map.
 // `upgrades` may be undefined or missing keys — treat those as level 0.
-export function statsForUpgrades(upgrades) {
+export function statsForUpgrades(upgrades, car = {}) {
     const u = upgrades || {};
     const tracks = CONFIG.GARAGE.TRACKS;
     const at = (track) => tracks[track].values[u[track] || 0];
     return {
-        moveDuration: at('engine'),
-        maxFuel: at('fuelTank'),
-        maxArmor: at('armor'),
-        maxBombs: at('bombBay'),
+        moveDuration: Math.round(at('engine') * (car.speed ?? 1)),
+        maxFuel: at('fuelTank') + (car.tank ?? CONFIG.FUEL.MAX) - CONFIG.FUEL.MAX,
+        maxArmor: at('armor') + (car.plates ?? CONFIG.DAMAGE.MAX_ARMOR) - CONFIG.DAMAGE.MAX_ARMOR,
+        maxBombs: at('bombBay') + (car.bombs ?? 0),
         maxRockets: at('rocketRack'),
     };
 }
