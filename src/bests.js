@@ -1,6 +1,6 @@
-// Run summary and personal bests (issue #17, idea 1)..
+// Run summary and personal bests (issue #17, idea 1).
 //
-// GameState counts a run as it goes (newRunStats). When the run ends,
+// The world counts a run as it goes (newRunStats). When the run ends,
 // summarizeRun turns those counters into the whole numbers the game-over
 // panel shows, recordBests folds them into the save's `bests`, and
 // recordTopRun files the whole run in the save's `topRuns` list, under a
@@ -35,6 +35,7 @@ export function newRunStats() {
         nearMisses: 0,
         outplayed: 0,
         smashed: 0,
+        railroaded: 0,
         trainHits: 0,
         trainsBeaten: 0,
         railRides: 0,

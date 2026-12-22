@@ -1,7 +1,7 @@
 import { CONFIG } from './config';
 import { Mover, roamPick } from './mover';
 import { DIRS, DX, DY, dirOf } from './dirs';
-import { nextStep } from '../pathfinding';
+import { nextStep, nextStepOnIce } from '../pathfinding';
 import { isOpposite } from '../turnQueue';
 
 // The police: how many, how fast, where they're going. The fleet is
@@ -114,10 +114,11 @@ export class Police {
         if (w.chase > 0 && row.ai !== 'roam') {
             const goal = this.goalFor(u, row.ai);
             if (goal) {
-                const next = nextStep(
-                    (x, y) => w.map.isRoad(x, y) && !w.map.isBase(x, y) && !this.roadblockAt(x, y) && !w.bridgeUp(x, y),
-                    u.x, u.y, u.behind(), goal.x, goal.y,
-                    { uturnPenalty: CONFIG.POLICE.UTURN_PENALTY, maxNodes: 900 });
+                const road = (x, y) => w.map.isRoad(x, y) && !w.map.isBase(x, y) && !this.roadblockAt(x, y) && !w.bridgeUp(x, y);
+                const uturnPenalty = CONFIG.POLICE.UTURN_PENALTY;
+                const next = w.map.ice.size > 0
+                    ? nextStepOnIce(road, (x, y) => w.map.isIce(x, y), u.x, u.y, u.behind(), goal.x, goal.y, { uturnPenalty })
+                    : nextStep(road, u.x, u.y, u.behind(), goal.x, goal.y, { uturnPenalty, maxNodes: 900 });
                 if (next) {
                     const dir = dirOf(next.x - u.x, next.y - u.y);
                     if (open.includes(dir)) return dir;

@@ -7,13 +7,15 @@ import { stockUpgrades } from '../garage';
 import { newRunStats } from '../bests';
 import { money } from '../ui/dom';
 import { t } from '../i18n';
+import { dailySeed } from '../daily';
 
 // One sitting: a story chapter, a free run down as much of the line as it
 // lasts, or a versus round. It makes the worlds, carries the run from one to
 // the next and tells the HUD what to aim for.
 //
 // setup: { mode, chapter, region, players: [{ car, paint, team, name, bot }],
-//          locals: [world index of each driver on this screen], seed }
+//          locals: [world index of each driver on this screen], seed,
+//          daily: the day, on today's train }
 
 export class Session {
     constructor(setup, checkpoint = null) {
@@ -26,7 +28,7 @@ export class Session {
         this.wallet = checkpoint ? { bank: checkpoint.bank, upgrades: { ...checkpoint.upgrades } } : { bank: 0, upgrades: stockUpgrades() };
         this.run = newRunStats();
         this.carry = null;
-        this.build(setup.seed ?? randomSeed());
+        this.build(setup.seed ?? this.freshSeed());
     }
 
     get chapter() { return this.mode === 'story' ? CHAPTERS[this.setup.chapter] : null; }
@@ -43,6 +45,9 @@ export class Session {
             payRate: 1 + (this.mode === 'line' ? CONFIG.LINE.PAY_STEP * this.stop : 0),
         };
     }
+
+    // Today's train is the same for everyone at every stop
+    freshSeed() { return this.setup.daily ? dailySeed(this.setup.daily, this.legs) : randomSeed(); }
 
     build(seed) {
         this.seed = seed;
@@ -61,7 +66,7 @@ export class Session {
         this.carry.forEach((c) => { if (c.out) { c.out = false; c.lives = 1; } });
         this.stop++;
         this.legs++;
-        this.build(randomSeed());
+        this.build(this.freshSeed());
     }
 
     canShop(p) {

@@ -6,6 +6,8 @@ import { REGIONS } from '../core/regions';
 import { CARS, PAINTS } from '../core/cars';
 import { CHAPTERS } from '../core/story';
 import { CONFIG } from '../core/config';
+import { STAMPS } from '../stamps';
+import { dailyRegion, dayKey } from '../daily';
 import { isUnlocked, regionOpen, unlockHint } from '../progress';
 import { TRACKS, priceForNextLevel, canPurchase } from '../garage';
 import { BEST_STATS, summarizeRun, formatDuration, filterRunNameInput, RUN_NAME_MAX } from '../bests';
@@ -26,7 +28,7 @@ export function title(app) {
     const story = save.story;
     const rows = [
         ['18:05', 'story', story ? (story.chapter >= CHAPTERS.length ? t('note.done') : t('note.continue', { n: story.chapter + 1 })) : t('note.new'), () => storyMenu(app)],
-        ['18:20', 'line', save.topRuns.length ? t('note.line', { amount: money(save.topRuns[0].banked) }) : t('note.lineNew'), () => route(app, (region) => app.startLine(region))],
+        ['18:20', 'line', save.topRuns.length ? t('note.line', { amount: money(save.topRuns[0].banked) }) : t('note.lineNew'), () => route(app, (region) => app.startLine(region), () => app.title(), true)],
         ['18:35', 'duo', t('note.duo'), () => duo(app)],
         ['18:50', 'online', t('note.online'), () => app.online()],
         ['19:05', 'garage', t('note.garage', { n: CARS.filter((c) => isUnlocked(save, c.unlock)).length, total: CARS.length }), () => garage(app, 0, () => app.title())],
@@ -89,9 +91,13 @@ function portrait(who) {
     return c;
 }
 
-export function route(app, go, back = () => app.title()) {
+export function route(app, go, back = () => app.title(), daily = false) {
+    const day = dayKey();
+    const best = app.save.daily?.day === day ? app.save.daily.banked : 0;
+    const today = daily && h('button.today', { onclick: () => app.startDaily() },
+        h('b', t('daily.title')), h('span', `${day.split('-').reverse().join('.')}  ${t(`region.${dailyRegion(day)}`)}`), h('small', best ? t('note.line', { amount: money(best) }) : t('daily.text')));
     const el = panel('.sheet', heading(t('route.title')), h('p.lead', t('route.pick')), line(app, { pick: go }),
-        h('p.tip', t('route.rules')), h('div.actions', backBtn(app, back)));
+        h('p.tip', t('route.rules')), today, h('div.actions', backBtn(app, back)));
     const tip = el.querySelector('.tip');
     el.addEventListener('focusin', (e) => { const id = e.target.dataset?.region; tip.textContent = id ? t(`region.${id}.tip`) : t('route.rules'); });
     app.ui.show(el, { back });
@@ -150,8 +156,11 @@ export function garage(app, who, back) {
         paints.replaceChildren(...PAINTS.map((p) => {
             const ok = isUnlocked(save, p.unlock);
             return h(`button.paint${save[paintKey] === p.id ? '.on' : ''}${ok ? '' : '.shut'}`, {
-                disabled: !ok, title: ok ? t(`paint.${p.id}`) : t(unlockHint(p.unlock)), 'aria-label': t(`paint.${p.id}`), vars: { '--c': `#${p.hex.toString(16).padStart(6, '0')}` },
-                onclick: () => { save[paintKey] = p.id; app.persist(); refresh(); paints.querySelector('.on')?.focus(); },
+                title: ok ? t(`paint.${p.id}`) : t(unlockHint(p.unlock)), 'aria-label': t(`paint.${p.id}`), vars: { '--c': `#${p.hex.toString(16).padStart(6, '0')}` },
+                onclick: () => {
+                    if (!ok) { text.textContent = t(unlockHint(p.unlock)); app.sound.play('denied'); return; }
+                    save[paintKey] = p.id; app.persist(); refresh(); paints.querySelector('.on')?.focus();
+                },
             });
         }));
     };
@@ -256,6 +265,13 @@ export function records(app) {
         h('div.twocol',
             h('section', h('h3', t('records.top')), save.topRuns.length === 0 ? h('p', t('records.none')) : h('table', save.topRuns.map((r, i) => h('tr', h('td', `${i + 1}`), h('td', r.name), h('td', formatDuration(r.timeSurvived)), h('td.num', money(r.banked)))))),
             h('section', h('h3', t('records.bests')), h('table', BEST_STATS.map(({ key, kind }) => h('tr', h('td', t(`stat.${key}`)), h('td.num', format(kind, save.bests[key]))))))),
+        h('div.actions', btn(`${t('stamps.title')} ${save.stamps.length}/${STAMPS.length}`, () => stamps(app)), backBtn(app, back))), { back });
+}
+
+export function stamps(app) {
+    const back = () => records(app);
+    app.ui.show(panel('.sheet', heading(t('stamps.title')), h('p.lead', t('stamps.text')),
+        h('div.stamps', STAMPS.map(({ id }) => h(`div.punch${app.save.stamps.includes(id) ? '.got' : ''}`, h('b', t(`stamp.${id}`)), h('span', t(`stamp.${id}.text`))))),
         h('div.actions', backBtn(app, back))), { back });
 }
 
@@ -300,8 +316,16 @@ export function dialogue(app, lines, done, { place = null } = {}) {
 
 const barcode = () => h('i.barcode', Array.from({ length: 34 }, () => h('i', { style: { width: `${1 + Math.floor(Math.random() * 3)}px` } })));
 
+// Put the result on the clipboard, for showing off
+function shareBtn(text) {
+    const b = btn(t('end.share'), async () => {
+        try { await navigator.clipboard.writeText(text); b.textContent = t('net.copied'); } catch { b.textContent = t('end.shareFail'); }
+    });
+    return b;
+}
+
 // The stub every run ends on. opts: { title, stamp, sub, rows: [[label, value, best?]], name, actions, extra }
-export function ticket(app, { title: head, sub, stamp, rows, extra, actions, name, good = false }) {
+export function ticket(app, { title: head, sub, stamp, rows, extra, actions, name, share, good = false }) {
     let field = null;
     const submit = () => { if (field) name.save(field.value); };
     if (name) {
@@ -320,7 +344,7 @@ export function ticket(app, { title: head, sub, stamp, rows, extra, actions, nam
                 name && h('label.name', h('span', `${t('end.place', { n: name.rank })}. ${t('end.name')}`), field)),
             h('div.tear', barcode(), h('span', `NO. ${String(app.save.runsPlayed).padStart(5, '0')}`)),
             h('i.stamp', stamp)),
-        h('div.actions', actions.map(([label, fn, cls]) => btn(label, () => { submit(); fn(); }, cls ?? ''))));
+        h('div.actions', actions.map(([label, fn, cls]) => btn(label, () => { submit(); fn(); }, cls ?? '')), share && shareBtn(share)));
     app.ui.show(el, { focus: '.actions .btn', back: actions[actions.length - 1][1], submit: () => { submit(); el.querySelector('.actions .btn').focus(); } });
     setTimeout(() => app.sound.play('punch', { guard: 0 }), 420);
     return el;

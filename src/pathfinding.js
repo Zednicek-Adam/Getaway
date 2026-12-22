@@ -158,3 +158,32 @@ export function nextStep(isWalkable, startX, startY, behind, endX, endY, { uturn
     }
     return first;
 }
+
+const STEPS = [[0, -1], [0, 1], [-1, 0], [1, 0]];
+
+// nextStep for icy streets. A car can't turn on ice, so which way it's heading
+// matters as much as where it is: the same tile is searched once per heading.
+export function nextStepOnIce(isWalkable, isIce, startX, startY, behind, endX, endY, { uturnPenalty = 0, maxNodes = 4000 } = {}) {
+    const heap = new MinHeap();
+    const best = new Map(); // "x,y,heading" -> cost
+    const heading = behind ? STEPS.findIndex(([dx, dy]) => startX - dx === behind.x && startY - dy === behind.y) : -1;
+    heap.push({ x: startX, y: startY, d: heading, g: 0, f: 0, first: null });
+    for (let n = 0; heap.size > 0 && n < maxNodes; n++) {
+        const c = heap.pop();
+        if (c.x === endX && c.y === endY) return c.first;
+        for (let d = 0; d < 4; d++) {
+            const [dx, dy] = STEPS[d];
+            const x = c.x + dx, y = c.y + dy;
+            if (!isWalkable(x, y)) continue;
+            // Straight on is the only way off ice, unless something's in the way
+            if (d !== c.d && c.d >= 0 && isIce(c.x, c.y) && isWalkable(c.x + STEPS[c.d][0], c.y + STEPS[c.d][1])) continue;
+            const back = c.d >= 0 && dx === -STEPS[c.d][0] && dy === -STEPS[c.d][1];
+            const g = c.g + 1 + (back ? uturnPenalty : 0);
+            const key = `${x},${y},${d}`;
+            if (g >= (best.get(key) ?? Infinity)) continue;
+            best.set(key, g);
+            heap.push({ x, y, d, g, f: g + Math.abs(x - endX) + Math.abs(y - endY), first: c.first ?? { x, y } });
+        }
+    }
+    return null;
+}

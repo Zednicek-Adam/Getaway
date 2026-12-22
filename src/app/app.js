@@ -6,7 +6,10 @@ import { CARS } from '../core/cars';
 import { CONFIG } from '../core/config';
 import { randomSeed } from '../core/rng';
 import { stockUpgrades } from '../garage';
-import { recordBests, recordTopRun, renameTopRun, summarizeRun } from '../bests';
+import { formatDuration, recordBests, recordTopRun, renameTopRun, summarizeRun } from '../bests';
+import { dailyRegion, dayKey, shareText } from '../daily';
+import { newStamps } from '../stamps';
+import { regionOpen } from '../progress';
 import { getBrowserStorage, loadSave, writeSave } from '../storage';
 import { initLanguage, t } from '../i18n';
 import { Engine } from '../audio/engine';
@@ -150,6 +153,12 @@ export class App {
 
     startStory(chapter, { coop = false } = {}) {
         this.begin({ mode: 'story', chapter, players: this.crewOf(coop), locals: coop ? this.seats : [0] }, this.save.story ?? { bank: 0, upgrades: stockUpgrades() });
+    }
+
+    // The same run for everybody, so the same car too
+    startDaily() {
+        const day = dayKey();
+        this.begin({ mode: 'line', daily: day, region: dailyRegion(day), players: [this.driver(0, { car: 'brick' })], locals: [0] });
     }
 
     startLine(region, coop = false) {
@@ -317,6 +326,7 @@ export class App {
         const good = over.result === 'cleared' || over.result === 'win' || over.result === 'robbers';
         this.sound.play(good ? 'cleared' : 'failed');
         this.huds.forEach((hud) => hud.el.classList.add('fade'));
+        this.checkStamps();
         const token = this.ending = {};
         setTimeout(() => {
             if (this.ending !== token || this.session !== s) return;
@@ -372,7 +382,8 @@ export class App {
 
     endLine(s, over) {
         if (over.result === 'cleared') {
-            const car = s.region.id === 'terminus' ? null : this.markDone(s.region.id);
+            // Today's train can stop anywhere, but it doesn't open a stop you haven't reached
+            const car = s.region.id === 'terminus' || !regionOpen(this.save, s.region.id) ? null : this.markDone(s.region.id);
             const at = (s.stop % REGIONS.length) + 1;
             const go = () => {
                 s.nextStop();
@@ -392,9 +403,16 @@ export class App {
             return;
         }
         const { newBests, rank, name } = this.fileRun(s);
+        const day = s.setup.daily;
+        if (day && s.run.banked > (this.save.daily?.day === day ? this.save.daily.banked : 0)) { this.save.daily = { day, banked: s.run.banked }; this.persist(); }
+        const text = shareText({
+            name: `${t('title.the')} ${t('title.name')}: ${t('title.sub')}`, day, banked: money(s.run.banked), stops: s.legs, time: formatDuration(s.run.survivedMs / 1000),
+            url: location.origin + location.pathname, words: { daily: t('daily.title'), line: t('route.title'), stops: t('end.stops') },
+        });
         screens.ticket(this, {
             title: t('end.busted'), sub: `${t(`region.${s.region.id}`)}. ${t('end.stops')}: ${s.legs}`, stamp: t('toast.busted'), rows: screens.runRows(s.run, newBests),
             name: rank && !this.net ? { rank, value: name, save: (v) => { this.save.topRuns = renameTopRun(this.save.topRuns, rank, v); this.persist(); } } : null,
+            share: text,
             actions: [[t('end.again'), () => this.again(), '.go'], [t('end.board'), () => { this.net?.close(); this.net = null; this.title(); }, '.ghost']],
         });
     }
@@ -415,6 +433,17 @@ export class App {
         if (this.net) { this.net.again(); return; }
         const { mode, region } = this.setup;
         if (mode === 'duel' || mode === 'hotbag') this.begin(this.versus(mode, region)); else this.restart();
+    }
+
+    checkStamps() {
+        const s = this.session;
+        if (!s || this.net?.guest || (s.mode !== 'story' && s.mode !== 'line')) return;
+        for (const id of newStamps(s, this.save)) {
+            this.save.stamps.push(id);
+            this.persist();
+            this.sound.play('punch', { guard: 0 });
+            this.huds.forEach((hud) => hud.toast(`${t('stamps.new')}: ${t(`stamp.${id}`)}`, '.gold.long', `stamp-${id}`));
+        }
     }
 
     // --- secrets ------------------------------------------------------------------------------------
@@ -488,6 +517,8 @@ export class App {
                 this.net?.hostTick?.(dt, events);
                 for (const p of s.world.players) if (!this.net?.guest) p.h = s.world.airHeight(p);
                 for (const e of events) this.happen(e);
+                this.stampIn = (this.stampIn ?? 1) - dt;
+                if (this.stampIn <= 0) { this.stampIn = 1; this.checkStamps(); }
                 this.scape.update(s.world, s.locals.map((i) => s.world.players[i]), dt);
             } else if (this.scape.loops.size && !this.net) this.scape.stop();
             this.view.setMarkers(this.hold ? [] : s.locals.flatMap((i) => s.markers(i)).slice(0, 8));

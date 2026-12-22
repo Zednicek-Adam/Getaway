@@ -22,6 +22,8 @@ export const PAINTS = [
     { id: 'violet', hex: 0x8a5ce0 },
     { id: 'bone', hex: 0xece4d2 },
     { id: 'ink', hex: 0x2b2d3f },
+    { id: 'claret', hex: 0x8a1f45, unlock: 'stamps:5' },
+    { id: 'glacier', hex: 0xb5ecff, unlock: 'stamps:10' },
     { id: 'gold', hex: 0xffc21f, unlock: 'terminus' },
     { id: 'phosphor', hex: 0x38ff8c, unlock: 'secret:konami' },
 ];

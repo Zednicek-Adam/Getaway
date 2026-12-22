@@ -1,5 +1,5 @@
 import { DIRS, DX, DY, dirOf } from './dirs';
-import { nextStep } from '../pathfinding';
+import { nextStep, nextStepOnIce } from '../pathfinding';
 import { oppositeOf } from '../turnQueue';
 
 // A driver without a person: rivals in Hot Bag, the demo behind the title
@@ -64,6 +64,11 @@ function route(w, p, at, goal) {
     const clear = (x, y) => road(x, y) && !(threats.some((u) =>
         (Math.abs(u.tx - x) + Math.abs(u.ty - y) <= 1) && Math.abs(u.tx - at.x) + Math.abs(u.ty - at.y) <= 6));
     const behind = { x: at.x - DX[p.dir], y: at.y - DY[p.dir] };
+    if (w.map.ice.size > 0) {
+        const icy = (x, y) => w.map.isIce(x, y);
+        return nextStepOnIce(clear, icy, at.x, at.y, behind, goal.x, goal.y, { uturnPenalty: 5 }) ??
+            nextStepOnIce(road, icy, at.x, at.y, behind, goal.x, goal.y, { uturnPenalty: 5 });
+    }
     const opts = { uturnPenalty: 5, maxNodes: 1500 };
     return nextStep(clear, at.x, at.y, behind, goal.x, goal.y, opts) ??
         nextStep(road, at.x, at.y, behind, goal.x, goal.y, opts);

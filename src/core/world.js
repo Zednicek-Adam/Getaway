@@ -841,6 +841,7 @@ export class World {
         if (!this.police.damage(u, power, cause)) return false;
         this.run.policeDestroyed++;
         if (p) {
+            if (cause === 'train') this.run.railroaded++;
             this.earn(p, pay, { links: 3, text: cause === 'train' ? 'railroaded' : cause === 'outplayed' ? 'outplayed' : 'takedown' });
             this.crime(1.5);
         }

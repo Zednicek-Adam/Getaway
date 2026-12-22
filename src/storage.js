@@ -9,6 +9,7 @@ import { sanitizeUpgrades } from './garage';
 import { REGIONS } from './core/regions';
 import { CARS, PAINTS } from './core/cars';
 import { CHAPTERS } from './core/story';
+import { STAMPS } from './stamps';
 
 export const SAVE_KEY = 'getaway-save';
 export const SAVE_VERSION = 1;
@@ -21,6 +22,8 @@ export function defaultSave() {
         runsPlayed: 0, // every run ever ended; numbers the default run names
         done: [],      // stops left behind by train: opens the next one
         secrets: [],   // Easter eggs found
+        stamps: [],    // see stamps.js
+        daily: null,   // { day, banked }: the best run on today's train
         story: null,   // { chapter, bank, upgrades } at the last stop reached
         car: 'brick',
         paint: 'red',
@@ -58,6 +61,8 @@ export function sanitizeSave(raw) {
         runsPlayed: Number.isFinite(runsPlayed) && runsPlayed > 0 ? runsPlayed : 0,
         done: only(raw.done, (id) => REGIONS.some((r) => r.id === id)),
         secrets: only(raw.secrets, (id) => typeof id === 'string' && id.length < 20),
+        stamps: only(raw.stamps, (id) => STAMPS.some((s) => s.id === id)),
+        daily: /^\d{4}-\d\d-\d\d$/.test(raw.daily?.day) && raw.daily.banked > 0 ? { day: raw.daily.day, banked: Math.floor(Number(raw.daily.banked)) || 0 } : null,
         story: raw.story ? sanitizeStory(raw.story) : null,
         car: oneOf(raw.car, CARS.map((c) => c.id), 'brick'),
         paint: oneOf(raw.paint, PAINTS.map((c) => c.id), 'red'),

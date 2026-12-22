@@ -332,7 +332,7 @@ function waterMesh(map, look) {
                 float b = n(p * 3.4 - vec2(uTime * .4, -uTime * .3));
                 float k = a * .65 + b * .35;
                 vec3 c = mix(deep * .62, deep * 1.05, smoothstep(.3, .6, k));
-                c = mix(c, sky, smoothstep(.6, .64, k) * .45);
+                c = mix(c, sky, smoothstep(.64, .68, k) * .16);
                 c = mix(c, foam, step(.79, k) * .55);
                 c = mix(c, fogColor, smoothstep(fogNear, fogFar, d) * .9);
                 gl_FragColor = vec4(c, 1.0);
