@@ -98,8 +98,8 @@ function tree(b, x, z, rng, kind = 'round', s = 1) {
         b.cyl(x, KERB, z, 0.05, 0.04, 0.16, '#5a4030', { n: 5 });
         for (let i = 0; i < 3; i++) {
             const y = KERB + 0.12 + i * 0.22 * h, r = (0.3 - i * 0.075) * s;
-            b.cyl(x, y, z, r, 0.02, 0.36 * h, c[i], { n: 6 });
-            if (kind === 'snowpine') b.cyl(x, y + 0.16 * h, z, r * 0.62, 0.01, 0.22 * h, '#eef6ff', { n: 6 });
+            b.cone(x, y, z, r, 0.36 * h, c[i]);
+            if (kind === 'snowpine') b.cone(x, y + 0.16 * h, z, r * 0.62, 0.22 * h, '#eef6ff');
         }
         return;
     }

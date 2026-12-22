@@ -50,7 +50,8 @@ export class Builder {
         tmp.set(color);
         const i = this.pos.length / 3;
         for (const p of [a, b, c, d]) this.vert(p[0], p[1], p[2], nx, ny, nz, tmp.r, tmp.g, tmp.b, o.glow ?? 0, o.win ?? 0, o.seed ?? 0);
-        this.idx.push(i, i + 1, i + 2, i, i + 2, i + 3);
+        this.idx.push(i, i + 1, i + 2);
+        if (e === d) this.idx.push(i, i + 2, i + 3);
     }
 
     // Box standing on y, centred on (x, z). `taper` shrinks the top (0..1),
@@ -97,6 +98,18 @@ export class Builder {
             const C = [x + Math.cos(b) * r1, y + h, z + Math.sin(b) * r1], D = [x + Math.cos(a) * r1, y + h, z + Math.sin(a) * r1];
             this.quad(B, A, D, C, color, o);
             if (r1 > 0.001) this.quad([x, y + h, z], C, D, [x, y + h, z], top, o);
+        }
+        return this;
+    }
+
+    // Straight to a point, one triangle a side. Trees are made of these, and
+    // there are thousands of trees.
+    cone(x, y, z, r, h, color, { n = 6, ...o } = {}) {
+        const tip = [x, y + h, z];
+        for (let i = 0; i < n; i++) {
+            const a = (i / n) * Math.PI * 2, b = ((i + 1) / n) * Math.PI * 2;
+            const A = [x + Math.cos(a) * r, y, z + Math.sin(a) * r], B = [x + Math.cos(b) * r, y, z + Math.sin(b) * r];
+            this.quad(B, A, tip, B, color, o);
         }
         return this;
     }
