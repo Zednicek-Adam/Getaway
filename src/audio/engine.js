@@ -46,7 +46,11 @@ export class Engine {
         this.out.release.value = 0.16;
         const trim = ctx.createGain();
         trim.gain.value = 0.78; // headroom: the compressor lets fast hits through
-        this.out.connect(trim).connect(ctx.destination);
+        // The last word on loudness: nothing gets past this, however much blows up at once
+        const lid = ctx.createDynamicsCompressor();
+        for (const [k, v] of Object.entries({ threshold: -6, knee: 0, ratio: 20, attack: 0.001, release: 0.08 })) lid[k].value = v;
+        this.out.connect(trim).connect(lid).connect(ctx.destination);
+        this.master = lid;
         const bus = (v, to = this.out) => { const g = ctx.createGain(); g.gain.value = v; g.connect(to); return g; };
         this.fx = bus(1.7);
         this.loops = bus(0.85);

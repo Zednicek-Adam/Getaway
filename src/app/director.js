@@ -28,6 +28,7 @@ export class Director {
         this.quiet = 5;      // seconds before anyone may speak again
         this.said = new Map();
         this.seenPass = false;
+        this.shopHint = 0;
     }
 
     update(dt) { this.quiet = Math.max(0, this.quiet - dt); }
@@ -80,7 +81,11 @@ export class Director {
                 break;
             case 'bank': hud?.toast(t('toast.banked', { amount: money(e.amount) }), '.gold'); break;
             case 'home':
-                if (hud && w.wallet.bank + w.players[e.p].carried >= CONFIG.GARAGE.PRICES[0]) hud.toast(app.input.touch ? t('toast.garageTouch') : t('toast.garage', { key: app.input.keyName(hud.slot, 'garage') }), '', 'garage');
+                // Once in a while, and only with money to spend
+                if (hud && w.wallet.bank >= CONFIG.GARAGE.PRICES[0] && w.time > (this.shopHint ?? 0)) {
+                    this.shopHint = w.time + 40;
+                    hud.toast(app.input.touch ? t('toast.garageTouch') : t('toast.garage', { key: app.input.keyName(hud.slot, 'garage') }), '', 'garage');
+                }
                 break;
             case 'bust':
                 if (!hud) break;

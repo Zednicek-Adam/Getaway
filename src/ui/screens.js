@@ -227,9 +227,14 @@ export function settings(app, back) {
 
 export function help(app, back) {
     const pad = app.input.usingPad;
-    const key = (id) => (id === 'drive' ? (pad ? 'STICK' : 'WASD') : app.input.keyName(0, id));
+    const { touch } = app.input;
+    const key = (id, who = 0) => (id === 'drive' && (pad || who) ? t(pad ? 'help.stick' : 'help.arrows') : app.input.keyName(who, id));
+    const ids = ['drive', 'stop', 'bomb', 'rocket', 'nitro', 'horn', 'push', 'garage'];
     app.ui.show(panel('.sheet.help', heading(t('help.title')),
-        h('div.keys', ['drive', 'stop', 'bomb', 'rocket', 'nitro', 'horn', 'push', 'garage'].map((id) => h('div', h('kbd', key(id)), h('span', t(`help.${id}`))))),
+        h('div.keys', touch && Object.entries({ drive: t('help.swipe'), stop: h('i.brake'), bomb: icon('bomb'), rocket: icon('rocket'), nitro: icon('bolt'), horn: '!', garage: icon('wrench') })
+            .map(([id, face]) => h('div', h('kbd', face), h('span', t(`help.${id}`)))),
+            !touch && !pad && h('div.who', h('kbd', 'P1'), h('kbd.two', 'P2')),
+            !touch && ids.map((id) => h('div', h('kbd', key(id)), !pad && h('kbd.two', key(id, 1)), h('span', t(`help.${id}`))))),
         h('ol', [1, 2, 3, 4, 5, 6].map((n) => h('li', t(`help.${n}`)))),
         h('div.actions', backBtn(app, back))), { back });
 }

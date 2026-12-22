@@ -132,7 +132,9 @@ export class App {
     driver(who = 0, more = {}) {
         const { save } = this;
         const its = this.net && who ? this.net.peer : { car: who ? save.car2 : save.car, paint: who ? save.paint2 : save.paint };
-        return { ...its, name: `P${who + 1}`, ...more };
+        // Two of the same colour is a guessing game, so the second one gets a respray
+        const paint = who && its.paint === save.paint ? (save.paint === 'sky' ? 'orange' : 'sky') : its.paint;
+        return { ...its, paint, name: `P${who + 1}`, ...more };
     }
 
     // Which drivers are on this screen: both, unless one is far away

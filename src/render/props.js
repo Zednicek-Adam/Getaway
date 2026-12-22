@@ -256,7 +256,7 @@ const STYLES = {
                 if (lot.south) b.box(lot.cx, KERB, lot.y + lot.h - 0.14, 0.5, 0.34, 0.04, '#2f3540');
             } else if (roll < 0.86) {
                 // Container stacks
-                const cols = ['#c8503f', '#3d7ea6', '#d9a23a', '#4f8f68', '#8a5a9a', '#d8d2c2'];
+                const cols = ['#a65a4c', '#4a7488', '#b08c4e', '#5b7f6a', '#6f6478', '#b3ab9c'];
                 for (let j = 0; j < lot.h * 2; j++) {
                     const levels = lot.north === 1 ? rng.int(0, 2) : rng.int(0, 4);
                     for (let k = 0; k < levels; k++) {

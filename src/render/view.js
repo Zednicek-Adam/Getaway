@@ -371,7 +371,7 @@ export class View {
         const c = !on ? 0x3a4058 : red ? 0xff2a3a : 0x2a7aff;
         bar.material.color.set(c);
         pool.material.uniforms.color.value.set(c);
-        pool.material.uniforms.power.value = on ? 0.9 : 0;
+        pool.material.uniforms.power.value = on ? 0.55 : 0;
     }
 
     syncUnits(dt) {
@@ -381,6 +381,7 @@ export class View {
             const a = this.actor(`u${u.id}`, (g) => {
                 g.add(this.cone(0xe8f0ff, 2.2, 0.65));
                 const body = this.mesh(u.kind, LIVERY[w.region.id]);
+                body.material = this.heroMat; // stays black and white under its own lamps
                 this.addLightbar(body);
                 if (u.kind === 'swat') body.userData.bar.position.set(0.12, 0.42, 0);
                 return body;
@@ -397,7 +398,7 @@ export class View {
             if (!a) { l.intensity = 0; return; }
             l.position.set(a.x, 0.7, a.z);
             l.color.copy(a.body.userData.bar.material.color);
-            l.intensity = 5;
+            l.intensity = 2.6;
         });
     }
 
@@ -633,7 +634,7 @@ export class View {
         const jx = Math.sin(this.time * 71) * s, jz = Math.cos(this.time * 83) * s;
         // Far enough back that about 12 tiles fit top to bottom, whatever the shape
         const aspect = c.cam.aspect;
-        const dist = 18 * c.pull * c.zoom * (aspect < 1 ? 1.12 / Math.max(0.62, aspect) * 0.8 : 1);
+        const dist = 15.4 * c.pull * c.zoom * (aspect < 1 ? 1.12 / Math.max(0.62, aspect) * 0.8 : 1);
         const pitch = 0.98;
         c.cam.position.set(c.x + jx, Math.sin(pitch) * dist, c.z + Math.cos(pitch) * dist + jz);
         c.cam.lookAt(c.x + jx, 0, c.z + jz - 0.2);
@@ -727,7 +728,10 @@ export class View {
     }
 
     flash(color, amount) {
-        if (this.flashes === false) return; this.flashColor = color; this.flashAmount = Math.max(this.flashAmount, amount); }
+        if (this.flashes === false) return;
+        this.flashColor = color;
+        this.flashAmount = Math.max(this.flashAmount, amount);
+    }
 
     // --- the frame -------------------------------------------------------------------
 

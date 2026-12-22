@@ -17,18 +17,25 @@ export const LAYOUTS = {
     duo: [
         { ...WASD, ...LEFT_HAND, ShiftLeft: act('nitro') },
         {
-            ...ARROWS, ControlRight: act('bomb'), Numpad0: act('bomb'), Enter: act('rocket'), NumpadEnter: act('rocket'), ShiftRight: act('nitro'), NumpadDecimal: act('nitro'),
-            Period: act('stop'), Numpad1: act('stop'), Comma: act('push'), Numpad2: act('push'), Minus: act('horn'), Slash: act('horn'), Numpad3: act('horn'), Backspace: act('garage'), NumpadAdd: act('garage'),
+            // Nothing on Ctrl: held together with the other driver's W it closes the tab
+            ...ARROWS, Enter: act('bomb'), Numpad0: act('bomb'), NumpadEnter: act('bomb'), Slash: act('rocket'), Numpad4: act('rocket'), ShiftRight: act('nitro'), NumpadDecimal: act('nitro'),
+            Period: act('stop'), Numpad1: act('stop'), Comma: act('push'), Numpad2: act('push'), Minus: act('horn'), Numpad3: act('horn'), Backspace: act('garage'), NumpadAdd: act('garage'),
         },
     ],
 };
 
-// What to print on the HUD beside each thing
+// What's printed on the keys. Filled in from the real keyboard where the browser
+// will say, so an AZERTY player isn't told to press W.
+const caps = { KeyW: 'W', KeyA: 'A', KeyS: 'S', KeyD: 'D', KeyE: 'E', KeyR: 'R', KeyF: 'F', KeyQ: 'Q', KeyH: 'H', KeyG: 'G', Slash: '/', Period: '.', Comma: ',', Minus: '-' };
+navigator.keyboard?.getLayoutMap?.().then((map) => {
+    for (const code of Object.keys(caps)) caps[code] = (map.get(code) ?? caps[code]).toUpperCase();
+}).catch(() => {});
+
+// What to press for each thing: a key code from above, or the words as they are
 export const KEY_NAMES = {
-    solo: [{ bomb: 'SPACE', rocket: 'E', nitro: 'R', stop: 'F', push: 'Q', horn: 'H', garage: 'G' }],
-    duo: [
-        { bomb: 'SPACE', rocket: 'E', nitro: 'R', stop: 'F', push: 'Q', horn: 'H', garage: 'G' },
-        { bomb: 'R-CTRL', rocket: 'ENTER', nitro: 'R-SHIFT', stop: '.', push: ',', horn: '-', garage: 'BKSP' },
+    keys: [
+        { bomb: 'SPACE', rocket: 'KeyE', nitro: 'KeyR', stop: 'KeyF', push: 'KeyQ', horn: 'KeyH', garage: 'KeyG' },
+        { bomb: 'ENTER', rocket: 'Slash', nitro: 'R-SHIFT', stop: 'Period', push: 'Comma', horn: 'Minus', garage: 'BKSP' },
     ],
     pad: { bomb: 'B', rocket: 'X', nitro: 'RB', stop: 'A', push: 'LB', horn: 'LT', garage: 'Y' },
 };
@@ -52,7 +59,7 @@ export class Input {
     }
 
     key(e) {
-        if (e.ctrlKey && e.code !== 'ControlRight' || e.metaKey || e.altKey) return;
+        if (e.ctrlKey || e.metaKey || e.altKey) return;
         const typing = e.target instanceof HTMLInputElement || e.target instanceof HTMLTextAreaElement;
         this.on.any();
         if (typing) {
@@ -131,6 +138,8 @@ export class Input {
 
     keyName(player, action) {
         if (this.usingPad) return KEY_NAMES.pad[action];
-        return KEY_NAMES[this.on.layout()][player]?.[action] ?? '';
+        if (action === 'drive') return ['KeyW', 'KeyA', 'KeyS', 'KeyD'].map((c) => caps[c]).join('');
+        const key = KEY_NAMES.keys[player]?.[action] ?? '';
+        return caps[key] ?? key;
     }
 }

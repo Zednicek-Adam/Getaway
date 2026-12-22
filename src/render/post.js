@@ -50,7 +50,7 @@ void main(){
         float side = smoothstep(0.32, 0.52, abs(q.x)) + smoothstep(0.4, 0.55, abs(q.y)) * 0.5;
         float beat = sin(time * 9.0);
         vec3 siren = (q.x < 0.0 ? beat > 0.0 : beat <= 0.0) ? vec3(1.0, 0.1, 0.18) : vec3(0.12, 0.3, 1.0);
-        c += siren * side * heat * 0.34;
+        c += siren * side * heat * 0.26;
     }
     c = mix(c, flashColor, flash);
     vec2 cell = vUv / px;

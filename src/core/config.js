@@ -3,6 +3,7 @@
 export const CONFIG = {
     PLAYER: {
         LIVES: 3,
+        STORY_LIVES: 4,       // a chapter is longer than most free runs
         MAX_LIVES: 5,
         INVULN: 3,            // after a bust
         MERCY: 1.4,           // after a ram the armor soaked

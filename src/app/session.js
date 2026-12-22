@@ -46,7 +46,7 @@ export class Session {
 
     build(seed) {
         this.seed = seed;
-        const w = this.world = new World({ ...this.recipe, wallet: this.wallet });
+        const w = this.world = new World({ ...this.recipe, wallet: this.wallet, lives: this.mode === 'story' ? CONFIG.PLAYER.STORY_LIVES : CONFIG.PLAYER.LIVES });
         w.legs = this.legs;
         if (this.mode === 'line') w.run = this.run;
         else this.run = w.run;
