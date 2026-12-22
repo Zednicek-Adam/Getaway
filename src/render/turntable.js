@@ -12,8 +12,8 @@ export class Turntable {
         this.scene = new THREE.Scene();
         this.scene.background = new THREE.Color(0x171527);
         this.camera = new THREE.PerspectiveCamera(26, 1.6, 1, 20);
-        this.camera.position.set(0, 1.75, 3.1);
-        this.camera.lookAt(0, 0.12, 0);
+        this.camera.position.set(0, 1.3, 2.35);
+        this.camera.lookAt(0, 0.13, 0);
         const sun = new THREE.DirectionalLight(0xfff0d8, 2.6);
         sun.position.set(-2, 4, 2.5);
         sun.castShadow = true;
@@ -23,10 +23,10 @@ export class Turntable {
         const back = new THREE.DirectionalLight(0x6a8cff, 1.4);
         back.position.set(3, 1.5, -3);
         this.scene.add(sun, back, new THREE.HemisphereLight(0x8a90d8, 0x4a3040, 1.3));
-        this.plate = new THREE.Mesh(new THREE.CylinderGeometry(0.95, 1.02, 0.12, 24), new THREE.MeshLambertMaterial({ color: 0x3a3654, flatShading: true }));
+        this.plate = new THREE.Mesh(new THREE.CylinderGeometry(0.7, 0.76, 0.12, 24), new THREE.MeshLambertMaterial({ color: 0x3a3654, flatShading: true }));
         this.plate.position.y = -0.061;
         this.plate.receiveShadow = true;
-        const rim = new THREE.Mesh(new THREE.TorusGeometry(0.98, 0.015, 6, 40).rotateX(Math.PI / 2), new THREE.MeshBasicMaterial({ color: 0xffc83d }));
+        const rim = new THREE.Mesh(new THREE.TorusGeometry(0.73, 0.012, 6, 40).rotateX(Math.PI / 2), new THREE.MeshBasicMaterial({ color: 0xffc83d }));
         rim.position.y = -0.02;
         this.scene.add(this.plate, rim);
         this.mat = solidMaterial({});

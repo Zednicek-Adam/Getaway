@@ -4,8 +4,9 @@ import { join } from 'node:path';
 import {
     AUDIO_KEY, AUDIO_MODES, DEFAULT_AUDIO_MODE, loadAudioMode, saveAudioMode, nextAudioMode, musicAllowed, sfxAllowed,
 } from '../src/audio/audioSettings';
-import { SFX, noteFreq } from '../src/audio/sfxRecipes';
-import { LOOPS, PATROL_SIREN, SWAT_SIREN, HEARING, spatialMix } from '../src/audio/loopRecipes';
+import { SFX, VOICES, noteFreq } from '../src/audio/sfx';
+import { spatialMix } from '../src/audio/soundscape';
+import { CHAPTERS } from '../src/core/story';
 
 function memoryStorage(initial = {}) {
     const data = new Map(Object.entries(initial));
@@ -66,70 +67,42 @@ describe('sound effect recipes', () => {
                 expect(v.vol, name).toBeGreaterThan(0);
                 expect(v.vol, name).toBeLessThanOrEqual(1);
                 if (v.wave !== 'noise') expect(v.freq, name).toBeGreaterThan(0);
-                if ('to' in v) expect(v.to, name).toBeGreaterThan(0);
+                if (v.to !== undefined) expect(v.to, name).toBeGreaterThan(0);
                 if (v.filter) {
                     expect(v.filter.freq, name).toBeGreaterThan(0);
-                    if ('to' in v.filter) expect(v.filter.to, name).toBeGreaterThan(0);
+                    if (v.filter.to !== undefined) expect(v.filter.to, name).toBeGreaterThan(0);
                 }
             }
         }
     });
 
-    // sfx('name') with a typo would fail silently in the game
+    // play('name') with a typo would fail silently in the game
     it('every effect the game fires exists', () => {
         const files = (dir) => readdirSync(dir, { withFileTypes: true }).flatMap((e) =>
-            e.isDirectory() ? files(join(dir, e.name)) : e.name.endsWith('.js') ? [join(dir, e.name)] : []);
-        const fired = new Set();
+            (e.isDirectory() ? files(join(dir, e.name)) : e.name.endsWith('.js') ? [join(dir, e.name)] : []));
+        const names = new Set();
         for (const file of files('src')) {
-            const source = readFileSync(file, 'utf8');
-            for (const [, name] of source.matchAll(/\bsfx\('(\w+)'\)/g)) fired.add(name);
-            for (const [, name] of source.matchAll(/\bsound: '(\w+)'/g)) fired.add(name);
+            const text = readFileSync(file, 'utf8');
+            for (const [, name] of text.matchAll(/\.play\('([\w]+)'/g)) names.add(name);
         }
-        expect(fired.size).toBeGreaterThan(10);
-        for (const name of fired) expect(SFX, name).toHaveProperty(name);
+        // The director's event -> effect tables
+        const director = readFileSync('src/app/director.js', 'utf8');
+        for (const [, table] of director.matchAll(/const (?:SOUND|PICKUP) = \{([\s\S]*?)\};/g)) for (const [, name] of table.matchAll(/: '(\w+)'/g)) names.add(name);
+        expect(names.size).toBeGreaterThan(40);
+        for (const name of names) expect(SFX, name).toHaveProperty(name);
+    });
+
+    it('gives everyone in the story a voice', () => {
+        for (const c of CHAPTERS) for (const who of [...c.intro, ...c.outro]) expect(VOICES, who).toHaveProperty(who);
     });
 });
 
-describe('police loops', () => {
-    it('every siren the soundscape picks, and the rotor, exists', () => {
-        for (const name of [PATROL_SIREN, SWAT_SIREN, 'rotor']) expect(LOOPS, name).toHaveProperty(name);
-    });
-
-    it('patrol cars wail; SWAT vans sound different', () => {
-        expect(PATROL_SIREN).toBe('wail');
-        expect(SWAT_SIREN).not.toBe(PATROL_SIREN);
-    });
-
-    it('every loop is playable', () => {
-        for (const [name, loop] of Object.entries(LOOPS)) {
-            expect(['siren', 'rotor'], name).toContain(loop.kind);
-            expect(loop.vol, name).toBeGreaterThan(0);
-            expect(loop.vol, name).toBeLessThanOrEqual(0.3);
-            expect(loop.cutoff, name).toBeGreaterThan(0);
-            if (loop.kind === 'siren') {
-                expect(loop.low, name).toBeGreaterThan(0);
-                expect(loop.high, name).toBeGreaterThan(loop.low);
-                expect(loop.rate, name).toBeGreaterThan(0);
-            }
-        }
-    });
-
-    it('is loudest on top of the player and silent out of range', () => {
-        const ear = HEARING.siren;
-        expect(spatialMix(0, 0, ear)).toEqual({ level: 1, pan: 0 });
-        expect(spatialMix(ear.range, 0, ear).level).toBe(0);
-        expect(spatialMix(0, ear.range * 2, ear).level).toBe(0);
-        const near = spatialMix(100, 0, ear).level;
-        const far = spatialMix(400, 0, ear).level;
-        expect(near).toBeGreaterThan(far);
-        expect(far).toBeGreaterThan(0);
-    });
-
-    it('pans toward the side the unit is on, never fully', () => {
-        const ear = HEARING.siren;
-        expect(spatialMix(-200, 0, ear).pan).toBeLessThan(0);
-        expect(spatialMix(200, 0, ear).pan).toBeGreaterThan(0);
-        expect(spatialMix(0, 300, ear).pan).toBe(0);
-        expect(spatialMix(ear.panWidth * 3, 0, ear).pan).toBe(0.75);
+describe('spatial mix', () => {
+    it('is loud beside you, silent out of range, and leans to its side', () => {
+        expect(spatialMix(0, 0, 10)).toEqual({ level: 1, pan: 0 });
+        expect(spatialMix(12, 0, 10).level).toBe(0);
+        expect(spatialMix(4, 0, 10).pan).toBeGreaterThan(0);
+        expect(spatialMix(-4, 0, 10).pan).toBeLessThan(0);
+        expect(spatialMix(3, 0, 10).level).toBeGreaterThan(spatialMix(6, 0, 10).level);
     });
 });

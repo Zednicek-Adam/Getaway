@@ -47,7 +47,7 @@ export const SFX = {
 
     // --- pickups
     // Pitched up the scale along a string of coins (see engine: `rate`)
-    coin: [bell(0, 0.16, 0.17, noteFreq('E6'), 0.12), tone('square', 0, 0.03, 0.05, noteFreq('B6'))],
+    coin: [bell(0, 0.2, 0.3, noteFreq('E6'), 0.12), tone('square', 0, 0.035, 0.09, noteFreq('B6'))],
     bag: [noise(0, 0.07, 0.2, 'bandpass', 1400, 600), bell(0.02, 0.2, 0.16, noteFreq('E6')), bell(0.07, 0.2, 0.15, noteFreq('G#6')), bell(0.12, 0.3, 0.14, noteFreq('B6'))],
     gold: [bell(0, 0.7, 0.2, noteFreq('E5'), 0.5), bell(0.05, 0.8, 0.16, noteFreq('B5'), 0.5), bell(0.12, 0.9, 0.13, noteFreq('E6'), 0.5), tone('sine', 0, 0.12, 0.4, 120, 60)],
     loose: [noise(0, 0.12, 0.16, 'highpass', 3000, 6000), bell(0.05, 0.2, 0.14, noteFreq('B5'))],
@@ -57,8 +57,8 @@ export const SFX = {
     crate: [tone('triangle', 0, 0.08, 0.4, 170, 90), noise(0, 0.06, 0.24, 'lowpass', 1200), noise(0.08, 0.18, 0.05, 'highpass', 5000), tone('square', 0.1, 0.1, 0.06, noteFreq('E6'))],
     fuel: [tone('sine', 0, 0.1, 0.24, 260, 520), tone('sine', 0.08, 0.1, 0.24, 300, 620), tone('sine', 0.16, 0.12, 0.24, 360, 760)],
     pump: [tone('sine', 0, 0.06, 0.13, 330, 460)],
-    combo: [tone('square', 0, 0.06, 0.07, noteFreq('B5')), tone('square', 0.05, 0.16, 0.08, noteFreq('E6'), noteFreq('F#6'), { echo: 0.2 })],
-    close: [noise(0, 0.22, 0.2, 'bandpass', 700, 3600, { q: 1.6, attack: 0.05 }), tone('triangle', 0.1, 0.12, 0.16, noteFreq('B5'))],
+    combo: [tone('square', 0, 0.06, 0.1, noteFreq('B5')), tone('square', 0.05, 0.16, 0.12, noteFreq('E6'), noteFreq('F#6'), { echo: 0.2 })],
+    close: [noise(0, 0.22, 0.4, 'bandpass', 700, 3600, { q: 1.6, attack: 0.05 }), tone('triangle', 0.1, 0.12, 0.16, noteFreq('B5'))],
     // Till, drawer, coins
     bank: [
         noise(0, 0.05, 0.3, 'highpass', 3000), tone('square', 0, 0.05, 0.12, 190, 90), bell(0.06, 1.1, 0.24, noteFreq('E6'), 0.5), bell(0.075, 1.1, 0.13, noteFreq('B6'), 0.5),
@@ -68,8 +68,8 @@ export const SFX = {
 
     // --- driving
     horn: [tone('sawtooth', 0, 0.24, 0.1, 392, undefined, { flat: true, filter: { type: 'lowpass', freq: 1800 } }), tone('sawtooth', 0, 0.24, 0.1, 494, undefined, { flat: true, filter: { type: 'lowpass', freq: 1800 } })],
-    skid: [noise(0, 0.2, 0.11, 'bandpass', 1900, 1300, { q: 7, attack: 0.015 }), tone('sawtooth', 0, 0.16, 0.025, 840, 700, { filter: { type: 'bandpass', freq: 1700, q: 4 } })],
-    ice: [noise(0, 0.45, 0.13, 'bandpass', 5200, 3000, { q: 5, attack: 0.05 }), tone('sine', 0, 0.4, 0.05, 1500, 900)],
+    skid: [noise(0, 0.22, 0.4, 'bandpass', 1900, 1300, { q: 6, attack: 0.015 }), tone('sawtooth', 0, 0.16, 0.06, 840, 700, { filter: { type: 'bandpass', freq: 1700, q: 4 } })],
+    ice: [noise(0, 0.45, 0.28, 'bandpass', 5200, 3000, { q: 5, attack: 0.05 }), tone('sine', 0, 0.4, 0.05, 1500, 900)],
     nitro: [noise(0, 0.75, 0.42, 'bandpass', 300, 2600, { q: 0.8, attack: 0.03, echo: 0.2 }), tone('sawtooth', 0, 0.6, 0.12, 70, 260, { filter: { type: 'lowpass', freq: 900 } }), tone('sine', 0, 0.16, 0.5, 130, 45)],
     nitroFull: run('triangle', ['B4', 'E5', 'B5'], { step: 0.045, ring: 0.14, vol: 0.24 }),
     push: [tone('triangle', 0, 0.12, 0.25, 110, 70), noise(0, 0.1, 0.1, 'lowpass', 700)],
@@ -90,16 +90,16 @@ export const SFX = {
 
     // --- weapons
     bombDrop: [tone('triangle', 0, 0.1, 0.35, 300, 120), noise(0.05, 0.6, 0.06, 'highpass', 5000, undefined, { flat: true })],
-    tick: [tone('square', 0, 0.03, 0.09, 1200)],
+    tick: [tone('square', 0, 0.03, 0.14, 1200)],
     rocket: [noise(0, 0.6, 0.5, 'bandpass', 500, 3400, { q: 1, echo: 0.3 }), tone('sawtooth', 0, 0.35, 0.12, 700, 120), tone('sine', 0, 0.12, 0.5, 160, 60)],
 
     // --- the law
-    star: [tone('square', 0, 0.1, 0.07, 660), tone('square', 0.1, 0.1, 0.07, 880), tone('square', 0.2, 0.1, 0.07, 660), tone('square', 0.3, 0.16, 0.07, 880)],
+    star: [tone('square', 0, 0.1, 0.1, 660), tone('square', 0.1, 0.1, 0.1, 880), tone('square', 0.2, 0.1, 0.1, 660), tone('square', 0.3, 0.16, 0.1, 880)],
     starsGone: run('triangle', ['B5', 'G#5', 'E5'], { step: 0.09, ring: 0.2, vol: 0.18, echo: 0.3 }),
     heli: [...[0, 0.09, 0.18, 0.27].map((at) => noise(at, 0.07, 0.3, 'lowpass', 500)), tone('square', 0.38, 0.2, 0.05, 440, 520)],
     roadblock: [noise(0, 0.08, 0.3, 'bandpass', 800), tone('triangle', 0, 0.1, 0.35, 130, 80), noise(0.12, 0.08, 0.26, 'bandpass', 900), tone('triangle', 0.12, 0.1, 0.35, 120, 70)],
     light: [tone('square', 0, 0.5, 0.05, 520, 540, { flat: true }), tone('sine', 0, 0.09, 0.3, 90)],
-    radio: [noise(0, 0.05, 0.14, 'bandpass', 2200, undefined, { q: 3, flat: true }), tone('square', 0.05, 0.04, 0.03, 1400)],
+    radio: [noise(0, 0.05, 0.3, 'bandpass', 2200, undefined, { q: 3, flat: true }), tone('square', 0.05, 0.04, 0.03, 1400)],
 
     // --- the railway. Two reeds a third apart, breathy, with a tail
     whistle: [
@@ -108,7 +108,7 @@ export const SFX = {
             noise(at, dur, 0.06, 'bandpass', 2400, undefined, { q: 1, attack: 0.04, flat: true, echo: 0.7 }),
         ]),
     ],
-    ding: [bell(0, 0.34, 0.17, 1180, 0.25)],
+    ding: [bell(0, 0.34, 0.24, 1180, 0.25)],
     brakes: [noise(0, 1.3, 0.1, 'bandpass', 4200, 2600, { q: 9, attack: 0.2, echo: 0.4 }), noise(1.1, 0.8, 0.22, 'highpass', 2500, undefined, { attack: 0.02 })],
     shunt: [tone('sine', 0, 0.3, 0.9, 95, 34), bell(0, 1.1, 0.24, 196, 0.6), bell(0.02, 0.8, 0.13, 311, 0.6), noise(0, 0.1, 0.5, 'highpass', 1800), noise(0.13, 0.05, 0.3, 'bandpass', 900), noise(0.23, 0.05, 0.2, 'bandpass', 900)],
     rails: [noise(0, 0.3, 0.2, 'bandpass', 3000, 5200, { q: 8 }), bell(0, 0.5, 0.13, 740, 0.4), tone('triangle', 0.05, 0.2, 0.2, noteFreq('E5'), noteFreq('B5'))],

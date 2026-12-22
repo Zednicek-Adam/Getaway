@@ -36,6 +36,7 @@ export class App {
         this.sound = new Engine(this.storage, { base: import.meta.env.BASE_URL });
         this.scape = new Soundscape(this.sound);
         this.view = new View(canvas);
+        this.view.onSkid = (p) => { if (this.session?.locals.includes(p.index)) this.sound.play('skid', { gain: p.nitro > 0 ? 0.9 : 0.5, rate: 0.9 + Math.random() * 0.25 }); };
         this.ui = new UI(root.querySelector('#screens'), this.sound);
         this.hudRoot = root.querySelector('#huds');
         this.huds = [];
@@ -220,7 +221,7 @@ export class App {
         document.body.dataset.split = s.locals.length;
         this.director.reset();
         const name = t(`region.${s.region.id}`);
-        this.huds.forEach((hud) => hud.toast(name, '.place'));
+        this.huds.forEach((hud) => hud.toast(name, '.where'));
     }
 
     talk(part, done) {

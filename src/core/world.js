@@ -228,7 +228,7 @@ export class World {
     armorCap(p) { return p.spec.armor + upgradeValue('armor', this.wallet.upgrades); }
     bombCap() { return upgradeValue('bombs', this.wallet.upgrades); }
     rocketCap() { return upgradeValue('rockets', this.wallet.upgrades); }
-    startArmor() { return this.perks.has('mags') ? 1 : 0; }
+    startArmor() { return this.mode === 'duel' ? CONFIG.DUEL.ARMOR : this.perks.has('mags') ? 1 : 0; }
 
     // Robbers the police can go for: still in, on the road and not at home
     targets() {
@@ -448,7 +448,8 @@ export class World {
         if (p.riding) v *= CONFIG.TRAIN.RAIL_SPEED;
         if (p.bump > 0) v *= 0.35;
         if (p.slow > 0) v *= 0.4;
-        if (p.hasBag) v *= CONFIG.HOTBAG.SLOW;
+        if (p.hasBag) v *= (p.held ?? 0) < CONFIG.HOTBAG.HEAD_START ? CONFIG.HOTBAG.DASH : CONFIG.HOTBAG.SLOW;
+        if (this.mode === 'duel' && p.team === 'robber') v *= CONFIG.DUEL.EDGE;
         if (p.team === 'robber' && this.police?.heliOver(p)) v *= CONFIG.HELI.SLOW;
         return v;
     }
@@ -917,7 +918,7 @@ export class World {
         this.emit('trainHit', { x: at.x, y: at.y, wagon });
         if (train.boss) {
             if ((train.mercy ?? 0) > this.time) return;
-            train.mercy = this.time + 0.6;
+            train.mercy = this.time + CONFIG.BOSS.MERCY;
             train.hp = Math.max(0, train.hp - power);
             this.scatter('gold', at.x, at.y, 1);
             if (train.hp === 0) {
@@ -948,7 +949,7 @@ export class World {
             const inTail = train.rail.ahead(train.tail, s) < 0.9;
             if (forwards && (gap < 0.75 || inTail)) {
                 if (p.bump <= 0) {
-                    p.bump = CONFIG.TRAIN.BUMP_TIME;
+                    p.bump = train.boss ? CONFIG.BOSS.BUMP : CONFIG.TRAIN.BUMP_TIME;
                     this.emit('shunt', { p: p.index, x: p.px, y: p.py });
                     this.hitTrain(p, train.wagons.length - 1, p.nitro > 0 ? 2 : 1);
                 }
@@ -1282,7 +1283,7 @@ export class World {
         this.bag = null;
         p.hasBag = true;
         p.held = 0;
-        p.invuln = 1;
+        p.invuln = CONFIG.HOTBAG.HEAD_START;
         this.emit('bag', { p: p.index, x: p.px, y: p.py });
     }
 

@@ -57,8 +57,11 @@ function leaveHome(w, p, out) {
 function route(w, p, at, goal) {
     const road = (x, y) => w.map.isRoad(x, y) && !w.bridgeUp(x, y) && !w.police.roadblockAt(x, y) &&
         !(w.crossingClosed(x, y) && w.train.touching(x + 0.5, y + 0.5, 1.6) >= 0);
-    const scared = p.team === 'robber' && p.nitro <= 0 && w.chase > 0;
-    const clear = (x, y) => road(x, y) && !(scared && w.police.units.some((u) =>
+    // Everyone who could ram it: the police once they're after you, and a
+    // person in a police car always
+    const threats = p.team !== 'robber' || p.nitro > 0 ? [] : [
+        ...(w.chase > 0 ? w.police.units : []), ...w.players.filter((o) => o.team === 'cop')];
+    const clear = (x, y) => road(x, y) && !(threats.some((u) =>
         (Math.abs(u.tx - x) + Math.abs(u.ty - y) <= 1) && Math.abs(u.tx - at.x) + Math.abs(u.ty - at.y) <= 6));
     const behind = { x: at.x - DX[p.dir], y: at.y - DY[p.dir] };
     const opts = { uturnPenalty: 5, maxNodes: 1500 };
@@ -158,7 +161,8 @@ function weapons(w, p, out, dt) {
         if (m) out.push({ type: 'bomb' });
     }
     if (p.team === 'cop') {
-        if (p.nitros > 0 && w.rng.chance(dt * 0.25)) out.push({ type: 'nitro' });
+        const r = w.players.find((o) => o.team === 'robber');
+        if (p.nitros > 0 && p.distTo(r) < 6 && w.rng.chance(dt * 0.5)) out.push({ type: 'nitro' });
         return;
     }
     if (w.chase <= 0) return;

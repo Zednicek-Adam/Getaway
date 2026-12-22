@@ -276,6 +276,10 @@ export class View {
             const a = this.actor(`p${p.index}`, (g) => {
                 g.add(this.cone(0xfff0c0));
                 const body = this.mesh(p.team === 'cop' ? 'police' : p.spec.id, this.paintOf(p));
+                // Their own pool of light, so the car is the brightest thing on the street
+                const pool = new THREE.Mesh(new THREE.CircleGeometry(1.5, 20).rotateX(-Math.PI / 2), this.glowMat(0xffd9a0, 0.1 + 0.24 * w.region.look.night));
+                pool.position.y = 0.035;
+                g.add(pool);
                 if (p.team === 'cop') this.addLightbar(body);
                 // A ring underneath in the driver's colour when there's more than one
                 if (w.players.length > 1) {
@@ -298,9 +302,11 @@ export class View {
             const back = { x: a.x - Math.cos(a.yaw) * 0.38, z: a.z - Math.sin(a.yaw) * 0.38 };
             a.timer = (a.timer ?? 0) + dt;
             if (Math.abs(a.turn) > 0.35 && a.speed > 1 && h < 0.05 && p.spec.id !== 'visitor') {
+                if (!a.skidding) { a.skidding = true; this.onSkid?.(p); }
                 for (const s of [-1, 1]) this.fx.skid(back.x - Math.sin(a.yaw) * 0.15 * s, back.z + Math.cos(a.yaw) * 0.15 * s, a.yaw);
                 if (Math.random() < 0.4) this.fx.smoke(back.x, 0.06, back.z, { color: this.dustColor(), size: 0.09, up: 0.3, life: 0.5 });
             }
+            if (Math.abs(a.turn) < 0.1) a.skidding = false;
             if (p.nitro > 0 && a.speed > 0.5) {
                 for (let i = 0; i < 2; i++) {
                     this.fx.glow.add({
@@ -328,16 +334,20 @@ export class View {
         return { desert: 0xe0b078, snow: 0xf4faff, docks: 0xd8d0c0 }[this.world.region.id] ?? 0xb8b8c8;
     }
 
+    glowMat(color, power) {
+        return new THREE.ShaderMaterial({
+            transparent: true, depthWrite: false, blending: THREE.AdditiveBlending,
+            uniforms: { color: { value: new THREE.Color(color) }, power: { value: power } },
+            vertexShader: 'varying vec2 p; void main(){ p = uv * 2.0 - 1.0; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }',
+            fragmentShader: 'varying vec2 p; uniform vec3 color; uniform float power; void main(){ float k = max(0.0, 1.0 - length(p)); gl_FragColor = vec4(color * k * k * power, 1.0); }',
+        });
+    }
+
     addLightbar(body) {
         const bar = new THREE.Mesh(vehicleGeometry('lightbar'), new THREE.MeshBasicMaterial({ color: 0xffffff }));
         bar.position.set(-0.05, 0.32, 0);
         body.add(bar);
-        const pool = new THREE.Mesh(new THREE.CircleGeometry(1.15, 18).rotateX(-Math.PI / 2), new THREE.ShaderMaterial({
-            transparent: true, depthWrite: false, blending: THREE.AdditiveBlending,
-            uniforms: { color: { value: new THREE.Color() }, power: { value: 0 } },
-            vertexShader: 'varying vec2 p; void main(){ p = position.xz; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }',
-            fragmentShader: 'varying vec2 p; uniform vec3 color; uniform float power; void main(){ float k = 1.0 - length(p) / 1.15; gl_FragColor = vec4(color * k * k * power, 1.0); }',
-        }));
+        const pool = new THREE.Mesh(new THREE.CircleGeometry(1.15, 18).rotateX(-Math.PI / 2), this.glowMat(0xffffff, 0));
         pool.position.y = 0.04;
         body.add(pool);
         body.userData.bar = bar;
@@ -612,7 +622,7 @@ export class View {
         const jx = Math.sin(this.time * 71) * s, jz = Math.cos(this.time * 83) * s;
         // Far enough back that about 12 tiles fit top to bottom, whatever the shape
         const aspect = c.cam.aspect;
-        const dist = 20.5 * c.pull * c.zoom * (aspect < 1 ? 1.12 / Math.max(0.62, aspect) * 0.8 : 1);
+        const dist = 18 * c.pull * c.zoom * (aspect < 1 ? 1.12 / Math.max(0.62, aspect) * 0.8 : 1);
         const pitch = 0.98;
         c.cam.position.set(c.x + jx, Math.sin(pitch) * dist, c.z + Math.cos(pitch) * dist + jz);
         c.cam.lookAt(c.x + jx, 0, c.z + jz - 0.2);

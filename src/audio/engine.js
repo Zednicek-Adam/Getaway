@@ -46,11 +46,11 @@ export class Engine {
         this.out.release.value = 0.16;
         this.out.connect(ctx.destination);
         const bus = (v, to = this.out) => { const g = ctx.createGain(); g.gain.value = v; g.connect(to); return g; };
-        this.fx = bus(0.85);
+        this.fx = bus(1.7);
         this.loops = bus(0.85);
         this.tone = ctx.createBiquadFilter(); // muffles the music under menus
         this.tone.type = 'lowpass';
-        this.tone.frequency.value = 18000;
+        this.tone.frequency.value = Math.min(18000, ctx.sampleRate / 2);
         this.tone.connect(this.out);
         this.musicBus = bus(1, this.tone);
         // A small concrete street: noise dying away over a second and a half

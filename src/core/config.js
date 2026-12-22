@@ -96,7 +96,7 @@ export const CONFIG = {
         RAIL_SPEED: 1.8,      // your speed on the rails, relative to the road
         BUMP_TIME: 0.75,
     },
-    BOSS: { HP: 8, SPEED: 4.4, SPEED_UP: 0.12, BARREL_EVERY: 6.5, BARREL_LIFE: 5 },
+    BOSS: { HP: 10, SPEED: 4.3, SPEED_UP: 0.09, BARREL_EVERY: 6, BARREL_LIFE: 5, MERCY: 1.5, BUMP: 1.5 },
 
     COURIER: { SPEED: 2.3, RESPAWN: 40, STARS: 2 },
     CIVILIAN: { SPEED: 1.8 },
@@ -120,6 +120,8 @@ export const CONFIG = {
     // Free run: each stop down the line pays better and costs more to reach
     LINE: { FARE: 1500, FARE_STEP: 1000, PAY_STEP: 0.25 },
 
-    DUEL: { TIME: 150, GOAL: 3000, BUSTS: 3 },
-    HOTBAG: { TIME: 180, GOAL: 3000, RATE: 50, SLOW: 0.93 },
+    // The robber is a shade quicker and starts each life with a plate on
+    DUEL: { TIME: 150, GOAL: 2000, BUSTS: 4, EDGE: 1.1, ARMOR: 1 },
+    // Whoever takes the bag gets a head start before it can be taken back
+    HOTBAG: { TIME: 180, GOAL: 4000, RATE: 50, SLOW: 0.95, HEAD_START: 2.4, DASH: 1.25 },
 };

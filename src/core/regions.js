@@ -9,8 +9,8 @@ export const REGIONS = [
         rules: { civilians: 9, coins: 44 },
         look: {
             sky: 0x141230, fog: 0x1b1840, fogNear: 26, fogFar: 60, night: 1,
-            sun: 0x9fb0ff, sunPower: 0.95, sunDir: [-0.55, 1, 0.45], ambSky: 0x6a6cc0, ambGround: 0x3a2a50, amb: 1.05,
-            land: '#3b3a4e', landAlt: '#454459', road: '#2b2b3a', roadAlt: '#30303f', line: '#e8c860', walk: '#6b6a80', walkEdge: '#8886a0',
+            sun: 0x9fb0ff, sunPower: 1.25, sunDir: [-0.55, 1, 0.45], ambSky: 0x7a7cd0, ambGround: 0x4a3a60, amb: 1.35,
+            land: '#3b3a4e', landAlt: '#454459', road: '#34344a', roadAlt: '#3a3a50', line: '#e8c860', walk: '#6b6a80', walkEdge: '#8886a0',
             lamp: '#ffb765', weather: 'rain', tint: [1.0, 0.98, 1.1],
         },
     },

@@ -192,13 +192,15 @@ export function solidMaterial({ cutout = false, windows = false, flat = false } 
                     bool pane = f.x > 0.24 && f.x < 0.8 && f.y > 0.24 && f.y < 0.8 && vWorld.y > 0.18;
                     if (style > 1.5 && style < 2.5) pane = f.y > 0.35 && f.y < 0.85 && f.x > 0.06 && f.x < 0.94 && vWorld.y > 0.18;
                     if (pane) {
-                        float on = step(1.0 - mix(0.05, 0.56, uNight), r);
+                        // Whole floors are lit or dark together, so towers read as shapes
+                        float floorLit = step(0.45, h21(vec2(cell.y * 3.1, vAux.z * 5.0)));
+                        float on = step(1.0 - mix(0.05, 0.2 + 0.42 * floorLit, uNight), r);
                         // The odd window flickers off or on
                         on *= 1.0 - step(0.985, r) * step(0.5, fract(uTime * 0.7 + r * 90.0));
                         vec3 warm = mix(vec3(1.0, 0.72, 0.34), vec3(0.55, 0.85, 1.0), step(0.72, fract(r * 7.3)));
                         vec3 glass = mix(vec3(0.32, 0.45, 0.55), vec3(0.07, 0.08, 0.16), uNight) * (0.8 + 0.4 * f.y);
                         diffuseColor.rgb = mix(glass, warm * 0.25, on);
-                        lit = warm * on * (0.55 + 0.4 * uNight);
+                        lit = warm * on * (0.55 + 0.12 * uNight);
                     }
                 }` : ''}`)
             .replace('#include <emissivemap_fragment>', `#include <emissivemap_fragment>
