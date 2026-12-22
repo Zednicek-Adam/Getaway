@@ -153,7 +153,8 @@ export class Net {
         } else if (m.k === 'ev') {
             if (!w || m.n !== this.world) return;
             for (const e of m.ev) {
-                if (e.type === 'over') { const { type, ...over } = e; w.over = over; }
+                // The last snapshot is older than the final sums
+                if (e.type === 'over') { const { type, bank, ...over } = e; w.over = over; w.wallet.bank = bank; }
                 app.happen(e);
             }
         } else if (m.k === 'wait') this.wait();

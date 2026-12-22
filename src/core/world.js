@@ -1331,7 +1331,7 @@ export class World {
     finish(result, extra = {}) {
         if (this.over) return;
         this.over = { result, ...extra };
-        this.emit('over', { result, ...extra });
+        this.emit('over', { result, bank: this.wallet.bank, ...extra });
     }
 }
 

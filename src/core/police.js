@@ -99,7 +99,9 @@ export class Police {
         const x = u.x + DX[dir], y = u.y + DY[dir];
         if (!w.map.isRoad(x, y) || w.map.isBase(x, y)) return false;
         if (this.roadblockAt(x, y) || w.bridgeUp(x, y)) return false;
-        if (w.crossingClosed(x, y) && (w.train.stopped > 0 || !(u.nerve && w.chase > 0))) return false;
+        // With Dutch's job on they all take the bait, or it would be down to luck
+        const nerve = u.nerve || w.jobs?.now?.id === 'lure';
+        if (w.crossingClosed(x, y) && (w.train.stopped > 0 || !(nerve && w.chase > 0))) return false;
         // Don't stack up nose to tail on one tile
         return !this.units.some((o) => o !== u && o.dir === dir && o.tx === x && o.ty === y && o.moving);
     }
