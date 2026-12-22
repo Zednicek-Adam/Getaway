@@ -7,14 +7,9 @@ import { RailLine } from '../railway';
 import { ART } from '../art';
 import { REGIONS, keyOf } from '../campaign';
 
-// Inclusive integer in [min, max] — replaces Phaser.Math.Between so this
-// module stays importable in plain node (tests import it directly).
-function randomIntBetween(min, max) {
-    return min + Math.floor(Math.random() * (max - min + 1));
-}
-
 export class MapManager {
-    constructor(scene, width, height, region = REGIONS[0]) {
+    constructor(scene, width, height, region = REGIONS[0], rand = Math.random) {
+        this.rand = rand;
         this.region = region;
         this.reserved = new Set();
         this.scene = scene;
@@ -61,7 +56,7 @@ export class MapManager {
             // The loop is a wall to the generator except at the crossings,
             // which are seeded as road stubs straight through the track
             const line = this.rail.line;
-            const planned = line.pickCrossings();
+            const planned = line.pickCrossings(this.rand);
             const barrier = new Set(line.cells
                 .filter((_, i) => !planned.includes(i))
                 .map(c => `${c.x},${c.y}`));
@@ -69,7 +64,7 @@ export class MapManager {
                 ...line.cells[i],
                 axis: line.axisAt(i) === 'H' ? 'V' : 'H',
             }));
-            const generator = new NetworkGenerator(this.width, this.height, { barrier, crossings, profile: this.region.roads });
+            const generator = new NetworkGenerator(this.width, this.height, { barrier, crossings, profile: this.region.roads, rand: this.rand });
             this.grid = generator.generate(this.playerSpawnPoint);
 
             // Clean up any remaining dead-ends (safety net)
@@ -210,8 +205,8 @@ export class MapManager {
     getRandomSpawnPoint() {
         // 1. Try Random Sampling
         for (let i = 0; i < 500; i++) {
-            const x = randomIntBetween(2, this.width - 3);
-            const y = randomIntBetween(2, this.height - 3);
+            const x = 2 + Math.floor(this.rand() * (this.width - 4));
+            const y = 2 + Math.floor(this.rand() * (this.height - 4));
             if (this.isRoad(x, y)) {
                 return { x, y };
             }
@@ -335,7 +330,7 @@ export class MapManager {
         // The top of the loop if possible, so the station is easy to find
         const top = candidates.filter(c => c.top);
         const pool = top.length > 0 ? top : candidates;
-        const pick = pool[Math.floor(Math.random() * pool.length)];
+        const pick = pool[Math.floor(this.rand() * pool.length)];
         const building = this.pickAdjacentBuildingTile(pick.pad);
         this.setTile(building.x, building.y, TILE_TYPES.BUILDING);
         this.rail.station = { index: pick.index, pad: pick.pad, building };
@@ -424,7 +419,7 @@ export class MapManager {
 
     shuffleInPlace(arr) {
         for (let i = arr.length - 1; i > 0; i--) {
-            const j = Math.floor(Math.random() * (i + 1));
+            const j = Math.floor(this.rand() * (i + 1));
             [arr[i], arr[j]] = [arr[j], arr[i]];
         }
         return arr;
@@ -495,8 +490,8 @@ export class MapManager {
         const weights = { ...this.collectibleWeights(), ...this.region.loot };
         const total = Object.values(weights).reduce((a, b) => a + b, 0);
         for (let i = 0; i < count && pool.length; i++) {
-            const [p] = pool.splice(Math.floor(Math.random() * pool.length), 1);
-            const type = pickCollectibleType(Math.random() * total, weights);
+            const [p] = pool.splice(Math.floor(this.rand() * pool.length), 1);
+            const type = pickCollectibleType(this.rand() * total, weights);
             this.collectibles.push(new Collectible(this.scene, type, p.x, p.y));
         }
     }
@@ -527,7 +522,7 @@ export class MapManager {
         for (const { x, y } of this.rail.line.cells) {
             if (!this.isRoad(x, y)) reserved.add(`${x},${y}`);
         }
-        const data = buildGroundLayer(this.width, this.height, (x, y) => this.isRoad(x, y), reserved);
+        const data = buildGroundLayer(this.width, this.height, (x, y) => this.isRoad(x, y), reserved, this.rand);
 
         const map = this.scene.make.tilemap({
             data,

@@ -1,3 +1,4 @@
+import { DAILY_TARGET } from '../daily';
 import { TILE_SIZE } from '../constants';
 import { ICON } from '../art';
 import { formatDuration } from '../bests';
@@ -224,7 +225,8 @@ class Dashboard {
             this.eta.setColor(rail.vaultOpen ? UI_COLORS.gold : UI_COLORS.purple);
         }
         const prefix = scene.split ? 'P' + (d.index + 1) + '  /  ' : run.region.dial + ' FM   ';
-        const channel = run.versus ? formatDuration(run.remaining) : t('region.' + run.region.id);
+        const channel = run.timed ? formatDuration(run.remaining) : t('region.' + run.region.id);
+        if (run.timed) this.channel.setColor(run.remaining <= 10 ? UI_COLORS.red : UI_COLORS.gold);
         updateText(this.channel, prefix + channel, this.jobW - 20);
         const target = scene.navigation.targetFor(d).type;
         updateText(this.objective, t('job.' + target), this.jobW - 20);
@@ -232,6 +234,12 @@ class Dashboard {
         const w = (this.jobW - 22) / Math.max(1, job.stops.length);
         job.stops.forEach((_, i) => this.progress.fillStyle(i < job.index ? MINT : i === job.index ? GOLD : 0x334163)
             .fillRect(this.center - this.jobW / 2 + 12 + i * w, this.short ? 93 : 103, w - 4, 4));
+        if (run.daily) {
+            const ratio = Math.min(1, run.score / DAILY_TARGET);
+            const left = this.center - this.jobW / 2 + 12;
+            this.progress.fillStyle(0x334163).fillRect(left, 102, w, 5);
+            this.progress.fillStyle(ratio === 1 ? MINT : GOLD).fillRect(left, 102, w * ratio, 5);
+        }
         updateText(this.info, job.remaining > 0 ? '+$750  ' + seconds(job.remaining) :
             d.rush.pot ? t('drive.railExit', { cash: money(d.rush.pot) }) :
             s.onRails ? t('toast.onRails') : s.isNitroActive() ? 'NITRO  ' + seconds(s.nitroRemaining) :
@@ -250,7 +258,8 @@ class Dashboard {
         if (car.waitingForInput || (d.atHome && !car.isMoving)) {
             const go = controlHint('drive.go', d);
             message = scene.split && go === 'drive.goKeys' ? t(d.index ? 'drive.p2' : 'drive.p1') : t(go);
-            sub = scene.run.versus ? t('drive.duel') : !scene.started && !d.state.banked ?
+            sub = scene.run.daily ? t('daily.target', { cash: money(DAILY_TARGET) }) :
+                scene.run.versus ? t('drive.duel') : !scene.started && !d.state.banked ?
                 t('drive.route') : t(controlHint('toast.garage', d));
         } else if (target === 'steal' && scene.elapsed >= scene.sideB.protectedUntil &&
             scene.drivers.some(o => o !== d && Math.hypot(o.car.visual.x - car.visual.x,

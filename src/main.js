@@ -1,6 +1,7 @@
 import Phaser from 'phaser';
 import { BootScene } from './scenes/BootScene';
 import { MenuScene } from './scenes/MenuScene';
+import { DailyScene } from './scenes/DailyScene';
 import { RouteScene } from './scenes/RouteScene';
 import { DebriefScene } from './scenes/DebriefScene';
 import { GameScene } from './scenes/GameScene';
@@ -44,7 +45,7 @@ const config = {
       debug: false,
     },
   },
-  scene: [BootScene, MenuScene, RouteScene, GameScene, DebriefScene, PauseScene, GarageScene, InstructionsScene, CreditsScene, BestRunsScene],
+  scene: [BootScene, MenuScene, RouteScene, DailyScene, GameScene, DebriefScene, PauseScene, GarageScene, InstructionsScene, CreditsScene, BestRunsScene],
 };
 
 // Every scene reads the language through t(), so it has to be settled first

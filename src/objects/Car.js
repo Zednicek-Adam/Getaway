@@ -253,9 +253,9 @@ export class Car {
     pickRoamMove(validMoves) {
         const forwardMoves = validMoves.filter(m => !isOpposite(m, this.direction));
         if (forwardMoves.length > 0) {
-            return forwardMoves[Math.floor(Math.random() * forwardMoves.length)];
+            return forwardMoves[Math.floor(this.mapManager.rand() * forwardMoves.length)];
         }
-        return validMoves[Math.floor(Math.random() * validMoves.length)]; // Dead end
+        return validMoves[Math.floor(this.mapManager.rand() * validMoves.length)]; // Dead end
     }
 
     getValidMoves() {

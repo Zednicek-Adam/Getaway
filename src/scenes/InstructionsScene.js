@@ -19,7 +19,7 @@ export class InstructionsScene extends Phaser.Scene {
         this.content = this.add.layer();
         const back = () => {
             sfx('menuSelect');
-            this.scene.start(returnTo, returnTo === 'MenuScene' ? { selected: 3 } : { selected: 2 });
+            this.scene.start(returnTo, returnTo === 'MenuScene' ? { selected: 4 } : { selected: 2 });
         };
         const prev = () => this.go(-1);
         const next = () => this.go(1);

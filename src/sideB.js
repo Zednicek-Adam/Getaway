@@ -25,7 +25,7 @@ export class SideB {
     constructor(spots, mode) {
         this.spots = spots;
         this.round = 0;
-        this.repeat = mode === 'arcade' || mode === 'rivals';
+        this.repeat = ['arcade', 'rivals', 'daily'].includes(mode);
         this.rivals = mode === 'rivals';
         this.carrier = null;
         this.protectedUntil = 0;

@@ -1,3 +1,4 @@
+import { DAILY_MS, dailyDispatch, recordDaily } from './daily';
 import { GameState } from './GameState';
 import { newWallet } from './garage';
 import { CARS, DUEL_MS, REGIONS, clearRegion, isStory, settingsFor } from './campaign';
@@ -12,13 +13,15 @@ export class Run {
         this.storage = storage;
         this.save = loadSave(storage);
         this.progress = this.save.progress;
-        this.options = settingsFor(this.progress, options);
+        this.daily = options.mode === 'daily';
+        this.options = this.daily ? dailyDispatch() : settingsFor(this.progress, options);
         this.mode = this.options.mode;
         this.index = this.options.region;
         this.story = isStory(this.mode);
         this.versus = this.mode === 'rivals';
         this.team = this.mode === 'crew';
-        this.timer = DUEL_MS;
+        this.timed = this.daily || this.versus;
+        this.timer = this.daily ? DAILY_MS : DUEL_MS;
         this.recorded = false;
         this.rank = null;
         const crew = this.team ? { lives: 5 } : undefined;
@@ -28,7 +31,10 @@ export class Run {
         this.prepareStage();
     }
 
-    wallet() { return { ...newWallet(), unlocks: { ...this.save.unlocks } }; }
+    wallet() {
+        // Timed events supply one ticket to everyone, even on a fresh save.
+        return { ...newWallet(), unlocks: this.timed ? { railPass: true } : { ...this.save.unlocks } };
+    }
     get region() { return REGIONS[this.index]; }
     get final() { return this.index === REGIONS.length - 1; }
     get score() { return this.states.reduce((total, s) => total + s.run.banked, 0); }
@@ -68,14 +74,14 @@ export class Run {
     persist() { writeSave(this.storage, this.save); }
 
     unlock(wallet) {
-        if (this.versus) return;
+        if (this.timed) return;
         this.save.unlocks = { ...wallet.unlocks };
         this.persist();
     }
 
     collectRecord() {
         const bit = 1 << this.index;
-        if (this.versus || this.progress.records & bit) return null;
+        if (this.timed || this.progress.records & bit) return null;
         this.progress.records |= bit;
         this.progress.paint |= bit;
         this.persist();
@@ -93,6 +99,11 @@ export class Run {
     finish() {
         if (this.recorded) return null;
         this.recorded = true;
+        if (this.daily) {
+            const result = recordDaily(this.save.daily, this.options.day, this.score);
+            this.persist();
+            return result;
+        }
         if (this.versus) {
             const [a, b] = this.states.map(s => s.run.banked);
             return { winner: a === b ? 0 : a > b ? 1 : 2, scores: [a, b] };

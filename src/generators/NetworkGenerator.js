@@ -15,7 +15,8 @@ export class NetworkGenerator {
     // Optional railway: `barrier` holds the "x,y" keys roads may never use
     // (track), and each crossing {x, y, axis} is seeded as a short road stub
     // straight through the track, axis 'V' for a road running up-down.
-    constructor(width, height, { barrier = null, crossings = [], profile = {} } = {}) {
+    constructor(width, height, { barrier = null, crossings = [], profile = {}, rand = Math.random } = {}) {
+        this.rand = rand;
         this.width = width;
         this.height = height;
         this.barrier = barrier;
@@ -71,8 +72,8 @@ export class NetworkGenerator {
         this.frontier = [];
 
         // Grow only Right and Left arms from the T-junction (NOT down)
-        this._growArm(tjX, tjY, 1, 5 + Math.floor(Math.random() * 3)); // Right
-        this._growArm(tjX, tjY, 3, 5 + Math.floor(Math.random() * 3)); // Left
+        this._growArm(tjX, tjY, 1, 5 + Math.floor(this.rand() * 3)); // Right
+        this._growArm(tjX, tjY, 3, 5 + Math.floor(this.rand() * 3)); // Left
 
         // Level crossings: a road stub through the track, both ends growable,
         // so the network reaches across the loop through them and nowhere else
@@ -311,11 +312,11 @@ export class NetworkGenerator {
         }
 
         // 80% chance to pick from under-represented quadrant
-        if (underRepresented.length > 0 && (normal.length === 0 || Math.random() < 0.8)) {
-            return underRepresented[Math.floor(Math.random() * underRepresented.length)];
+        if (underRepresented.length > 0 && (normal.length === 0 || this.rand() < 0.8)) {
+            return underRepresented[Math.floor(this.rand() * underRepresented.length)];
         }
         const pool = normal.length > 0 ? normal : underRepresented;
-        return pool[Math.floor(Math.random() * pool.length)];
+        return pool[Math.floor(this.rand() * pool.length)];
     }
 
     _tryGrowSegment(tile) {
@@ -329,7 +330,7 @@ export class NetworkGenerator {
             if (this._isRoad(nx, ny)) continue;
 
             const len = this.MIN_SEGMENT_LENGTH +
-                Math.floor(Math.random() * (this.MAX_SEGMENT_LENGTH - this.MIN_SEGMENT_LENGTH + 1));
+                Math.floor(this.rand() * (this.MAX_SEGMENT_LENGTH - this.MIN_SEGMENT_LENGTH + 1));
 
             const placed = this._buildZigZagSegment(tile.x, tile.y, dir, len);
 
@@ -349,10 +350,10 @@ export class NetworkGenerator {
         let straightCount = 0;
 
         // How often to zig-zag: every 2-3 tiles
-        const zigInterval = 2 + Math.floor(Math.random() * 2);
+        const zigInterval = 2 + Math.floor(this.rand() * 2);
         // Decide segment style:
         // 40% straight, 35% zig-zag, 25% curved (gradual direction change)
-        const style = Math.random();
+        const style = this.rand();
         const doZigZag = style < this.bendChance * 0.58;
         const doCurve = !doZigZag && style < this.bendChance;
 
@@ -360,7 +361,7 @@ export class NetworkGenerator {
             // Zig-zag: periodically step perpendicular
             if (doZigZag && straightCount >= zigInterval && i < targetLength - 1) {
                 const perpDirs = this._getPerpendicularDirs(currentDir);
-                const perpDir = perpDirs[Math.floor(Math.random() * perpDirs.length)];
+                const perpDir = perpDirs[Math.floor(this.rand() * perpDirs.length)];
 
                 const px = x + this.dx[perpDir];
                 const py = y + this.dy[perpDir];
@@ -379,7 +380,7 @@ export class NetworkGenerator {
             // Curve: periodically change the main direction to perpendicular
             if (doCurve && straightCount >= zigInterval && i < targetLength - 1) {
                 const perpDirs = this._getPerpendicularDirs(currentDir);
-                currentDir = perpDirs[Math.floor(Math.random() * perpDirs.length)];
+                currentDir = perpDirs[Math.floor(this.rand() * perpDirs.length)];
                 straightCount = 0;
             }
 
@@ -408,7 +409,7 @@ export class NetworkGenerator {
             this.frontier.push({ x, y });
 
             // Try to loop back: connect to a nearby road (60% chance attempt)
-            if (Math.random() < 0.6) {
+            if (this.rand() < 0.6) {
                 this._tryLoop(x, y, currentDir);
             }
         }
@@ -589,7 +590,7 @@ export class NetworkGenerator {
             const ddx = toX - x;
             const ddy = toY - y;
 
-            if (Math.random() < 0.65) {
+            if (this.rand() < 0.65) {
                 // Move in the axis with greater distance
                 if (Math.abs(ddx) > Math.abs(ddy)) {
                     dir = ddx > 0 ? 1 : 3;
@@ -611,7 +612,7 @@ export class NetworkGenerator {
             if (!this._inBounds(nx, ny)) break;
             if (this._wouldCreate2x2Block(nx, ny)) {
                 // Try other direction
-                const altDir = (dir + (Math.random() < 0.5 ? 1 : 3)) % 4;
+                const altDir = (dir + (this.rand() < 0.5 ? 1 : 3)) % 4;
                 const anx = x + this.dx[altDir];
                 const any = y + this.dy[altDir];
                 if (this._inBounds(anx, any) && !this._wouldCreate2x2Block(anx, any)) {
@@ -778,7 +779,7 @@ export class NetworkGenerator {
     _shuffleArray(arr) {
         const a = [...arr];
         for (let i = a.length - 1; i > 0; i--) {
-            const j = Math.floor(Math.random() * (i + 1));
+            const j = Math.floor(this.rand() * (i + 1));
             [a[i], a[j]] = [a[j], a[i]];
         }
         return a;

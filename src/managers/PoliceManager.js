@@ -115,7 +115,7 @@ export class PoliceManager {
         const viable = this.mapManager.spawnable.filter(p => !this.mapManager.isBlocked(p.x, p.y) &&
             this.drivers.every(d => Math.abs(d.car.gridX - p.x) + Math.abs(d.car.gridY - p.y) >= CONFIG.POLICE.SPAWN_MIN_DIST) &&
             this.units.every(u => Math.abs(u.gridX - p.x) + Math.abs(u.gridY - p.y) > 4));
-        const spawn = viable[Math.floor(Math.random() * viable.length)] ?? this.mapManager.getSpawnPointAwayFrom(
+        const spawn = viable[Math.floor(this.mapManager.rand() * viable.length)] ?? this.mapManager.getSpawnPointAwayFrom(
             this.playerCar.gridX, this.playerCar.gridY, CONFIG.POLICE.SPAWN_MIN_DIST);
         const unit = type === 'swat'
             ? new SwatVan(this.scene, spawn.x, spawn.y, this.mapManager, this.playerCar, this)

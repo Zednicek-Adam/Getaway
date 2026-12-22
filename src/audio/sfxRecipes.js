@@ -142,6 +142,7 @@ export const SFX = {
         tone('triangle', 944, 0.465, 0.115, 0.162, 421, 0.113),
     ],
     secret: [...phrase(['F#4', 'B4', 'C#5', 'E5', 'F#5'], 0.052), ...phrase(['B5', 'E6'], 0.11, 0.071, 0.25, 0.82)],
+    countdown: [tone('sine', 740, 0.13, 0.15), tone('triangle', 1480, 0.062, 0.09)],
     finish: [...phrase(['A4', 'C#5', 'E5', 'A5'], 0.1), ...chime(0.33)],
     onAir: [
         ...phrase(['A4', 'E5', 'B5', 'A5', 'F#5', 'E5', 'A5'], 0.11, 0.146, 0.11, 0.56),

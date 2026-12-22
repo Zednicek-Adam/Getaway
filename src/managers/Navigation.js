@@ -50,7 +50,9 @@ export class Navigation {
         }
         if (job.goal) return job.goal;
         if (sideB.carrier === d.index) return home('booking');
-        if (d.state.carried >= 1200) return home('home');
+        if (d.state.carried >= 1200 || (run.timed && run.remaining <= 12 && d.state.carried > 0)) {
+            return home('home');
+        }
         if (run.versus && sideB.carrier !== null) return { ...drivers[sideB.carrier].landed, type: 'steal' };
         if (sideB.spot) return { ...sideB.spot, type: 'hot' };
         return home('home');

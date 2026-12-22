@@ -3,6 +3,7 @@ import { TILE_SIZE, MAP_WIDTH, MAP_HEIGHT } from '../constants';
 import { CONFIG } from '../config';
 import { Job, keyOf, planJob, distance } from '../campaign';
 import { SideB, recordSpots } from '../sideB';
+import { DAILY_TARGET, radioRandom } from '../daily';
 import { Run } from '../run';
 import { collectibleWeights } from '../garage';
 import { Atmosphere } from '../objects/Atmosphere';
@@ -39,7 +40,9 @@ export class GameScene extends Phaser.Scene {
 
     create() {
         const run = this.run;
-        const map = this.mapManager = new MapManager(this, MAP_WIDTH, MAP_HEIGHT, run.region);
+        const rand = run.daily ? radioRandom(run.options.seed) : Math.random;
+        const map = this.mapManager = new MapManager(this, MAP_WIDTH, MAP_HEIGHT, run.region, rand);
+        this.hitTarget = false;
         map.generate();
         map.collectibleWeights = () => collectibleWeights(run.states[0].wallet);
         this.job = new Job(run.story ? planJob(map, run.region) : []);
@@ -184,8 +187,8 @@ export class GameScene extends Phaser.Scene {
 
     openGarage(driver) {
         if (this.gameOver || this.overlay) return;
-        if (!driver.atHome || driver.car.isMoving || this.run.versus) {
-            driver.tell(t(this.run.versus ? 'drive.noGarage' : 'drive.homeGarage'));
+        if (!driver.atHome || driver.car.isMoving || this.run.timed) {
+            driver.tell(t(this.run.timed ? 'drive.noGarage' : 'drive.homeGarage'));
             sfx('denied');
             return;
         }
@@ -208,7 +211,18 @@ export class GameScene extends Phaser.Scene {
         if (!this.started && this.drivers.some(d => !d.car.waitingForInput)) this.started = true;
         if (this.started) {
             this.job.update(delta);
-            if (this.run.versus) this.run.timer -= delta;
+            if (this.run.timed) {
+                const before = this.run.remaining;
+                this.run.timer -= delta;
+                const left = this.run.remaining;
+                if (left < before && left <= 5 && left > 0) sfx('countdown', left === 1 ? 1.5 : 1);
+            }
+        } else if (this.run.timed) {
+            // Let both players read the screen. A timed run always starts at
+            // the same point on the train's timetable, even after a long wait.
+            this.navigation.update();
+            this.refreshHud();
+            return;
         }
         this.policeManager.update(time, delta);
         this.diamondCar?.update(time, delta);
@@ -218,7 +232,12 @@ export class GameScene extends Phaser.Scene {
             driver.interact(delta);
             if (this.gameOver) return;
         }
-        if (this.run.versus && this.run.timer <= 0) return this.finish('time');
+        if (this.run.daily && !this.hitTarget && this.run.score >= DAILY_TARGET) {
+            this.hitTarget = true;
+            sfx('onAir');
+            this.notify(t('daily.made'));
+        }
+        if (this.run.timed && this.run.timer <= 0) return this.finish('time');
         this.leadCameras(delta);
         this.navigation.update(delta);
         this.atmosphere.update();
@@ -289,7 +308,7 @@ export class GameScene extends Phaser.Scene {
         if (tape.claim(index, landed, this.elapsed)) {
             driver.prize(0, 2);
             for (const d of this.drivers) if (d.detour === 'record') d.detour = null;
-            this.notify(t(this.run.versus ? 'drive.taken' : 'drive.bSide', { n: index + 1 }));
+            this.notify(t(this.run.timed ? 'drive.taken' : 'drive.bSide', { n: index + 1 }));
             sfx('tuned');
         }
         if (!driver.atHome) return;
@@ -401,10 +420,14 @@ export class GameScene extends Phaser.Scene {
         const clear = reason === 'clear' ? this.run.clear(this.job) : null;
         this.passing = !!clear && !this.run.final;
         const record = this.passing ? null : this.run.finish();
-        sfx(clear ? 'onAir' : this.run.versus ? 'finish' : 'gameOver');
+        sfx(clear ? 'onAir' : this.run.timed ? 'finish' : 'gameOver');
         this.refreshHud();
         this.scene.pause();
         this.hudCamera.setVisible(false);
+        if (this.run.daily) {
+            this.scene.launch('DailyScene', { record, dispatch: this.run.options, reason });
+            return;
+        }
         this.scene.launch('DebriefScene', { run: this.run, reason, record, clear, paint: this.newPaint });
     }
 }

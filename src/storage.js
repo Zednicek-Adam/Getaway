@@ -5,6 +5,7 @@
 // Money and garage upgrades used to live here too. Every run now starts at
 // $0 with a stock car (see newWallet in garage.js), so a v1 save's `banked`
 // and `upgrades` are simply dropped on load.
+import { readDaily } from './daily';
 import { readProgress } from './campaign';
 import { defaultBests, sanitizeBests, sanitizeTopRuns } from './bests';
 
@@ -19,6 +20,7 @@ export function defaultSave() {
         runsPlayed: 0, // every run ever ended; numbers the default run names
         unlocks: { railPass: false },
         progress: readProgress(),
+        daily: readDaily(),
     };
 }
 
@@ -37,6 +39,7 @@ export function sanitizeSave(raw) {
         version: SAVE_VERSION,
         unlocks: { railPass: raw.unlocks?.railPass === true },
         progress: readProgress(raw.progress),
+        daily: readDaily(raw.daily),
         bests: sanitizeBests(raw.bests),
         topRuns: sanitizeTopRuns(raw.topRuns),
         runsPlayed: Number.isFinite(runsPlayed) && runsPlayed > 0 ? runsPlayed : 0,

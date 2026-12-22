@@ -81,7 +81,7 @@ export class TouchControls {
     update() {
         for (const buttons of this.docks) {
             const d = buttons[0].d, s = d.state;
-            const service = d.atHome && !this.scene.run.versus ? 'garage' : s.isOutOfFuel() ? 'push' : 'pump';
+            const service = d.atHome && !this.scene.run.timed ? 'garage' : s.isOutOfFuel() ? 'push' : 'pump';
             const gear = { rocket: s.rockets, bomb: s.bombs, nitro: s.nitros };
             for (const b of buttons) {
                 const action = b.key === 'service' ? service : b.key;

@@ -18,7 +18,7 @@ export class MenuScene extends Phaser.Scene {
         const progress = save.progress;
         const { cleared, secrets, reducedMotion } = progress;
         const { x, y } = stageOffset(this);
-        const portrait = y > 320;
+        const portrait = y >= 423;
         const left = portrait ? 200 : 32 - Math.min(140, x * 0.6);
         const cover = cityBackdrop(this);
         if (portrait) cover.setY(255 - y * 0.52);
@@ -31,7 +31,7 @@ export class MenuScene extends Phaser.Scene {
 
         const open = (key, data) => this.scene.start(key, data);
         const route = mode => open('RouteScene', { mode });
-        const back = () => this.scene.restart({ selected: 5 });
+        const back = () => this.scene.restart({ selected: 6 });
         const redraw = () => this.scene.restart({ options: true, selected: this.menu.selected });
         const settings = [
             { title: t('menu.sound', { mode: t('sound.' + getAudioMode()) }), action: () => {
@@ -55,18 +55,19 @@ export class MenuScene extends Phaser.Scene {
                 action: () => route('story') },
             { title: t('menu.local'), action: () => route('crew') },
             { title: t('menu.arcade'), action: () => route('arcade') },
+            { title: t('mode.daily'), action: () => open('DailyScene', {}) },
             { title: t('menu.guide'), action: () => open('InstructionsScene', { returnTo: 'MenuScene' }) },
-            { title: t('menu.bestRuns'), action: () => open('BestRunsScene', { selected: 4 }) },
+            { title: t('menu.bestRuns'), action: () => open('BestRunsScene', { selected: 5 }) },
             { title: t('menu.options'), action: () => this.scene.restart({ options: true }) },
         ];
 
         const w = portrait ? 880 : 434;
         this.menu = list(this, options ? settings : items, {
-            x: left + w / 2 + (portrait ? 0 : 14), y: portrait ? 474 : 374,
-            w, h: portrait ? 108 : 64, gap: portrait ? 20 : 12, size: portrait ? 55 : 35,
+            x: left + w / 2 + (portrait ? 0 : 14), y: portrait ? 426 : 359,
+            w, h: portrait ? 108 : 62, gap: portrait ? 14 : 9, size: portrait ? 51 : 34,
             initial: selected, align: 'left', back: options ? back : undefined,
         });
-        const bottom = portrait ? 1244 : 915;
+        const bottom = portrait ? 1249 : 915;
         const panelX = portrait ? 0 : -x;
         this.add.rectangle(panelX, bottom, this.scale.width, portrait ? 108 : 74, 0x080c25, 0.94).setOrigin(0, 0.5);
         const rx = portrait ? 260 : left + 32;
@@ -88,7 +89,12 @@ export class MenuScene extends Phaser.Scene {
                 refreshStats();
                 writeSave(storage, save);
             }
-            this.add.image(1020, portrait ? 110 : 796, 'car-ghost', 0).setScale(2.5);
+            const ghost = this.add.image(1020, portrait ? 110 : 807, 'car-ghost', 0).setScale(2.5);
+            if (!reducedMotion) {
+                ghost.x = 1400 + x;
+                this.tweens.add({ targets: ghost, x: -160 - x, duration: 2550, ease: 'Sine.easeIn',
+                    onComplete: () => ghost.destroy() });
+            }
         };
         hitArea(this, rx + 185, bottom, 450, 76, tune);
         this.input.keyboard.on('keydown-ZERO', e => { if (!e.repeat) tune(); });

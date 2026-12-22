@@ -32,9 +32,9 @@ export class RailManager {
         this.crossingIndices = mapManager.rail.crossings;
 
         const [min, max] = CONFIG.TRAIN.WAGONS;
-        const wagons = min + Math.floor(Math.random() * (max - min + 1));
+        const wagons = min + Math.floor(this.map.rand() * (max - min + 1));
         const kinds = ['loco', 'bullion'];
-        for (let i = 0; i < wagons; i++) kinds.push(WAGON_KINDS[Math.floor(Math.random() * WAGON_KINDS.length)]);
+        for (let i = 0; i < wagons; i++) kinds.push(WAGON_KINDS[Math.floor(this.map.rand() * WAGON_KINDS.length)]);
 
         // Start on the far side of the loop from the station, so the first
         // stop is half a lap away
