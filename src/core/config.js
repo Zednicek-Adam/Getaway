@@ -106,6 +106,7 @@ export const CONFIG = {
     SEARCHLIGHT: { SPEED: 1.3, RADIUS: 1.5 },
 
     GARAGE: {
+        REACH: 2.2,           // how near the pad counts as being there
         PRICES: [500, 1500, 4000],
         TRACKS: {
             engine: [1, 1.09, 1.18, 1.27],   // speed multiplier

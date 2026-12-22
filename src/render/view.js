@@ -586,7 +586,8 @@ export class View {
     // --- cameras ------------------------------------------------------------------
 
     // One camera per driver on this screen. `players` are driver indexes.
-    setCameras(players, { zoom = 1 } = {}) {
+    setCameras(players, { zoom = 1, shift = 0 } = {}) {
+        this.shift = shift; // slides the picture right, to make room for a menu
         this.cams = players.map((index) => ({
             index, cam: new THREE.PerspectiveCamera(30, 1, 6, 80), x: 22, z: 22, ready: false, kick: 0, zoom, lead: { x: 0, z: 0 },
         }));
@@ -739,6 +740,8 @@ export class View {
             const r = rects[i];
             const pw = Math.round(r.w * this.width), ph = Math.round(r.h * this.height);
             c.cam.aspect = pw / ph;
+            const shift = this.width > this.height ? this.shift : 0;
+            if (shift) c.cam.setViewOffset(pw, ph, -shift * pw, 0, pw, ph); else c.cam.clearViewOffset();
             c.cam.updateProjectionMatrix();
             this.moveCamera(c, dt);
 

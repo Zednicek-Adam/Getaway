@@ -695,9 +695,10 @@ export class World {
         this.mission?.on('bank', { amount });
     }
 
-    // Garage: only from the pad
+    // Garage: only at the safehouse
     buy(p, track) {
-        if (!this.map.isBase(p.cx, p.cy)) return false;
+        const pad = this.map.base.pad;
+        if (Math.hypot(p.px - pad.x - 0.5, p.py - pad.y - 0.5) > CONFIG.GARAGE.REACH) return false;
         const before = this.tank(p);
         if (!purchase(this.wallet, track)) return false;
         p.fuel += this.tank(p) - before;

@@ -1,11 +1,14 @@
-// Versioned persistent save — personal bests, the top runs and how many
-// runs have been played.
-// Pure and Phaser-free; storage is injected so this is unit-testable.
+// The save: personal bests, the top runs, how far down the line the player has
+// been, which car they drive, and the story's checkpoint. Storage is injected
+// so this is unit-testable.
 //
-// Money and garage upgrades used to live here too. Every run now starts at
-// $0 with a stock car (see newWallet in garage.js), so a v1 save's `banked`
-// and `upgrades` are simply dropped on load.
+// Free runs keep nothing: each starts at $0 with a stock car. Only the story
+// carries money and upgrades, from one stop to the next.
 import { defaultBests, sanitizeBests, sanitizeTopRuns } from './bests';
+import { sanitizeUpgrades } from './garage';
+import { REGIONS } from './core/regions';
+import { CARS, PAINTS } from './core/cars';
+import { CHAPTERS } from './core/story';
 
 export const SAVE_KEY = 'getaway-save';
 export const SAVE_VERSION = 1;
@@ -16,7 +19,25 @@ export function defaultSave() {
         bests: defaultBests(),
         topRuns: [],
         runsPlayed: 0, // every run ever ended; numbers the default run names
+        done: [],      // stops left behind by train: opens the next one
+        secrets: [],   // Easter eggs found
+        story: null,   // { chapter, bank, upgrades } at the last stop reached
+        car: 'brick',
+        paint: 'red',
+        car2: 'cabbie', // the second player's
+        paint2: 'yellow',
+        settings: { pixels: 'normal', shake: true, flash: true },
     };
+}
+
+const oneOf = (value, list, fallback) => (list.includes(value) ? value : fallback);
+const only = (raw, test) => (Array.isArray(raw) ? [...new Set(raw.filter(test))] : []);
+
+function sanitizeStory(raw) {
+    const chapter = Math.floor(Number(raw?.chapter));
+    if (!(chapter >= 0 && chapter <= CHAPTERS.length)) return null;
+    const bank = Math.floor(Number(raw.bank));
+    return { chapter, bank: bank > 0 ? bank : 0, upgrades: sanitizeUpgrades(raw.upgrades) };
 }
 
 // Coerce a raw (possibly untrusted / older) value into a clean save.
@@ -27,14 +48,26 @@ export function sanitizeSave(raw) {
         return defaultSave();
     }
 
-    // Bests, top runs and the run count came after v1 shipped: a save
-    // without them reads as zeroes and an empty list, with no version bump
+    // Everything here came after v1 shipped: a save without a field reads as
+    // that field's default, with no version bump
     const runsPlayed = Math.floor(Number(raw.runsPlayed));
     return {
         version: SAVE_VERSION,
         bests: sanitizeBests(raw.bests),
         topRuns: sanitizeTopRuns(raw.topRuns),
         runsPlayed: Number.isFinite(runsPlayed) && runsPlayed > 0 ? runsPlayed : 0,
+        done: only(raw.done, (id) => REGIONS.some((r) => r.id === id)),
+        secrets: only(raw.secrets, (id) => typeof id === 'string' && id.length < 20),
+        story: raw.story ? sanitizeStory(raw.story) : null,
+        car: oneOf(raw.car, CARS.map((c) => c.id), 'brick'),
+        paint: oneOf(raw.paint, PAINTS.map((c) => c.id), 'red'),
+        car2: oneOf(raw.car2, CARS.map((c) => c.id), 'cabbie'),
+        paint2: oneOf(raw.paint2, PAINTS.map((c) => c.id), 'yellow'),
+        settings: {
+            pixels: oneOf(raw.settings?.pixels, ['fine', 'normal', 'chunky'], 'normal'),
+            shake: raw.settings?.shake !== false,
+            flash: raw.settings?.flash !== false,
+        },
     };
 }
 
