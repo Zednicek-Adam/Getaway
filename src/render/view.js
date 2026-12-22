@@ -6,6 +6,7 @@ import { solidMaterial, shared } from './builder';
 import { buildGround } from './ground';
 import { buildProps } from './props';
 import { vehicleGeometry } from './vehicles';
+import { Crowd } from './crowd';
 import { Fx, weatherMesh } from './fx';
 import { Post } from './post';
 
@@ -94,6 +95,9 @@ export class View {
         // The people playing are lifted out of the gloom a little
         this.heroMat = solidMaterial({ lift: 0.1 + 0.3 * look.night });
         this.fx = new Fx(scene);
+        this.crowd = new Crowd(map, this.mat);
+        this.crowd.onFright = (o) => this.onFright?.(o);
+        scene.add(this.crowd.group);
         this.weather = weatherMesh(look.weather);
         if (this.weather) scene.add(this.weather);
 
@@ -454,6 +458,7 @@ export class View {
 
     syncThings(dt) {
         const w = this.world;
+        this.crowd.update(dt, this.level < 3 ? [...w.players.filter((p) => !p.out && !p.riding), ...w.police.units] : w.players, this.fx);
         // Pickups, as instances
         const n = Object.fromEntries(Object.keys(this.piles).map((k) => [k, 0]));
         let halo = 0;
@@ -682,7 +687,8 @@ export class View {
                 fx.sparks(e.x, 0.3, e.y, { n: e.kind === 'coin' ? 5 : 10, color: RING[e.kind] ?? 0xffd040, speed: 2.2 });
                 fx.ring(e.x, e.y, RING[e.kind] ?? 0xffd040, e.kind === 'coin' ? 0.6 : 1, 0.35);
                 break;
-            case 'explosion': fx.explosion(e.x, 0.1, e.y, e.radius ?? 1); this.kickNear(e, 1.1); break;
+            case 'horn': this.crowd.startle(e.x, e.y, 2.6); break;
+            case 'explosion': this.crowd.startle(e.x, e.y, 3.5); fx.explosion(e.x, 0.1, e.y, e.radius ?? 1); this.kickNear(e, 1.1); break;
             case 'wreck': {
                 const paint = e.kind === 'police' || e.kind === 'swat' ? LIVERY[this.world.region.id] : 0;
                 fx.wreck(this.mesh(e.kind, paint), e.x, e.y, angleOf(e.dir ?? 3) + (e.cause === 'ram' ? 0 : Math.random() * 6), e.cause === 'train' ? 1.8 : 1);

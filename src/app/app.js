@@ -43,6 +43,12 @@ export class App {
         this.scape = new Soundscape(this.sound);
         this.view = new View(canvas);
         this.view.onSkid = (p) => { if (this.session?.locals.includes(p.index)) this.sound.play('skid', { gain: p.nitro > 0 ? 0.9 : 0.5, rate: 0.9 + Math.random() * 0.25 }); };
+        this.view.onFright = (o) => {
+            const s = this.session;
+            if (!s || this.hold || this.ui.open) return;
+            const d = Math.min(...s.locals.map((n) => Math.hypot(s.world.players[n].px - o.x, s.world.players[n].py - o.z)));
+            if (d < 4) this.sound.play({ leap: 'leap', fly: 'fly', flap: 'cluck', slide: 'slide' }[o.how], { gain: (o.how === 'leap' ? 0.35 : 0.55) * (1 - d / 5), rate: 0.85 + Math.random() * 0.4, guard: o.how === 'leap' ? 0.4 : 0.09 });
+        };
         this.ui = new UI(root.querySelector('#screens'), this.sound);
         this.hudRoot = root.querySelector('#huds');
         this.huds = [];

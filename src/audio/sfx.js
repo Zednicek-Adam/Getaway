@@ -66,6 +66,12 @@ export const SFX = {
     ],
     buy: [noise(0, 0.12, 0.2, 'bandpass', 1500, 3800, { q: 5 }), noise(0.13, 0.12, 0.2, 'bandpass', 1500, 3800, { q: 5 }), bell(0.26, 0.5, 0.2, noteFreq('B5'))],
 
+    // --- whoever was on the pavement
+    leap: [tone('triangle', 0, 0.07, 0.2, 520, 940), tone('triangle', 0.07, 0.12, 0.16, 940, 610)],
+    fly: [tone('sawtooth', 0, 0.12, 0.07, 1500, 1050, { filter: { type: 'bandpass', freq: 1800, q: 3 } }), tone('sawtooth', 0.14, 0.16, 0.07, 1620, 980, { filter: { type: 'bandpass', freq: 1800, q: 3 } }), noise(0, 0.25, 0.08, 'bandpass', 900, 500, { q: 1 })],
+    cluck: [tone('square', 0, 0.045, 0.07, 620, 480), tone('square', 0.08, 0.045, 0.07, 640, 500), tone('square', 0.17, 0.14, 0.08, 700, 1080)],
+    slide: [tone('square', 0, 0.09, 0.06, 330, 270, { fm: { ratio: 0.12, depth: 0.5 } }), noise(0.08, 0.3, 0.12, 'bandpass', 4200, 2400, { q: 3, attack: 0.04 })],
+
     // --- driving
     horn: [tone('sawtooth', 0, 0.24, 0.1, 392, undefined, { flat: true, filter: { type: 'lowpass', freq: 1800 } }), tone('sawtooth', 0, 0.24, 0.1, 494, undefined, { flat: true, filter: { type: 'lowpass', freq: 1800 } })],
     skid: [noise(0, 0.22, 0.4, 'bandpass', 1900, 1300, { q: 6, attack: 0.015 }), tone('sawtooth', 0, 0.16, 0.06, 840, 700, { filter: { type: 'bandpass', freq: 1700, q: 4 } })],
