@@ -154,12 +154,13 @@ export class Engine {
         }
     }
 
-    // One letter of dialogue
-    blip(who) {
+    // One letter of dialogue, thin and boxy when it comes over the radio
+    blip(who, radio = false) {
         const v = VOICES[who];
         if (!this.live || !v) return;
         const f = v.freq * (0.92 + Math.random() * 0.2);
-        this.voices([{ wave: v.wave, at: 0, dur: 0.05, vol: 0.1, freq: f, to: f * 1.08, filter: { type: 'lowpass', freq: 1900 } }], this.ctx.currentTime);
+        const filter = radio ? { type: 'bandpass', freq: Math.max(620, v.freq * 3), q: 1 } : { type: 'lowpass', freq: 1900 };
+        this.voices([{ wave: radio ? 'square' : v.wave, at: 0, dur: 0.05, vol: radio ? 0.07 * Math.sqrt(Math.max(1, 420 / v.freq)) : 0.1, freq: f, to: f * 1.08, filter }], this.ctx.currentTime);
     }
 
     // --- music -----------------------------------------------------------------

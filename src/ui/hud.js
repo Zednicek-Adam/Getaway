@@ -179,6 +179,7 @@ export class Hud {
         if (this.bubbleTime > 0) {
             this.bubbleTime -= dt;
             if (this.bubbleTime <= 0) this.bubble.hidden = true;
+            else this.speak(dt);
         }
     }
 
@@ -268,12 +269,29 @@ export class Hud {
         if (all.length > 3) all[0].remove();
     }
 
-    // Somebody on the radio
+    speak(dt) {
+        const s = this.speech;
+        if (s.n >= s.text.length) return;
+        s.time += dt;
+        const n = Math.min(s.text.length, Math.floor(s.time * 38));
+        if (n === s.n) return;
+        // Two screens show the call, one voice says it
+        if (this.slot === 0 && Math.floor(n / 2) > Math.floor(s.n / 2) && /[A-Z0-9ÑÜ]/.test(s.text[n - 1])) this.app.sound.blip(s.who, true);
+        s.n = n;
+        s.said.textContent = s.text.slice(0, n);
+        s.rest.textContent = s.text.slice(n);
+        s.pen.clearRect(0, 0, 32, 32);
+        s.pen.drawImage(face(s.who, n < s.text.length && n % 6 < 3), 0, 0);
+    }
+
+    // Somebody on the radio. The whole line is there from the start, unseen, so
+    // the box doesn't grow as they talk.
     say(who, text) {
-        const f = face(who, true);
         const c = h('canvas.face', { width: 32, height: 32 });
-        c.getContext('2d').drawImage(f, 0, 0);
-        this.bubble.replaceChildren(c, h('div', h('b', t(`name.${who}`)), h('p', text)));
+        const said = h('span'), rest = h('span.unsaid', text);
+        this.speech = { who, text, said, rest, pen: c.getContext('2d'), n: 0, time: 0 };
+        this.speech.pen.drawImage(face(who, true), 0, 0);
+        this.bubble.replaceChildren(c, h('div', h('b', t(`name.${who}`)), h('p', said, rest)));
         this.bubble.hidden = false;
         this.bubble.dataset.who = who;
         this.bubbleTime = 2.4 + text.length * 0.045;
