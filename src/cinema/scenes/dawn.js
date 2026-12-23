@@ -14,9 +14,10 @@ let dark = null;    // the tower, turned to morning colours
 
 export default {
     names,
+    faces: ['june'],
     async enter(params = {}) { p = { close: 9, shot: null, ...params }; dark = null; await load(names); },
     set(q) { p = { ...p, ...q }; },
-    cam: (t) => (car(t) ? { zoom: 1 + 0.03 * smooth((t - p.close) / 10), x: 0.5, y: 0.6 } : { zoom: 1.08 - 0.08 * smooth(t / 9), x: 0.5, y: 0.5 }),
+    cam: (t) => (car(t) ? { zoom: 1 + 0.03 * smooth((t - p.close) / 10), x: 0.5, y: 0.5 } : { zoom: 1.08 - 0.08 * smooth(t / 9), x: 0.5, y: 0.5 }),
     draw(ctx, t, w, h) {
         if (car(t)) close(ctx, t, w, h);
         else wide(ctx, t, w, h);
@@ -114,13 +115,13 @@ function wide(ctx, t, w, h) {
 
 function close(ctx, t, w, h) {
     const tall = h > w;
-    const y0 = Math.round(h * (tall ? 0.60 : 0.66));
+    const y0 = Math.round(h * (tall ? 0.56 : 0.54));
     const sky = pic('sky_dawn');
     ctx.fillStyle = '#3b5992';
     ctx.fillRect(0, 0, w, h);
     if (sky) for (let x = 0; x < w; x += 960) ctx.drawImage(sky, x, y0 - 420 + 6);
     const s = t - (p.shot ? 0 : p.close);
-    const sx = w * 0.62 - s * 1.2;
+    const sx = w * (tall ? 0.70 : 0.76) - s * 1.2;
     glow(ctx, sx, y0 - 92, 190, '#e9a936', 0.36);
     put(ctx, 'sun', sx - 51, y0 - 92 - 51);
     for (let i = 0; i < 3; i++) put(ctx, 'cloud_dawn', mod(i * 430 - s * 6, w + 460) - 460, y0 - 210 + i * 34);

@@ -35,7 +35,7 @@ export function dressCity(kit) {
     const hard = blocks.map(() => []);        // things a car can't move, by block: [x, y, r]
     const put = (kind, x, y, bi, extra) => {
         const def = PROPS[kind];
-        if (def && ['hard', 'lamp', 'smash', 'float'].includes(def.kind) && def.r > 0) hard[bi].push([x, y, def.r]);
+        if (def && ['hard', 'lamp', 'smash', 'float'].includes(def.kind) && def.r > 0) hard[bi].push([x, y, def.r, def.kind === 'hard']);
         return addProp(kind, x, y, bi, extra);
     };
     // Corners where cars cut in: no posts, no trees
@@ -56,6 +56,8 @@ export function dressCity(kit) {
     for (let i = 0; i < use.length; i++) roadMask[i] = use[i] === ROAD ? 1 : 0;
     const roadDist = distances(WT, roadMask);
     const reach = reachable();
+    const fronts = blocks.map((b, bi) => world.buildings.filter((h) => h.landmark && h.block === bi));
+    const ways = blocks.map((b, bi) => edges.filter((e) => e.block === bi));
 
     const spotList = blocks.map(() => []);
     blocks.forEach(placeSpots);
@@ -257,7 +259,7 @@ export function dressCity(kit) {
         for (const r of [58, 66, 76, 90, 50]) for (const a of [-90, -60, -120, -30, -150, 0, 180, 45, 135, 90]) {
             const x = job.x + Math.cos(a * Math.PI / 180) * r, y = job.y + Math.sin(a * Math.PI / 180) * r;
             const i = T(Math.floor(x / TILE), Math.floor(y / TILE));
-            if (use[i] === ROAD || !clear(x, y, 12) || taken[i] || hard[bi].some(([hx, hy, hr]) => Math.hypot(hx - x, hy - y) < hr + 26)) continue;
+            if (use[i] === ROAD || use[i] === LANE || inLane(x, y, bi, 6) || !clear(x, y, 12) || taken[i] || hard[bi].some(([hx, hy, hr]) => Math.hypot(hx - x, hy - y) < hr + 26)) continue;
             put('breaker', x, y, bi);
             b.breaker = props.length - 1;
             return;
@@ -267,6 +269,26 @@ export function dressCity(kit) {
 
     // ---------------------------------------------------------------------
     function farFromSpots(x, y, bi, r) { return spotList[bi].every((s) => Math.hypot(s.x - x, s.y - y) >= r); }
+    // The breaker and the front of a landmark are what you look for: nothing tall right in front of them
+    function hidesDoor(def, x, y, bi) {
+        if (def.h < 26) return false;
+        const s = props[blocks[bi].breaker];
+        if (s && Math.abs(s.x - x) < def.w / 2 + 12 && y > s.y - 6 && y - s.y < def.h + 6) return true;
+        return fronts[bi].some((b) => x > b.x - 4 && x < b.x + b.w + 4 && y >= b.y && y < b.y + def.h * 0.8);
+    }
+    // Would it leave a gap to its neighbour that looks like a way through but is narrower than a car?
+    function halfGap(x, y, bi, r) {
+        return hard[bi].some(([hx, hy, hr, stands]) => { if (!stands) return false; const gap = Math.hypot(hx - x, hy - y) - hr - r; return gap > 6 && gap < 23; });
+    }
+    // Does something this big stand in the way on one of the block's roads, tracks or paths?
+    function inLane(x, y, bi, r) {
+        for (const e of ways[bi]) {
+            const a = nodes[e.a], b = nodes[e.b], dx = b.x - a.x, dy = b.y - a.y;
+            const t = Math.max(0, Math.min(1, ((x - a.x) * dx + (y - a.y) * dy) / (dx * dx + dy * dy || 1)));
+            if (Math.hypot(a.x + dx * t - x, a.y + dy * t - y) < e.width / 2 + r) return true;
+        }
+        return false;
+    }
     // A free place for a prop: off the road, nothing there, not on top of a spot
     function room(kind, x, y, bi, pad = 0) {
         const def = PROPS[kind], tx = Math.floor(x / TILE), ty = Math.floor((y - 1) / TILE);
@@ -276,7 +298,10 @@ export function dressCity(kit) {
         const stiff = ['hard', 'lamp'].includes(def.kind) || def.r >= 6;
         if (!farFromSpots(x, y, bi, stiff ? 41 + def.r : 26)) return false;
         if (runway[i] && (stiff || def.kind !== 'soft')) return false;
-        if (stiff && corners[bi].some(([cx, cy, r]) => (cx - x) ** 2 + (cy - y) ** 2 < r * r * (def.kind === 'lamp' ? 0.72 : 1))) return false;
+        if (stiff && (use[i] === LANE || inLane(x, y, bi, def.r))) return false;
+        if (hidesDoor(def, x, y, bi)) return false;
+        if (def.kind === 'hard' && halfGap(x, y, bi, def.r)) return false;
+        if (stiff && corners[bi].some(([cx, cy, r]) => (cx - x) ** 2 + (cy - y) ** 2 < r * r)) return false;
         return clear(x, y - 2, Math.max(3, Math.min(def.w / 2 - 2, 14)) + pad);
     }
     function tryPut(kind, x, y, bi, pad) { return room(kind, x, y, bi, pad) ? put(kind, x, y, bi) : null; }
@@ -382,8 +407,9 @@ export function dressCity(kit) {
                     scatter(p, [['barrel', 4], ['tyres', 1], ['cactus_b', 2]], rng, 30, 2.5, bi);
                     break;
                 case 'containers': scatter(p, style.yard, rng, 26, 2, bi); break;
-                case 'maze': scatter(p, [['glowflower_a', 4], ['bench', 1], ['bush', 1]], rng, 24, 3, bi); break;
-                case 'scrap': scatter(p, [['bush', 1]], rng, 8, 2, bi); break;
+                // Raked gravel between the hedges, so that the way through reads as one
+                case 'maze': paint(G.PATH); scatter(p, [['glowflower_a', 4], ['bench', 1], ['bush', 1]], rng, 24, 3, bi); break;
+                case 'scrap': scatter(p, [[{ frost: 'snowpile', desert: 'cactus_b' }[b.region] || 'bush', 1]], rng, 8, 2, bi); break;
                 default: scatter(p, style.yard, rng, p.use === 'yard' ? 11 : 15, 2.2, bi);
             }
         }

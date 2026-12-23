@@ -10,6 +10,20 @@ import { clamp, wrap, hyp, toward } from './util.js';
 
 const SOLID_W = WORLD / 8;
 
+// Final tuning, measured with a simulated person at the keyboard: eight directions, 180-220 ms to react, imperfect timing.
+// All numbers are for the Wren (250 px/s) unless it says otherwise.
+//   key to nose        67 ms. A quarter turn takes 0.30-0.35 s and keeps 96-100 % of the speed
+//   radius             72 px into a street, 100 on open ground, 104 on sand, 190 on ice (plough 107, Husky 145)
+//   slip in a corner   37-42 degrees, no overshoot: the tail steps out and is caught by itself, no spins
+//   the other way      nose round in 0.43 s, moving back after 0.50 s (0.53 s on ice)
+//   0 to 90 %          0.92 s. Full stop in 94 px, 0.88 s
+//   wall at 15/30/45 degrees    keeps 100/90/75 % of the speed; a clipped house corner or tree keeps all of it (assist.js)
+//   smashed props      keep 94-100 %, a lamp post 90-94 %
+//   one key press at full speed, anywhere from 130 to 18 px before the middle of a 64 px street: clean
+//   routes of 3-5 blocks in all nine regions: 95 % of top speed (a beginner 93 %), 0-0.1 wall hits a minute (beginner 0.4)
+// Compared with others: GTA 2 turns on rails and stops dead at walls, Hotline Miami's cars have no weight, art of rally
+// asks you to balance the slide. This keeps the slide for the eyes and the straightening for the machine.
+// The radius is speed / turnTop: whoever makes the cars faster has to raise turnTop with it, or the streets become too narrow.
 export const TUNE = {
     gravity: 520,
     turnTop: 3.7,          // rad/s at full speed: radius = speed / this
@@ -30,7 +44,7 @@ export const TUNE = {
     boostFill: 1 / 10,
     kick: 34,              // px/s given back when a slide is caught
     crashFrom: 110,        // px/s into a wall before it hurts
-    hurt: 0.15,
+    hurt: 0.09,
 };
 
 const GRIP = new Float32Array(32).fill(1), PACE = new Float32Array(32).fill(1);
@@ -97,7 +111,8 @@ function deepest(sim, car) {
 }
 
 // Take the speed into a surface away, keep most of the speed along it
-export function bounce(sim, car, nx, ny, corner, soft, kind) {
+export function bounce(sim, car, nx, ny, corner, soft, kind, arm = 0) {
+    const hx = car.x + Math.cos(car.a) * arm - nx * car.rad, hy = car.y + Math.sin(car.a) * arm - ny * car.rad;
     const vn = car.vx * nx + car.vy * ny;
     if (vn >= 0) return 0;
     const v = hyp(car.vx, car.vy), into = -vn, g = into / v;
@@ -108,7 +123,7 @@ export function bounce(sim, car, nx, ny, corner, soft, kind) {
         const keep = v * 0.96 / (t || 1);
         car.vx = tx * keep; car.vy = ty * keep;
         car.wallT = 0.1; car.wallX = nx; car.wallY = ny;
-        if (into > 90) hit(sim, car, into * 0.35, car.x - nx * car.rad, car.y - ny * car.rad, null, false);
+        if (into > 90) hit(sim, car, into * 0.35, hx, hy, null, false);
         return into * 0.3;
     }
     // Glancing: keep about 85 %. Head-on: a soft bounce and most of it is gone
@@ -122,7 +137,7 @@ export function bounce(sim, car, nx, ny, corner, soft, kind) {
     if (t > 0.01) { tx *= along / t; ty *= along / t; }
     car.vx = tx + nx * out; car.vy = ty + ny * out;
     car.wallT = 0.12; car.wallX = nx; car.wallY = ny;
-    if (into > 45) hit(sim, car, into, car.x - nx * car.rad, car.y - ny * car.rad, null, true, kind);
+    if (into > 45) hit(sim, car, into, hx, hy, null, true, kind);
     return into;
 }
 
@@ -132,7 +147,7 @@ export function hit(sim, car, power, x, y, other, hurts = true) {
         sim.emit({ type: 'crash', x, y, power, a: car, b: other });
         car.hitT = 0.18; car.hitPower = power;
     }
-    if (hurts && power > TUNE.crashFrom) damage(sim, car, Math.min((power - TUNE.crashFrom) * TUNE.hurt, car === sim.player ? car.maxHealth * 0.3 : 60), other);
+    if (hurts && power > TUNE.crashFrom) damage(sim, car, Math.min((power - TUNE.crashFrom) * TUNE.hurt, car === sim.player ? car.maxHealth * 0.2 : 60), other);
 }
 
 export function damage(sim, car, amount, by) {
@@ -153,7 +168,7 @@ function walls(sim, car) {
         if (!deepest(sim, car)) return worst;
         const { nx, ny, depth, corner, kind, arm } = contact;
         car.x += nx * (depth + 0.02); car.y += ny * (depth + 0.02);
-        const into = bounce(sim, car, nx, ny, corner, 0.2, kind);
+        const into = bounce(sim, car, nx, ny, corner, 0.2, kind, arm);
         if (into > worst) worst = into;
         car.touch = 0.12;
         // Swing the body along the wall instead of grinding its nose in
@@ -177,6 +192,11 @@ function propHits(sim, car) {
     const P = sim.props, c = Math.cos(car.a), s = Math.sin(car.a);
     const reach = car.hl + car.rad + 26;
     const x0 = (car.x - reach) >> 6, x1 = (car.x + reach) >> 6, y0 = (car.y - reach) >> 6, y1 = (car.y + reach) >> 6;
+    // Pushing but held in the same place for a moment: caught between a tree and a wall. Then the tree gives way
+    const pressed = car.ctl.mx * car.ctl.mx + car.ctl.my * car.ctl.my > 0.1;
+    if (!pressed || Math.abs(car.x - car.holdX) + Math.abs(car.y - car.holdY) > 7) { car.holdX = car.x; car.holdY = car.y; car.holdT = sim.time; }
+    else if (car.touch > 0 && sim.time - car.holdT > 0.4) { car.slip = sim.time + 0.5; car.holdT = sim.time; }
+    let through = null;
     for (let cy = y0; cy <= y1; cy++) for (let cx = x0; cx <= x1; cx++) {
         const list = P.cell(cx, cy);
         if (!list) continue;
@@ -208,6 +228,8 @@ function propHits(sim, car) {
                 P.smash(p, car);
                 const lose = 1 - info.weight / (1 + car.spec.mass * 2);
                 car.vx *= lose; car.vy *= lose;
+            } else if (car.slip > sim.time || car.slipFrom === p) {
+                through = p;
             } else {
                 const d = Math.sqrt(d2) || 1;
                 ex /= -d; ey /= -d;
@@ -237,6 +259,7 @@ function propHits(sim, car) {
             }
         }
     }
+    car.slipFrom = through;
 }
 
 function ramps(sim, car) {
@@ -270,17 +293,40 @@ function takeOff(sim, car, r) {
     if (car.assist && vf > 95 && vf < least) { car.vx += Math.cos(r.a) * (least - vf); car.vy += Math.sin(r.a) * (least - vf); vf = least; }
     car.vz = clamp(vf * (r.dz / r.l) * 1.15, 70, 290);
     car.air = true; car.airT = 0; car.jumpX = car.x; car.jumpY = car.y;
-    // About to come down in the water with land a little nearer or further: aim for the land
-    const time = (car.vz + Math.sqrt(car.vz * car.vz + 2 * TUNE.gravity * car.z)) / TUNE.gravity;
-    const dry = (k) => {
-        const x = car.x + car.vx * time * k, y = car.y + car.vy * time * k;
-        return sim.nav.free(x, y, car.rad);
-    };
-    if (!dry(1)) for (let k = 0.05; k < 0.6; k += 0.05) {
-        if (dry(1 - k) && dry(1 - k - 0.04)) { car.vx *= 1 - k; car.vy *= 1 - k; break; }
-        if (k < 0.3 && dry(1 + k) && dry(1 + k + 0.04)) { car.vx *= 1 + k; car.vy *= 1 + k; break; }
-    }
+    aim(sim, car);
     sim.emit({ type: 'jump', car, x: car.x, y: car.y, power: vf });
+}
+
+// Where will it come down? In the water, on a fence or against a house is no reward for a good run-up: look for the
+// nearest place on the way where the whole car fits, with room to roll out if there is any, and fly a little shorter or further
+function aim(sim, car) {
+    const v = hyp(car.vx, car.vy), ux = car.vx / v, uy = car.vy / v, g = TUNE.gravity;
+    const time = (car.vz + Math.sqrt(car.vz * car.vz + 2 * g * car.z)) / g, far = v * time;
+    let wall = 24;
+    while (wall < 640 && sim.nav.solidAt(car.x + ux * wall, car.y + uy * wall) !== S.WALL) wall += 8;
+    const P = sim.props;
+    const tree = (x, y, r) => {
+        for (let cy = (y - 40) >> 6; cy <= (y + 40) >> 6; cy++) for (let cx = (x - 40) >> 6; cx <= (x + 40) >> 6; cx++) {
+            for (const p of P.cell(cx, cy) || []) if (!p.broken && P.info(p).act === 2 && hyp(p.x - x, p.y - y) < r + P.info(p).r) return true;
+        }
+        return false;
+    };
+    const fits = (d, out, side) => {
+        for (let q = -car.hl - 6; q <= car.hl + out; q += 8) {
+            const x = car.x + ux * (d + q), y = car.y + uy * (d + q);
+            if (!sim.nav.free(x, y, car.rad + side) || tree(x, y, car.rad)) return false;
+        }
+        return d + car.hl + out < wall;
+    };
+    for (const [out, side] of [[70, 14], [30, 7], [30, 0], [4, 0]]) for (let k = 0; k <= 0.9; k += 0.05) for (const way of k ? [1 + k, 1 - k] : [1]) {
+        const d = far * way;
+        if (d < 40 || !fits(d, out, side)) continue;
+        // Shorter: a flatter jump. Further: some of it height, some of it speed
+        const t = time * (way < 1 ? Math.max(way, 0.45) : Math.sqrt(way)), speed = d / t / v;
+        car.vz = g * t / 2 - car.z / t;
+        car.vx *= speed; car.vy *= speed;
+        return;
+    }
 }
 
 function fly(sim, car, dt) {
@@ -513,9 +559,10 @@ const heft = (sim, car, other) => {
     return m;
 };
 
+const extra = (c) => c.own === 'traffic' || c.own === 'patrol';
 export function collide(sim, a, b) {
     if (Math.abs(a.z - b.z) > 13) return false;
-    if ((a.pass > 0 || b.pass > 0) && a.own === 'traffic' && b.own === 'traffic') return false;
+    if ((a.pass > 0 || b.pass > 0) && extra(a) && extra(b)) return false;
     const n = capsules(a, b);
     const gap = n.d - a.rad - b.rad;
     if (gap > 0) {
@@ -556,10 +603,11 @@ export function collide(sim, a, b) {
 function strike(sim, car, other, dv, power) {
     const from = car === sim.player ? 70 : 45;
     if (dv > from) {
-        let dmg = (dv - from) * (car === sim.player ? 0.13 : 0.24);
+        // Bumping into ordinary traffic is a nuisance; the police are what wears you down
+        let dmg = (dv - from) * (car !== sim.player ? 0.24 : other.team === 'civil' ? 0.04 : 0.095);
         if (other === sim.player && sim.player.boosting) dmg *= 1.5;
         // One crash never ends a job on its own
-        if (car === sim.player) dmg = Math.min(dmg, car.maxHealth * 0.28);
+        if (car === sim.player) dmg = Math.min(dmg, car.maxHealth * 0.22);
         damage(sim, car, dmg, other);
     }
     if (car.ai && power > 60 && car !== sim.player) car.dazed = Math.max(car.dazed, Math.min(1.1, dv * 0.004));

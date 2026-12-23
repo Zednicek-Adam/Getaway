@@ -6,9 +6,9 @@ import { outOfView } from './traffic.js';
 
 const HEAT = [
     { units: 0, lose: 6, kinds: ['patrol'] },
-    { units: 2, lose: 6, kinds: ['patrol'] },
+    { units: 2, lose: 7, kinds: ['patrol'] },
     { units: 4, lose: 7.5, kinds: ['patrol', 'patrol', 'pursuit'] },
-    { units: 6, lose: 9, kinds: ['pursuit', 'patrol', 'pursuit', 'riot'] },
+    { units: 5, lose: 7.5, kinds: ['pursuit', 'patrol', 'pursuit', 'riot'] },
 ];
 const SIGHT = 300;
 
@@ -21,6 +21,9 @@ export function createPolice(sim) {
         lastX: 0, lastY: 0, lastVX: 0, lastVY: 0,
         unseen: 0, contact: false, since: 0, nextUnit: 0, alertT: 0, hornT: 0, force: true, extra: 0,
     };
+
+    // 0..1: a long chase wears them out, so it always ends sometime
+    const tired = () => clamp((P.since - 15) / 40, 0, 1);
 
     const watches = (c) => !c.dead && c.disabled <= 0 && !c.blind && (c.team === 'police' || c.ai?.type === 'guard' || c.watching);
 
@@ -202,7 +205,7 @@ export function createPolice(sim) {
         }
 
         // A gentle elastic, never a rocket: closes from far, eases off close behind
-        car.pace = clamp(1 + (d - 230) / 1200, 0.93, 1.2) + (rook ? 0.02 : 0) + (known ? 0 : -0.08);
+        car.pace = clamp(1 + (d - 230) / 1200, 0.93, 1.2) + (rook ? 0.02 : 0) + (known ? 0 : -0.08) - (rook ? 0.03 : 0.12) * tired();
         const lane = ((car.id % 5) - 2) * 7;
         const corner = (rook ? 215 : 150 + heat * 14) * (car.nerve || 1);
         const opts = { corner, lane, salt: ai.role === 'tail' ? 0 : car.id, near: 330 };
@@ -349,7 +352,7 @@ export function createPolice(sim) {
         if ((sim.tick & 31) === 0) assignRoles();
         if (P.seen) { P.contact = true; P.unseen = 0; P.lose = 0; remember(); } else {
             P.unseen += dt;
-            if (!P.contact && P.since < 12) { remember(); P.lose = 0; } else P.lose = Math.min(1, P.lose + dt / HEAT[P.heat].lose);
+            if (!P.contact && P.since < 12) { remember(); P.lose = 0; } else P.lose = Math.min(1, P.lose + dt * (1 + 1.5 * tired()) / HEAT[P.heat].lose);
             if (P.lose >= 1) { calm(true); return; }
         }
         // Reinforcements arrive one by one. While you hide nobody new turns up beside you.

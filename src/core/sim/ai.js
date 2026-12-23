@@ -177,8 +177,12 @@ export function createAI(sim) {
                 const d = goTo(car, ctl, ai.look.x, ai.look.y, 150);
                 if (d < 60) { ctl.mx = ctl.my = 0; car.cone.a = car.a + Math.sin(sim.time * 2) * 0.9; return; }
             } else {
-                const gap = sim.traffic.gapAhead(car, 20 + car.speed * 0.5);
-                sim.traffic.cruise(car, ctl, gap < 12 ? 0 : ai.speed || 74, dt);
+                const gap = sim.traffic.gapAhead(car, 20 + car.speed * 0.5), who = sim.traffic.gapAhead.who;
+                // Nose to nose with somebody just as patient: after a moment squeeze past
+                ai.still = car.speed < 8 ? (ai.still || 0) + dt : 0;
+                if (ai.still > 1.6 + (car.id % 4) * 0.4 && who !== sim.player) car.pass = 2.2;
+                if (car.pass > 0) car.pass -= dt;
+                sim.traffic.cruise(car, ctl, gap < 12 && !(car.pass > 0) ? 0 : ai.speed || 74, dt);
             }
         },
 

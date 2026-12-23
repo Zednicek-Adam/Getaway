@@ -33,6 +33,12 @@ export function createBot(sim, missions, { skill = 1, seed = 1, keys = skill < 0
         const aim = missions.aim();
         mind.age += dt;
         mind.tap = Math.max(0, mind.tap - dt);
+        // Put somewhere else (a retry, a new car on a start line): the way planned from the old place is no use
+        if (mind.was && dist(mind.was, p) > 60) {
+            mind.line = null;
+            mind.spot = null;
+        }
+        mind.was = { x: p.x, y: p.y };
         wobble(dt);
         if (aim && !p.dead) think(p, aim, dt);
         unstick(p, dt);
@@ -227,7 +233,7 @@ export function createBot(sim, missions, { skill = 1, seed = 1, keys = skill < 0
             return undefined;
         }
         route(p, aim.to);
-        along(p, { stop: aim.stop, r: aim.r, careful: aim.careful });
+        along(p, { stop: aim.stop, r: aim.r, careful: aim.careful, speed: aim.max ?? Infinity });
         return undefined;
     }
 
@@ -336,7 +342,8 @@ export function createBot(sim, missions, { skill = 1, seed = 1, keys = skill < 0
     }
 
     function jump(p, ramp) {
-        const back = 170;
+        let back = 170;
+        while (back > 80 && solid(ramp.x - Math.cos(ramp.a) * back, ramp.y - Math.sin(ramp.a) * back)) back -= 15; // a short deck
         const start = { x: ramp.x - Math.cos(ramp.a) * back, y: ramp.y - Math.sin(ramp.a) * back };
         const f = (p.x - ramp.x) * Math.cos(ramp.a) + (p.y - ramp.y) * Math.sin(ramp.a);
         const s = (p.y - ramp.y) * Math.cos(ramp.a) - (p.x - ramp.x) * Math.sin(ramp.a);
@@ -459,18 +466,25 @@ export function createBot(sim, missions, { skill = 1, seed = 1, keys = skill < 0
             want.boost = false;
             return;
         }
-        mind.stuck = want.m > 0.3 && p.speed < 16 && !sim.held ? mind.stuck + dt : Math.max(0, mind.stuck - dt * 2);
+        // Trembling against a hedge has a speed too, so look at how far that got us
+        if (!mind.mark || dist(mind.mark, p) > 16 || want.m <= 0.3 || sim.held) mind.mark = { x: p.x, y: p.y, t: sim.time };
+        const nowhere = sim.time - mind.mark.t > 1.5;
+        mind.stuck = nowhere ? 1 : want.m > 0.3 && p.speed < 16 && !sim.held ? mind.stuck + dt : Math.max(0, mind.stuck - dt * 2);
         if (mind.stuck < 0.8) return;
         mind.stuck = 0;
+        mind.mark = null;
         mind.line = null;
         mind.given = null;
         mind.spot = null;
+        // The same place again: that way out was no good, another car may be standing in it
+        const again = mind.tried && dist(mind.tried, p) < 30 && sim.time - mind.tried.t < 6 ? mind.tried.n + 1 : 0;
+        mind.tried = { x: p.x, y: p.y, t: sim.time, n: again };
         const wish = Math.atan2(want.y, want.x);
         let best = wish + Math.PI;
         let score = -1;
         for (let k = 0; k < 8; k++) {
             const a = wish + k * Math.PI / 4;
-            const s = room(p, a, 120) + Math.cos(a - wish) * 14 + rng.range(0, 25);
+            const s = room(p, a, 120) + Math.cos(a - wish) * 14 + rng.range(0, 25 + again * 60);
             if (s > score && k !== 0) { score = s; best = a; }
         }
         mind.outA = best;

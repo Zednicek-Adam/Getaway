@@ -1,30 +1,35 @@
 // June at the top of the tower, seen from outside through wet glass, with the radio she built.
 //   locks    0..8   how many of the eight locks on her door are open at the end
-//   opens    seconds until the last of them opens (null = it already is)
-//   wide     seconds of the tower's head from outside before we cut to her window (0 = straight in)
+//   opens    seconds until the last of them opens (null = it already is, 'later' = wait for {set: {opens: 'now'}})
+//   wide     seconds outside first: his eye, then down to the one warm window under it (0 = straight in)
 //   mood     her face when nobody is talking
 //   door     true: the door behind her swings open and light falls in
+//   away     true: she is gone, and only the radio is still on
 //   storm    lightning
-import { beam, clamp, face, film, glow, info, load, mod, pic, put, rain, rect, rnd, smooth, stars } from '../kit.js';
+import { beam, clamp, face, film, glow, info, lerp, load, mod, pic, put, rain, rect, rnd, smooth, stars } from '../kit.js';
 
 const names = ['sky', 'panel', 'room', 'radio', 'june_cut', 'top', 'top_glow', 'iris', 'cloud', 'city_downtown', 'city_old', 'city_neon', 'lit_downtown'];
 let p = {};
 let doorAt = null;
+let near = 1;       // the window fills more of a wide screen
 const RW = 196;
 const RH = 150;
 
 export default {
     names,
+    faces: ['june'],
     async enter(params = {}) {
         p = { locks: 0, opens: null, wide: 0, mood: 'calm', storm: false, lit: params.locks ?? 0, ...params };
         doorAt = p.door ? 0.6 : null;
+        if (p.opens === 'later') p.opens = Infinity;
         await load(names);
     },
-    set(q, t = 0) { if (q.door && !p.door) doorAt = t; p = { ...p, ...q }; },
+    set(q, t = 0) { if (q.door && !p.door) doorAt = t; p = { ...p, ...q }; if (q.opens === 'now') p.opens = t; },
     cam: (t) => (t < p.wide
-        ? { zoom: 1 + 0.35 * film(t / (p.wide + 0.6)), x: 0.5, y: 0.66 }
-        : { zoom: 1 + 0.10 * smooth((t - p.wide) / 14), x: 0.5, y: 0.45 }),
+        ? { zoom: 1 + 0.4 * film((t - p.wide * 0.25) / p.wide), x: 0.5, y: 0.47 }
+        : { zoom: near * (1 + 0.08 * smooth((t - p.wide) / 14)), x: 0.5, y: 0.45 }),
     draw(ctx, t, w, h) {
+        near = clamp(w / 480, 1, 1.24);
         if (t < p.wide) outside(ctx, t, w, h);
         else inside(ctx, t, w, h);
         const flash = p.storm ? [0.8, 5.6, 5.8, 11.3].some((s) => t > s && t < s + 0.07) : false;
@@ -41,7 +46,8 @@ function outside(ctx, t, w, h) {
     stars(ctx, t, w, h * 0.7, 0.7);
     for (let i = 0; i < 3; i++) put(ctx, 'cloud', mod(i * 380 + t * 5, w + 460) - 460, h * 0.5 + i * 34);
     const x = Math.round(w / 2 - 150);
-    const y = Math.round(h * 0.68 - 306);       // the window sits at the point the camera is moving to
+    // from his eye down to her window, which ends up at the point the camera is moving to
+    const y = Math.round(lerp(h * 0.40 - 112, h * 0.47 - 306, film(t / (p.wide * 0.85))));
     glow(ctx, x + 150, y + 112, 170, '#1a6f83', 0.55);
     put(ctx, 'top', x, y);
     for (let yy = y + 460; yy < h; yy += 34) rect(ctx, x + 60, yy, 180, 34, '#232845');
@@ -112,12 +118,14 @@ function inside(ctx, t, w, h) {
     }
     glow(ctx, x + 60, y + 58, 86, '#c27d27', 0.34 + 0.05 * Math.sin(t * 2.3));
     // June breathes, and leans in to the microphone when she speaks
-    const breathe = Math.round(Math.sin(t * 1.5) * 0.8);
-    face(ctx, 'june', x + 20, y + RH - 95 + breathe, t, p.opens !== null && t > p.opens + 0.1 && t < p.opens + 2 ? 'happy' : p.mood);
-    const lampX = x + 20 + 55;
-    const lampY = y + RH - 95 + 22 + breathe;
-    glow(ctx, lampX, lampY, 34, '#ffe79c', 0.8);
-    beam(ctx, lampX + 4, lampY, 96, 34, '#ffcd5c', 0.34);
+    if (!p.away) {
+        const breathe = Math.round(Math.sin(t * 1.5) * 0.8);
+        face(ctx, 'june', x + 20, y + RH - 95 + breathe, t, p.opens !== null && t > p.opens + 0.1 && t < p.opens + 2 ? 'happy' : p.mood);
+        const lampX = x + 20 + 55;
+        const lampY = y + RH - 95 + 22 + breathe;
+        glow(ctx, lampX, lampY, 34, '#ffe79c', 0.8);
+        beam(ctx, lampX + 4, lampY, 96, 34, '#ffcd5c', 0.34);
+    }
     put(ctx, 'radio', x + 112, y + RH - 68);
     glow(ctx, x + 112 + 46, y + RH - 68 + 36, 30, '#ffb24d', 0.6 + 0.2 * Math.sin(t * 5));
     ctx.restore();

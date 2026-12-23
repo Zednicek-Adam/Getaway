@@ -7,7 +7,7 @@ import { groundOf } from './drive.js';
 const CIVIL = [['sedan', 5], ['hatch', 5], ['wagon', 3], ['van', 3], ['taxi', 3], ['oldtimer', 2], ['jeep', 2], ['minibus', 1], ['bus', 0.5], ['boxtruck', 0.5]];
 const PAINTS = ['#c8452f', '#d98e2b', '#e8d9a8', '#5a8f6b', '#3f6fa8', '#7a5a9c', '#8b8f98', '#d8d8d0', '#2f3a4a', '#a8563f', '#6fa8b8', '#b8b050'];
 const SEE_X = 420, SEE_Y = 300;   // nothing appears or vanishes inside this box round the player
-const FAR = 900;
+const FAR = 780;                   // left behind: gone, and somebody new appears ahead
 
 export const outOfView = (sim, x, y, pad = 0) => Math.abs(x - sim.player.x) > SEE_X + pad || Math.abs(y - sim.player.y) > SEE_Y + pad;
 
@@ -17,7 +17,8 @@ export function createTraffic(sim) {
 
     function randomEdge(min, max) {
         const p = sim.player;
-        const a = rng.range(0, Math.PI * 2), d = rng.range(min, max);
+        // On the move, life has to appear where you are going
+        const a = p.speed > 100 && rng.chance(0.7) ? Math.atan2(p.vy, p.vx) + rng.range(-1.1, 1.1) : rng.range(0, Math.PI * 2), d = rng.range(min, max);
         const x = p.x + Math.cos(a) * d + p.vx * 0.6, y = p.y + Math.sin(a) * d * 0.85 + p.vy * 0.6;
         if (x < 20 || y < 20 || x > WORLD - 20 || y > WORLD - 20) return null;
         const r = nav.nearest(x, y);
@@ -135,23 +136,54 @@ export function createTraffic(sim) {
         return best;
     }
 
+    // How far to pull out of the lane to get past ai.round, and when to stop doing it
+    function roundIt(car, dt) {
+        const ai = car.ai, o = ai.round, e = ai.edge;
+        const ux = nav.ux[e] * ai.dir, uy = nav.uy[e] * ai.dir;
+        const past = (car.x - o.x) * ux + (car.y - o.y) * uy;
+        ai.roundT -= dt;
+        if (past > o.hl + o.rad + car.hl || past < -160 || ai.roundT < 0 || o.speed > 40 || o.gone) { ai.round = undefined; return 0; }
+        const lane = Math.min(nav.half[e] * 0.5, 22);
+        const at = (o.x - nav.ax[e]) * -uy + (o.y - nav.ay[e]) * ux;      // where they stand, to the right of the middle
+        const wide = car.rad + 5 + o.rad + Math.abs(Math.sin(o.a - Math.atan2(uy, ux))) * o.hl;
+        const left = at - wide, right = at + wide;
+        return (right < nav.half[e] + 12 && (right - lane < lane - left || left < -nav.half[e]) ? right : left) - lane;
+    }
+
     function driveTraffic(car, ctl, dt) {
         const ai = car.ai, p = sim.player;
         const lit = sim.blocks[blockAt(car.x, car.y)] === LIT;
         let speed = (ai.speed || (lit ? 118 : 78)) * (ai.mood || (ai.mood = rng.range(0.85, 1.15)));
-        // Somebody fast coming: get over to the kerb and hope
-        const dx = car.x - p.x, dy = car.y - p.y, d = hyp(dx, dy);
-        const rush = p.speed > 170 && d < 190 && (dx * p.vx + dy * p.vy) > d * p.speed * 0.8;
-        if (rush && !(ai.panic > 0)) {
-            ai.panic = 1.1;
-            if (rng.chance(0.5)) sim.emit({ type: 'horn', car, x: car.x, y: car.y });
+        // Somebody fast coming: over to the kerb if they are in our street, hold back if we are about to cross theirs
+        const v = p.speed, dx = car.x - p.x, dy = car.y - p.y;
+        let kerb = 0, hold = false;
+        if (v > 120 && !p.air && dx < 340 && dx > -340 && dy < 340 && dy > -340) {
+            const fx = p.vx / v, fy = p.vy / v, along = dx * fx + dy * fy, side = dy * fx - dx * fy;
+            if (along > -20 && along < 330) {
+                if (Math.abs(Math.cos(car.a) * fx + Math.sin(car.a) * fy) > 0.6) {
+                    if (side < 42 && side > -42) kerb = 1;
+                } else {
+                    const at = side + (car.vy * fx - car.vx * fy) * along / v;
+                    if (side < 24 && side > -24) speed *= 1.7; else if (at < 40 && at > -40 || at * side < 0) hold = true;
+                }
+            }
         }
-        if (ai.panic > 0) { ai.panic -= dt; speed *= 0.45; }
-        ai.swerve = (ai.swerve || 0) + ((ai.panic > 0 ? 9 : 0) - (ai.swerve || 0)) * dt * 5;
+        if (kerb && !(ai.panic > 0) && rng.chance(0.4)) sim.emit({ type: 'horn', car, x: car.x, y: car.y });
+        if (kerb) ai.panic = 0.7;
+        if (ai.panic > 0) { ai.panic -= dt; speed *= 0.8; }
+        if (hold) speed = 0;
+        const to = ai.round !== undefined ? roundIt(car, dt) : ai.panic > 0 ? 15 : 0;
+        ai.swerve = (ai.swerve || 0) + (to - (ai.swerve || 0)) * Math.min(1, dt * 6);
         const reach = 16 + car.speed * 0.55;
         let gap = gapAhead(car, reach);
+        // Somebody has parked in the lane (you, perhaps): after a second go round them
+        const who = gapAhead.who;
+        if (gap < 34 && who && who.speed < 12 && car.speed < 30 && who.own !== 'traffic' && who.own !== 'patrol' && ai.round === undefined) {
+            if ((ai.behind = (ai.behind || 0) + dt) > 0.9) { ai.behind = 0; ai.round = who; ai.roundT = 7; }
+        } else if (!who) ai.behind = 0;
+        if (ai.round !== undefined && who === ai.round) gap = Math.max(gap, 16);
         // A knot of polite drivers: after a few seconds one of them squeezes through the others
-        ai.still = car.speed < 8 ? (ai.still || 0) + dt : 0;
+        ai.still = car.speed < 8 && !hold ? (ai.still || 0) + dt : 0;
         if (car.pass > 0) { car.pass -= dt; if (gapAhead.who !== p) gap = reach; } else if (ai.still > 2.4 + (car.id % 5) * 0.5 && gapAhead.who !== p) { car.pass = 2.4; ai.stopped = 9; }
         if (gap < reach) {
             speed = Math.min(speed, gap < 7 ? 0 : (gap - 5) * 2.2);
@@ -200,10 +232,11 @@ export function createTraffic(sim) {
         const n = counts();
         const lit = litAround(p.x, p.y);
         const amount = sim.opts.traffic ?? 1;
-        const want = Math.round((5 + 28 * lit) * amount), cops = Math.round(3.2 * (1 - lit) * (sim.opts.patrols ?? 1));
-        if (n.civil < want) spawnCar(rng.weighted(CIVIL), { type: 'traffic' }, 430, 780);
+        // Sirens clear the streets
+        const want = Math.round((9 + 51 * lit) * amount * (sim.police.state === 'chase' ? 0.55 : 1)), cops = Math.round(3.2 * (1 - lit) * (sim.opts.patrols ?? 1));
+        for (let k = n.civil; k < want && k < n.civil + 3; k++) spawnCar(rng.weighted(CIVIL), { type: 'traffic' }, 430, 720);
         if (n.patrol < cops && sim.police.state === 'calm') {
-            const car = spawnCar('patrol', { type: 'patrol' }, 450, 850);
+            const car = spawnCar('patrol', { type: 'patrol' }, 450, 760);
             if (car) { car.own = 'patrol'; if (sim.blocks[blockAt(car.x, car.y)] === LIT) sim.remove(car); }
         }
     }
@@ -361,8 +394,8 @@ export function createPeople(sim) {
             if (ped.gone) { sim.peds.splice(i, 1); continue; }
             if (ped.own === null) {
                 mine++;
-                if (Math.abs(ped.x - p.x) > 760 || Math.abs(ped.y - p.y) > 620) {
-                    if (((turn + i) % 20) === 0 && !place(ped, 430, 700)) { ped.gone = true; }
+                if (Math.abs(ped.x - p.x) > 700 || Math.abs(ped.y - p.y) > 600) {
+                    if (((turn + i) % 10) === 0 && !place(ped, 420, 660)) { ped.gone = true; }
                     continue;
                 }
             }
@@ -370,10 +403,10 @@ export function createPeople(sim) {
             apart(ped);
         }
         const lit = sim.traffic.litAround(p.x, p.y);
-        const want = Math.round((7 + 48 * lit) * (sim.opts.people ?? 1));
+        const want = Math.round((15 + 65 * lit) * (sim.opts.people ?? 1));
         if (mine < want && turn % 3 === 0) {
             const ped = add({ who: rng.int(0, 5) });
-            if (!place(ped, 420, 700)) sim.peds.pop();
+            if (!place(ped, 420, 660)) sim.peds.pop();
         }
     }
 

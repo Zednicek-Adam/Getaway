@@ -11,6 +11,8 @@ export function escape(x, s) {
             t += dt;
             const p = x.sim.police;
             if (p.state !== 'calm') begun = true;
+            // A chase that drags on: nobody new joins, so that everybody gets away in the end
+            if (t > 55) p.force = false;
             if (x.events.some((e) => e.type === 'lost') && t > 1) return true;
             if (begun && p.state === 'calm') return true;
             // The call went out but nobody came: send them again rather than leave the player waiting for a chase
@@ -30,9 +32,10 @@ export function escape(x, s) {
 
 export function survive(x, s) {
     const time = s.time * (1 - x.ease * 0.08);
+    if (s.by) return drag(x, s, time);
     let t = 0;
     let again = 0;
-    x.police(s.heat);
+    x.police(s.heat, s.cops);
     return {
         ownsTime: true,
         update(dt) {
@@ -41,7 +44,7 @@ export function survive(x, s) {
             // Hiding is allowed, but somebody always comes looking again
             if (x.sim.police.state === 'calm' && again > 5) {
                 again = 0;
-                x.police(s.heat);
+                x.police(s.heat, s.cops);
             }
             return t >= time;
         },
@@ -53,21 +56,65 @@ export function survive(x, s) {
     };
 }
 
+// Survive the other way round: one car hunts you, and the clock only runs while it is close
+function drag(x, s, time) {
+    const car = x.target({ is: s.by });
+    x.hunt(car);
+    car.immortal = true;
+    car.siren = true;
+    car.team = 'voss'; // off the police radio: his nudges must not call the whole force
+    let t = 0;
+    let away = 0;
+    let mine = x.player.health;
+    const close = () => dist(car, x.player) < 430;
+    return {
+        ownsTime: true,
+        update(dt) {
+            // He wants to stop you, not to scrap you
+            const p = x.player;
+            if (p.health < mine && x.hits.some((h) => h.other === car)) p.health = mine - (mine - p.health) * 0.35;
+            mine = p.health;
+            if (close()) {
+                t += dt;
+                away = 0;
+            } else if ((away += dt) > 2) x.bark('lost');
+            return t >= time;
+        },
+        goals: () => (close() ? [] : [{ x: car.x, y: car.y, r: 40, kind: 'go', car }]),
+        to: () => null,
+        // The bot runs while he is near and goes back for him when he is not
+        aim: () => (dist(car, x.player) < 330 ? { flee: true } : { to: car }),
+        part: () => t / time,
+        timer: () => time - t,
+        sub: () => (close() ? 'He is right behind you' : 'Too far: let him catch up'),
+    };
+}
+
 // What a car has lost by now. Shared by ram and boss: bits fly off at each quarter
-function bruise(x, car, max) {
+function bruise(x, car, max, brace = 1) {
     let left = max;
     let calm = 0;
     let shed = 0;
+    let mine = x.player.health;
+    let lean = 0;
     return {
         get left() { return left; },
         take(dt, weight = () => 1) {
             calm -= dt;
             let took = 0;
-            for (const h of x.hits) {
+            // Whoever rams on purpose braces for it: brace is the share of the damage you still feel
+            const p = x.player;
+            if (brace < 1 && p.health < mine && x.hits.some((h) => h.other === car)) p.health = mine - (mine - p.health) * brace;
+            mine = p.health;
+            // Glued to his bumper at speed there is no bang any more, but it still wears him down
+            lean = dist(car, p) < car.hl + car.rad + p.hl + p.rad + 6 && p.speed > 60 ? lean + dt : 0;
+            const hits = lean > 1.3 ? [...x.hits, { other: car, power: 0.2, x: p.x, y: p.y }] : x.hits;
+            for (const h of hits) {
                 if (h.other !== car || calm > 0 || h.power < 0.1) continue;
                 const w = weight(h);
                 if (!w) continue;
                 calm = 0.55;
+                lean = 0;
                 // A boosted hit is worth two: what you learned earlier pays off here
                 const n = (h.boost || h.power > 0.62 ? 2 : 1) * w;
                 took += n;
@@ -87,8 +134,10 @@ export function ram(x, s) {
     const t = s.target;
     const line = t.route ? x.route(t.route, { loop: t.loop ?? true }) : null;
     const car = x.target(t, line && { type: 'flee', route: line.lane, loop: t.loop ?? true });
+    car.immortal = true; // hits decide, not dents
+    x.player.health = x.player.maxHealth; // a fair start: the stage before may have been a ram too
     const max = t.hp ?? 5;
-    const body = bruise(x, car, max);
+    const body = bruise(x, car, max, 0.25);
     const total = s.drops ?? 0;
     const things = [];
     const base = t.speed ?? Math.min(190, (car.spec?.speed ?? 200) * 0.85);
@@ -198,10 +247,18 @@ export function sneak(x, s) {
         const loop = g.loop ?? true;
         const foot = ['guard', 'cop', 'worker'].includes(g.kind);
         const pts = foot ? g.path.map((q) => x.place(q)) : x.route(g.path, { loop }).pts;
-        return x.spawn({ kind: g.kind ?? 'patrol', at: g.path[0], ai: { type: 'guard', path: pts, loop, cone: g.cone, speed: g.speed, pause: g.pause } });
+        // Caught a few times already: they look less far
+        const dim = 1 - x.ease * 0.15;
+        const cone = { half: (g.cone?.half ?? (foot ? 0.5 : 0.42)) * dim, range: (g.cone?.range ?? (foot ? 130 : 210)) * dim };
+        return x.spawn({ kind: g.kind ?? 'patrol', at: g.path[0], ai: { type: 'guard', path: pts, loop, cone, speed: g.speed, pause: g.pause } });
     });
     let raised = false;
+    // The guards are the only eyes here. A passing patrol that bumps into somebody waiting in the dark is just bad luck
+    const patrols = x.sim.opts.patrols;
+    x.sim.opts.patrols = 0;
+    for (const c of [...x.sim.cars]) if (c.own === 'patrol' && dist(c, x.player) > 420) x.sim.remove(c);
     return {
+        close: () => { x.sim.opts.patrols = patrols; },
         update() {
             if (!raised && x.events.some((e) => e.type === 'spotted')) {
                 if (s.alarm !== 'chase') return { fail: 'seen' };
@@ -308,6 +365,7 @@ export function escort(x, s) {
     let t0 = 0;
     let d = 0;
     let waiting = false;
+    let held = 0;
     const quota = foes.reduce((n, f) => n + (f.n ?? 1), 0);
     const pickFoe = (i) => foes.find((f) => (i -= f.n ?? 1) < 0) ?? foes[0];
     return {
@@ -320,6 +378,17 @@ export function escort(x, s) {
                 x.bark('lost');
             } else if (gap < wait * 0.75) waiting = false;
             x.drive(car, waiting ? 0 : speed);
+            // Boxed in by traffic or by his own friends: after a moment he pushes his way out
+            if (held < 0) {
+                held += dt;
+                if (held >= 0) x.shove(car, false);
+            } else {
+                held = !waiting && car.speed < 12 ? held + dt : 0;
+                if (held > 2) {
+                    held = -1.4;
+                    x.shove(car, true);
+                }
+            }
             d = Math.max(d, line.project(car, d - 60, d + 300).d);
             if (sent < quota && t0 > (s.every ?? 9) * (sent + 0.35) && alive.filter((c) => !c.dead).length < 3) {
                 const f = pickFoe(sent);
@@ -503,7 +572,7 @@ export function herd(x, s) {
     };
     const r = s.r ?? 84;
     const things = (s.from ? Array.from({ length: s.n }, (_, i) => {
-        const p = x.place(Array.isArray(s.from[0]) || typeof s.from[0] === 'object' ? s.from[i % s.from.length] : s.from);
+        const p = x.place(Array.isArray(s.from) && typeof s.from[0] !== 'number' ? s.from[i % s.from.length] : s.from); // [2, 7, 'plaza'] is one place, everything else is a list
         return x.clear({ x: p.x + Math.cos(i * 2.4) * 20, y: p.y + Math.sin(i * 2.4) * 20 });
     }) : x.scatter(s.n)).map((p) => ({ x: p.x, y: p.y, vx: 0, vy: 0, in: false, item: x.item({ kind: s.what, x: p.x, y: p.y }) }));
     const left = () => things.filter((t) => !t.in);
@@ -554,12 +623,14 @@ export function herd(x, s) {
 
 export function boss(x, s) {
     const car = x.spawnNear({ kind: s.kind, paint1: s.paint1, team: x.teamOf(s.kind), at: s.at, ai: { type: 'park' } }, x.player);
+    car.immortal = true;
     const max = s.hp;
-    const body = bruise(x, car, max);
+    const body = bruise(x, car, max, 0.4);
     const line = s.route ? x.route(s.route, { loop: true }) : null;
     const share = max / s.phases.length;
     let i = -1;
     let t = 0;
+    let wedged = 0;
     const enter = (n) => {
         i = n;
         t = 0;
@@ -578,6 +649,16 @@ export function boss(x, s) {
             if (i < 0) enter(0);
             t += dt;
             const ph = s.phases[i];
+            // Nose to nose in a corner nobody can win: he backs off along his route and comes again
+            if (ph.do !== 'flee' && line && !(car.disabled > 0)) {
+                if (wedged >= 0) {
+                    wedged = car.speed < 15 && dist(car, x.player) < 110 ? wedged + dt : 0;
+                    if (wedged > 1.5) {
+                        wedged = -2.5;
+                        x.release(car, { type: 'flee', route: line.lane, loop: true });
+                    }
+                } else if ((wedged += dt) >= 0) x.hunt(car);
+            }
             // Running away he stays just catchable, also for somebody who never found the boost key
             if (ph.do === 'flee' || ph.speed) x.drive(car, (ph.speed ?? 215) - x.ease * 12);
             // His front is all bull bar: hits count from behind, from the side, or while the pulse has him stopped

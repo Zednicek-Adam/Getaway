@@ -4,7 +4,10 @@
 //   blackout        everything goes off in a wave, from the edges in (starts full, ends with nothing)
 //   window          June's small window: blinking (default true while lit < 9)
 //   car, lamp       the car on the quay, and the lamp beside it
-//   dead            Voss's eye is out
+//   dead            when Voss's eye goes out (s)
+//   june            false: nobody at her window after a blackout
+//   feed            from when on (s) you can see where the power goes: along the shore, into the tower
+//   ferry           a small ship full of people, coming home
 import { KEY, ORDER, buffer, clamp, flickOff, flickOn, glow, info, lerp, load, mod, pic, put, rect, rnd, stars, beam } from '../kit.js';
 
 // where each region stands, from the middle of a 640 wide picture; farthest first
@@ -107,9 +110,9 @@ export default {
     cam: (t) => ({ zoom: 1 + 0.05 * clamp(t / 14), x: 0.5, y: 0.42 }),
     draw(ctx, t, w, h) {
         const tall = h > w;
-        const hz = Math.round(tall ? h * 0.60 : h * 0.70);
+        const hz = Math.round(tall ? h * 0.60 : h * 0.725);
         const amount = city(t, w);
-        if (p.blackout) p.window = t > p.at + 9 * p.step + 0.9;
+        if (p.blackout && p.june !== false) p.window = t > p.at + 9 * p.step + 0.9;
         const sky = pic('sky');
         ctx.fillStyle = '#0d0f1e';
         ctx.fillRect(0, 0, w, h);
@@ -146,10 +149,65 @@ export default {
             rect(ctx, x, hz + 2 + y, len, 1, i % 3 ? '#1d2a50' : '#343b5e');
         }
         ctx.globalAlpha = 1;
+        if (p.feed !== undefined) feed(ctx, t - p.feed, w, hz);
+        if (p.ferry) ferry(ctx, t, w, hz, deep);
         if (p.car) quay(ctx, t, w, h, amount);
     },
     exit() { stamp = -1; },
 };
+
+// Little sparks running in from both ends of the city and up his cold line
+function feed(ctx, s, w, hz) {
+    if (s < 0) return;
+    const mid = Math.round(w / 2);
+    const far = Math.min(w / 2, 330);
+    for (let i = 0; i < 34; i++) {
+        const way = i % 2 ? 1 : -1;
+        const q = mod(rnd(i) + s * (0.20 + 0.10 * rnd(i * 5)), 1);
+        const x = mid + way * far * (1 - q);
+        const y = hz - 3 - Math.floor(rnd(i * 3) * 5);
+        ctx.globalAlpha = clamp(s) * clamp(q * 5);
+        rect(ctx, x, y, 5, 1, '#92e3d8');
+        rect(ctx, x + (way < 0 ? 4 : 0), y, 1, 1, '#f7f8fb');
+        glow(ctx, x + 2, y, 9, '#52c5c4', 0.8 * clamp(s));
+    }
+    ctx.globalAlpha = 1;
+    for (let i = 0; i < 6; i++) {
+        const q = mod(s * 0.55 + i / 6, 1);
+        glow(ctx, mid, hz - 6 - q * 148, 22, '#92e3d8', 0.95 * clamp(s));
+        rect(ctx, mid - 1, hz - 12 - q * 148, 2, 9, '#f7f8fb');
+    }
+    glow(ctx, mid, hz - 184, 100 + Math.sin(s * 5) * 8, '#52c5c4', 0.5 * clamp(s / 2));
+}
+
+function ferry(ctx, t, w, hz, deep) {
+    const x = Math.round(lerp(w - 40, w - 124, clamp(t / 13)));
+    const y = Math.round(hz + deep * 0.32 + Math.sin(t * 0.9));
+    for (let i = 0; i < 26; i++) rect(ctx, x + 84 + i * 3 + Math.sin(t * 2 + i) * 2, y + 1 + (i % 4), 5 - i / 7, 1, i % 3 ? '#343b5e' : '#667195');    // wake
+    for (let i = 0; i < 11; i++) { const a = 0.55 + 0.45 * Math.sin(t * 3 + i * 1.7); ctx.globalAlpha = 0.55 * a; rect(ctx, x + 12 + i * 6 + Math.sin(t * 2.2 + i) * 2, y + 4 + (i * 5) % 9, 4, 1, '#ffcd5c'); }
+    ctx.globalAlpha = 1;
+    const ink = '#0d0f1e';
+    for (let j = 0; j < 9; j++) rect(ctx, x + Math.max(0, j - 2), y - 8 + j, 88 - Math.max(0, j - 2) - (j > 5 ? 2 : 0), 1, j === 0 ? '#667195' : j < 3 ? '#e6e9f2' : j < 5 ? '#c23a3f' : ink);
+    rect(ctx, x + 9, y - 17, 70, 9, '#b0b9d0');
+    rect(ctx, x + 9, y - 17, 70, 1, '#f7f8fb');
+    rect(ctx, x + 17, y - 25, 50, 8, '#8893b3');
+    rect(ctx, x + 17, y - 25, 50, 1, '#d9dfeb');
+    rect(ctx, x + 13, y - 32, 15, 7, '#d9dfeb');
+    rect(ctx, x + 14, y - 30, 11, 3, '#ffe79c');
+    rect(ctx, x + 50, y - 35, 9, 10, '#c23a3f');
+    rect(ctx, x + 50, y - 35, 9, 3, ink);
+    for (let i = 0; i < 12; i++) { const on = rnd(i * 3 + Math.floor(t * 0.4)) > 0.08; rect(ctx, x + 12 + i * 5.5, y - 14, 3, 3, on ? '#ffcd5c' : '#8d5020'); if (i < 8) rect(ctx, x + 20 + i * 5.7, y - 22, 3, 3, on ? '#ffe79c' : '#8d5020'); }
+    for (let i = 0; i < 14; i++) {      // people along the rail, some of them waving
+        const px = x + 8 + Math.round(rnd(i) * 72);
+        rect(ctx, px, y - 11, 2, 3, ink);
+        if (i % 3 === 0 && Math.sin(t * 7 + i) > 0) rect(ctx, px + 2, y - 13, 1, 2, ink);
+    }
+    for (let i = 0; i < 4; i++) { const q = mod(t * 0.25 + i / 4, 1); ctx.globalAlpha = 0.5 * (1 - q); rect(ctx, x + 53 + q * 26, y - 38 - q * 14, 3 + q * 7, 2 + q * 3, '#4a5379'); }
+    ctx.globalAlpha = 1;
+    rect(ctx, x + 2, y - 11, 1, 3, '#667195');
+    glow(ctx, x + 2, y - 12, 12, '#e65a4d', 0.9);
+    glow(ctx, x + 44, y - 14, 56, '#ffb24d', 0.42, 0.5);
+}
 
 // Our side of the water: a railing, a lamp, and somebody who has stopped to look
 function quay(ctx, t, w, h, amount) {

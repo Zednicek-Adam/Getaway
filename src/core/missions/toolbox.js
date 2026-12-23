@@ -4,8 +4,11 @@ import { WORLD_TILES, WORLD, TILE } from '../constants.js';
 import { clamp, dist, makeLine, rightLane } from './geom.js';
 import { place } from './places.js';
 import VEHICLES from '../../content/vehicles.json' with { type: 'json' };
+import PROPS from '../../content/props.json' with { type: 'json' };
 
 const ROADS = new Set([G.ROAD, G.STREET, G.BRIDGE, G.WATER, G.VOID, G.SLAG]); // nobody waits for a lift in these
+// 'fuse' is drawn as pickup_fuse, 'soup' has no picture of its own and comes in a box
+const picture = (kind) => [kind, `pickup_${kind}`, `${kind}_0`].find((k) => k in PROPS) ?? 'pickup_box';
 export const teamOf = (kind) => ({ police: 'police', voss: 'voss' }[VEHICLES[kind]?.role] ?? (kind === 'vosstruck' ? 'voss' : 'civil'));
 
 export function createToolbox({ sim, world, api, sims, radio }) {
@@ -168,7 +171,7 @@ export function createToolbox({ sim, world, api, sims, radio }) {
             sim.player.cargo = null;
             api.emit({ type: 'unload', what, x: at.x, y: at.y });
         },
-        item: (o) => api.keep('items', sims.addItem(o)),
+        item: (o) => api.keep('items', sims.addItem({ ...o, kind: picture(o.kind) })),
         // Something you have to drive into: stops a slow car, breaks under a fast one (item.gone turns true)
         box: ({ min, ...o }) => api.keep('items', sims.addItem({ r: 14, ...o, smash: true, minSpeed: min })),
         moveItem: (item, p) => { item.x = p.x; item.y = p.y; },
@@ -201,7 +204,8 @@ export function createToolbox({ sim, world, api, sims, radio }) {
                     return car;
                 }
             }
-            return x.spawn({ at: t.at ?? t.route?.[0], ...t, ai: ai ?? t.ai ?? { type: 'park' } });
+            const { hp, ...spec } = t; // counted in hits by the stage, not the simulation's idea of health
+            return x.spawn({ at: t.at ?? t.route?.[0], ...spec, ai: ai ?? t.ai ?? { type: 'park' } });
         },
         teamOf,
         arrived: (car) => !!car.ai?.done,
@@ -212,6 +216,7 @@ export function createToolbox({ sim, world, api, sims, radio }) {
         hunt: (car) => sims.hunt(car),
         police: (heat, n) => sims.police(heat, n),
         toughness: (car, hp) => sims.toughness(car, hp),
+        shove: (car, on) => sims.shove(car, on),
         healthOf: (car) => car.health,
         // Knock points off a foe; three proper hits and it is out
         batter(car, n, max) {

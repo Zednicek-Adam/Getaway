@@ -60,6 +60,12 @@ export function adapt(sim, world) {
             car.siren = false;
         },
         hunt(car) { car.ai = { type: 'chase', keep: true, stay: true }; },
+        // A convoy driver waits politely behind whoever stands in the way, for ever if nobody moves. on = push through
+        shove(car, on) {
+            if (!car?.ai || (car.ai.type !== 'convoy' && car.ai.type !== 'script')) return;
+            car.ai.type = on ? 'script' : 'convoy';
+            if (on) car.ai.to = [];
+        },
         toughness(car, hp) {
             car.maxHealth = hp;
             car.health = hp;
@@ -74,6 +80,15 @@ export function adapt(sim, world) {
         },
         calm() {
             if (sim.police.state !== 'calm' || sim.police.heat) sim.calmPolice();
+        },
+        // false: no passing police cars while a job runs. Those already in the picture may drive on
+        patrols(on) {
+            if (on === (sim.opts.patrols !== 0)) return;
+            if (!on) {
+                sim.opts.normal = sim.opts.patrols;
+                for (const c of [...sim.cars]) if (c.own === 'patrol' && dist(c, sim.player) > 420) sim.remove(c);
+            }
+            sim.opts.patrols = on ? sim.opts.normal ?? 1 : 0;
         },
         watch(on) { if ('watch' in sim.police) sim.police.watch = on; },
         // The missions decide themselves when something is picked up. A radius this far below zero keeps the simulation from
@@ -95,6 +110,9 @@ export function adapt(sim, world) {
             const p = sim.player;
             const same = !kind || kind === p.kind;
             sim.setPlayer(kind ?? p.kind, { x, y, a: a ?? p.a, paint1: paint ?? (same ? p.paint1 : null), paint2: same ? p.paint2 : null, ...rest });
+            // Ordinary cars are built for ordinary traffic; the one you borrow for a job has to be fun to drive
+            const { spec } = sim.player;
+            if (spec.role === 'civil') sim.player.spec = { ...spec, speed: Math.max(228, spec.speed), accel: Math.max(320, spec.accel) };
         },
         lights(on) { if (on != null) sim.player.lights = on; },
         // Nobody may be parked on the spot where you wake up
@@ -110,7 +128,8 @@ export function adapt(sim, world) {
             }
         },
         closeBlock(block) {
-            for (const g of world.gates) if (g.a === block || g.b === block) sim.setGate(g.id, false);
+            // null = the state of the blocks decides again. Forcing it shut here would lock the block for good
+            for (const g of world.gates) if (g.a === block || g.b === block) sim.setGate(g.id, null);
         },
         hook(car) {
             car.ai = { type: 'park' };

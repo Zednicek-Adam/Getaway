@@ -27,7 +27,8 @@ export default {
         last = [lerp(from[0], to[0], k), lerp(from[1], to[1], k) - Math.sin(k * Math.PI) * 14, lerp(from[2], to[2], k)];
         // on a narrow screen the paper slides under us instead of shrinking
         const x = Math.round(w >= 430 ? (w - 420) / 2 : clamp(w / 2 - last[0], w - 424, 4));
-        const y = Math.round(h * (h > w ? 0.42 : 0.44) - 140);
+        // what is low on the paper is pushed up a little, away from the words
+        const y = Math.round(h * (h > w ? 0.40 : 0.44) - 140 - Math.max(0, last[1] - 130) * 0.55 * (p.spot === 'all' ? 0 : 1));
         const table = pic('table');
         ctx.fillStyle = '#2c1d22';
         ctx.fillRect(0, 0, w, h);

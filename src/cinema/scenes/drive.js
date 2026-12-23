@@ -1,4 +1,5 @@
-// The car from the side, rolling through a region at night: somebody is on the phone.
+// The car from the side, rolling through a region at night: somebody is on the phone. It drives high in the picture, so
+// that there is room for words under it.
 //   region   'old'..'downtown'
 //   lit      the windows and street lamps have power (default true; dark = a lamp here and there, on somebody's battery)
 //   car      'car' | 'rook'      parked  true = standing still    folder  true = something under Rook's wiper
@@ -10,22 +11,25 @@ const WET = new Set(['old', 'docks', 'neon', 'downtown']);
 const names = (r) => ['sky', `far_${r}`, `farl_${r}`, `mid_${r}`, `midl_${r}`, `near_${r}`, `road_${ROAD[r] ?? 'city'}`, 'pole', 'car_dark', 'car_lit', 'rook_dark', 'rook_lit', 'folder', 'wheels'];
 const GAP = 300;    // between two lamp posts
 let p = {};
+let rolls = 0;     // when it pulled away, for a car that was parked
 
 export default {
-    names,
+    names: (q) => names(q.region ?? 'old'),
     async enter(params = {}) {
         p = { region: 'old', lit: true, lights: true, car: 'car', speed: 1, ...params };
+        rolls = 0;
         await load(names(p.region));
     },
-    set(q) { p = { ...p, ...q }; },
-    cam: (t) => ({ zoom: 1 + 0.045 * clamp(t / 12), x: 0.5, y: 0.62 }),
+    set(q, t = 0) { if (p.parked && q.parked === false) rolls = t; p = { ...p, ...q }; },
+    cam: (t) => ({ zoom: 1 + 0.045 * clamp(t / 12), x: 0.5, y: 0.5 }),
     draw(ctx, t, w, h) {
         const r = p.region;
         const key = KEY[r];
-        const dist = p.parked ? 0 : t * p.speed;
-        const y0 = Math.round(h * (h > w ? 0.62 : 0.65));       // where the houses stand
+        const s = t - rolls;
+        const dist = (p.parked ? 0 : rolls ? (s < 2.4 ? s * s / 4.8 : s - 1.2) : t) * p.speed;
+        const y0 = Math.round(h * (h > w ? 0.54 : 0.50));       // where the houses stand
         const gy = y0 + 50;                                      // where the wheels stand
-        const cx = Math.round(w * 0.5 - (p.parked ? 66 : 84) + Math.sin(t * 0.33) * 10);
+        const cx = Math.round(w * 0.5 - (p.parked ? 66 : rolls ? 66 + 18 * clamp(s / 2) : 84) + Math.sin(t * 0.33) * 10);
         ctx.fillStyle = '#0d0f1e';
         ctx.fillRect(0, 0, w, h);
         const sky = pic('sky');

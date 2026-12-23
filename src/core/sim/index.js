@@ -9,7 +9,9 @@
 //   traffic, people, patrols   multipliers for the ambient life, default 1, 0 = none
 // sim.over       null | 'busted' | 'wrecked'. Set with the event, the player is frozen until setPlayer() or sim.revive()
 // sim.revive()   full health, nobody pinning you, keeps the car where it is
-// sim.hidden()   true when the player's lights are off in a block without power
+// sim.hidden()   true when the player's lights are off in a block without power. THE RULE OF THE GAME: hidden, you are only seen
+//                inside somebody's headlight cone (210 px, about 24 degrees to each side) or when they touch you (14 px).
+//                Lit street or lights on: anybody within 300 px with a clear view sees you. Boost and noise give nothing away
 // sim.police     also: pinned 0..1, suspicion 0..1 (somebody is about to notice you), watch (false = patrols ignore
 //                you, for driving about between jobs), heli (Car with light:{x,y,r}, the pool of light on the ground), lastX, lastY
 // Cars that watch have cone:{a, half, range}, suspicion 0..1 and sees (bool)
@@ -40,7 +42,7 @@ import PROPS from '../../content/props.json' with { type: 'json' };
 import { clamp, wrap, hyp } from './util.js';
 import { createNav } from './nav.js';
 import { drive, collide, damage, TUNE } from './drive.js';
-import { assist } from './assist.js';
+import { assist, settle } from './assist.js';
 import { createAI } from './ai.js';
 import { createTraffic, createPeople } from './traffic.js';
 import { createPolice } from './police.js';
@@ -169,10 +171,10 @@ export function createSim(world, opts = {}) {
             cone: { a: o.a || 0, half: ai.cone?.half ?? (person ? 0.5 : 0.42), range: ai.cone?.range ?? (person ? 130 : 210) },
             suspicion: 0, sees: false, inCone: false, own: o.own ?? null,
             rad, hl, circles: hl < 1 ? 1 : Math.max(2, Math.ceil(2 * hl / (rad * 1.5)) + 1),
-            pace: 1, push: 1, turnScale: 1, settle: 0, assist: false, air: false, airT: 0, jumpX: 0, jumpY: 0, ramp: null,
+            pace: 1, push: 1, turnScale: 1, settle: 0, lean: 0, leanT: 0, assist: false, air: false, airT: 0, jumpX: 0, jumpY: 0, ramp: null,
             flick: 0, flickT: 0, sliding: false, slideT: 0, shove: 0, boostLock: false, ground: 0, edge: -1, edgeT: 0,
             wallT: 0, wallX: 0, wallY: 0, touch: 0, postT: 0, hitT: 0, hitPower: 0, sinceHurt: 99, dazed: 0, deadT: 0, nearT: 0, pass: 0,
-            stuckT: 0, stuckFor: 0, backing: 0, backSide: 1, okX: o.x || 0, okY: o.y || 0, okA: o.a || 0, safeX: o.x || 0, safeY: o.y || 0, safeT: 0,
+            holdX: 0, holdY: 0, holdT: 0, slip: 0, slipFrom: null, stuckT: 0, stuckFor: 0, backing: 0, backSide: 1, okX: o.x || 0, okY: o.y || 0, okA: o.a || 0, safeX: o.x || 0, safeY: o.y || 0, safeT: 0,
             lastHit: null, lastHitT: -9, lastHitPower: 0, nerve: 1, shows: false,
             ghost: o.ghost ?? !!(RAILS[o.kind] || FLIES[o.kind]), fixed: o.fixed ?? !!RAILS[o.kind], immortal: !!o.immortal, fragile: !!o.hp, watching: !!o.watching, blind: !!o.blind,
             person, who: person ? o.who || o.kind : null, dir: 's', phase: 0, light: null, gone: false,
@@ -436,13 +438,15 @@ export function createSim(world, opts = {}) {
         ctl.mx = input.mx || 0; ctl.my = input.my || 0; ctl.boost = !!input.boost;
         if (sim.opts.steering === 'classic') {
             const gas = -ctl.my, steer = ctl.mx, vf = p.vx * Math.cos(p.a) + p.vy * Math.sin(p.a);
-            if (gas < -0.2 && vf > 25) { ctl.mx = Math.cos(p.a) * 0.05; ctl.my = Math.sin(p.a) * 0.05; ctl.brake = 1; ctl.mx = ctl.my = 0; } else if (gas < -0.2) {
+            if (gas < -0.2 && vf > 25) { ctl.brake = 1; ctl.mx = ctl.my = 0; } else if (gas < -0.2) {
                 const a = p.a - steer * 0.6;
                 ctl.mx = -Math.cos(a) * -gas; ctl.my = -Math.sin(a) * -gas; ctl.rev = true;
             } else {
                 const m = gas > 0.1 ? gas : 0, a = p.a + steer * (m > 0 ? 0.95 : 0.6);
                 const k = m > 0 ? m : Math.abs(steer) > 0.2 && p.speed > 20 ? 0.35 : 0;
                 ctl.mx = Math.cos(a) * k; ctl.my = Math.sin(a) * k;
+                // Hands off the wheel on a straight: settle along the street
+                if (sim.opts.assist && m > 0 && steer === 0) settle(sim, p, ctl);
             }
             return;
         }

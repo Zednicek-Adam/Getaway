@@ -1,7 +1,8 @@
 // Victor Voss at his window above the city he switched off. We never see his face, only its reflection.
 //   lit      0..9 regions shining down there, against his wishes
 //   gains    seconds until the last of them comes on (null = already on)
-//   lever    null | 'up' | 'down'   the switch beside him; set it to 'down' and everything outside goes out
+//   lever    null | 'up' | 'down' | 'spent'   the switch beside him; set it to 'down' and everything outside goes out.
+//            'spent' = it was pulled, and it did not help
 //   mood     his face in the glass       caught  true: blue light sweeps the ceiling
 import { KEY, ORDER, clamp, face, flickOff, flickOn, glow, info, load, mod, pic, put, rect, rnd, smooth, stars } from '../kit.js';
 
@@ -14,6 +15,7 @@ let ghost = null;
 
 export default {
     names,
+    faces: ['voss'],
     async enter(params = {}) {
         p = { lit: 0, gains: null, lever: null, mood: 'calm', ...params };
         pulled = p.lever === 'down' ? -10 : null;
@@ -23,8 +25,8 @@ export default {
     cam: (t) => ({ zoom: 1 + 0.07 * smooth(t / 12), x: 0.56, y: 0.44 }),
     draw(ctx, t, w, h) {
         const tall = h > w;
-        const floor = Math.round(h * (tall ? 0.74 : 0.86));
-        const hz = Math.round(h * (tall ? 0.56 : 0.66));
+        const floor = Math.round(h * (tall ? 0.70 : 0.83));
+        const hz = Math.round(h * (tall ? 0.54 : 0.63));
         ctx.fillStyle = '#0d0f1e';
         ctx.fillRect(0, 0, w, h);
         const sky = pic('sky');
@@ -88,7 +90,7 @@ export default {
         if (p.lever) {
             const sx = Math.round(tall ? w * 0.70 : w * 0.80) - 40;
             const sy = floor - 104;
-            put(ctx, pulled !== null && t > pulled + 0.12 ? 'switch_down' : 'switch_up', sx, sy);
+            put(ctx, p.lever === 'spent' || (pulled !== null && t > pulled + 0.12) ? 'switch_down' : 'switch_up', sx, sy);
             glow(ctx, sx + 40, sy + 96, 26, pulled === null ? '#52c5c4' : '#e65a4d', 0.8);
             if (pulled !== null) {
                 const q = t - pulled;

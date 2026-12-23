@@ -11,6 +11,7 @@
 import { SEALED, OPEN, LIT, blockIndex } from '../constants.js';
 import { makeRng } from '../rng.js';
 import { REGIONS } from '../../content/regions.js';
+import { CHARACTERS } from '../../content/characters.js';
 import { clamp, dist, goFirst } from './geom.js';
 import { findPlace, place } from './places.js';
 import { createTrail } from './trail.js';
@@ -138,7 +139,7 @@ export function createMissions({ sim, world, jobs, save = null }) {
             if (k < 0) return;
             const now = run.t;
             if (when !== 'count' && now - (st.barked[when] ?? -9) < 5) return;
-            if (!radio.say([[list[k][1], list[k][2], list[k][3]]], { aside: when !== 'count' })) return;
+            if (!radio.say([[list[k][1], list[k][2], list[k][3]]], { aside: when !== 'count', stage: st.i, bark: true })) return;
             st.barked[when] = now;
             run.said.add(`${st.i}:${k}`);
         },
@@ -227,13 +228,14 @@ export function createMissions({ sim, world, jobs, save = null }) {
         toolbox.ease = 0;
         run = {
             job, block, story, i: -1, t: 0, fails: 0, tries: new Map(), cp: null, said: new Set(), cars: [], items: [], peds: [],
-            opened: [], weather: job.weather ?? null, own: { kind: sim.player.kind },
+            opened: [], forced: [], weather: job.weather ?? null, own: { kind: sim.player.kind },
         };
         radio.clear();
         setHint(null);
         emit({ type: 'start', job, block, title: job.title, who: job.who, story: !!story });
         for (const at of job.gates ?? []) letIn(blockIndex(...at));
         sims.calm();
+        if (job.patrols === false) sims.patrols(false);
         if (story?.first && region.id === 'docks') grant('lights');
         if (job.start) {
             const p = toolbox.place(job.start);
@@ -247,7 +249,7 @@ export function createMissions({ sim, world, jobs, save = null }) {
         }
         chain([scene(job.scene), ...card, talk(job.intro)], () => {
             if (job.car) swap(job.car);
-            emit({ type: 'title', kind: 'job', big: job.title, small: job.who, brief: true });
+            emit({ type: 'title', kind: 'job', big: job.title, small: CHARACTERS[job.who]?.name, brief: true });
             next();
         });
     }
@@ -290,7 +292,7 @@ export function createMissions({ sim, world, jobs, save = null }) {
                 if (run.said.has(`say${run.i}`)) return false;
                 run.said.add(`say${run.i}`);
                 if (!s.hold) {
-                    radio.say(s.lines);
+                    radio.say(s.lines, { stage: run.i });
                     return false;
                 }
                 chain([talk(s.lines)], next);
@@ -314,10 +316,22 @@ export function createMissions({ sim, world, jobs, save = null }) {
             }
             case 'gate': {
                 const g = s.id ?? world.gates.reduce((b, q) => (!b || dist(q, at) < dist(b, at) ? q : b), null)?.id;
-                if (g != null) sim.setGate(g, s.open);
+                if (g != null) {
+                    run.forced.push({ id: g, step: run.i, was: sim.gateOpen(g) });
+                    sim.setGate(g, s.open);
+                }
                 return false;
             }
-            case 'swap': swap(s.car, s.at); return false;
+            case 'swap': {
+                // as: get into the one that is standing there
+                const e = s.as && run.cars.find((q) => q.as === s.as);
+                if (e) {
+                    run.cars = run.cars.filter((q) => q !== e);
+                    sims.remove(e.car);
+                }
+                swap(s.car, e ? { x: e.car.x, y: e.car.y, a: e.car.a } : s.at);
+                return false;
+            }
             case 'heat':
                 if (s.heat) sims.police(s.heat); else sims.calm();
                 return false;
@@ -376,12 +390,14 @@ export function createMissions({ sim, world, jobs, save = null }) {
             run.weather = s.weather;
             emit({ type: 'weather', kind: s.weather });
         }
+        st.chased = sim.police?.state === 'chase'; // they were after you already
         for (const c of s.spawn ?? []) spawn(c);
         st.h = HANDLERS[s.do](toolbox, s);
         if (s.time && !st.h.ownsTime) st.left = s.time * (1 + toolbox.ease * 0.14);
         if (s.say && !run.said.has(`stage${run.i}`)) {
             run.said.add(`stage${run.i}`);
-            radio.say(s.say);
+            radio.forget(run.i);
+            radio.say(s.say, { stage: run.i });
         }
         if (s.hint) setHint(s.hint);
         emit({ type: 'objective', text: s.text ?? '', stage: run.i, do: s.do });
@@ -427,7 +443,8 @@ export function createMissions({ sim, world, jobs, save = null }) {
 
     function fail(key) {
         const s = st.s;
-        const own = typeof s.fail === 'string' ? s.fail : s.fail?.[key];
+        // One text for the stage is about its own rule. Wrecked and caught say so, or nobody knows what went wrong
+        const own = typeof s.fail === 'string' ? (key === 'wrecked' || key === 'busted' ? null : s.fail) : s.fail?.[key];
         const reason = own ?? REASONS[key] ?? 'Not this time';
         run.fails += 1;
         run.tries.set(run.cp.i, (run.tries.get(run.cp.i) ?? 0) + 1);
@@ -448,6 +465,8 @@ export function createMissions({ sim, world, jobs, save = null }) {
         leaving = [];
         sims.calm();
         sims.clearRoom(cp);
+        for (const f of run.forced.filter((q) => q.step > cp.i).reverse()) sim.setGate(f.id, f.was);
+        run.forced = run.forced.filter((q) => q.step <= cp.i);
         sims.put({ kind: cp.kind, x: cp.x, y: cp.y, a: cp.a });
         sims.lights(cp.lights);
         sim.player.cargo = cp.cargo;
@@ -492,6 +511,8 @@ export function createMissions({ sim, world, jobs, save = null }) {
         run.items = [];
         run.peds = [];
         closing.push(...run.opened);
+        for (const f of run.forced) sim.setGate(f.id, null);
+        if (run.job.patrols === false) sims.patrols(true);
         sims.calm();
         sims.pin(false);
         sim.player.cargo = null;
@@ -578,6 +599,20 @@ export function createMissions({ sim, world, jobs, save = null }) {
         return st.s.watch ?? (CURIOUS.has(st.s.do) && metPolice());
     }
 
+    // A long jump can carry a car over the wall of a block that is still closed, and nothing leads out of there.
+    // Put it back on the last open spot
+    let home = null;
+    function backOverTheWall(events) {
+        const p = sim.player;
+        const block = blockIndex(clamp(Math.floor(p.x / 1024), 0, 8), clamp(Math.floor(p.y / 1024), 0, 8));
+        const closed = sim.blocks[block] === SEALED && !run?.opened.includes(block); // a job can open its own way in
+        if (closed && home && events.some((e) => e.type === 'land' && (e.car == null || e.car === p))) {
+            sim.unstick(p, home.x, home.y);
+            p.vx = p.vy = 0;
+            emit({ type: 'toast', text: 'That block is still closed' });
+        } else if (!closed && !p.air) home = { x: p.x, y: p.y };
+    }
+
     // --- every tick -----------------------------------------------------------------
     function update(dt) {
         const events = [];
@@ -592,6 +627,7 @@ export function createMissions({ sim, world, jobs, save = null }) {
         watchKeys(dt, events);
         for (const l of state.lights) l.r += (l.max - l.r) * Math.min(1, dt * 5);
         sayGoodbye(dt);
+        backOverTheWall(events);
         sims.watch(watched());
         if (events.some((e) => e.type === 'power' || e.type === 'gate')) rings = null;
 
@@ -621,6 +657,8 @@ export function createMissions({ sim, world, jobs, save = null }) {
         }
         const { s, h } = st;
         st.t += dt;
+        // The police have no part in this stage: a patrol you bump into shakes its head and drives on
+        if ((s.cops === 0 || !watched()) && !s.heat && !st.chased && events.some((e) => e.type === 'spotted' && e.hit)) sims.calm();
         const over = events.find((e) => e.type === 'busted' || e.type === 'wrecked');
         if (over || sim.player.dead) return fail(over?.type ?? 'wrecked');
 
@@ -733,7 +771,7 @@ export function createMissions({ sim, world, jobs, save = null }) {
             const c = e.car;
             const type = c.ai?.type;
             if ((type !== 'convoy' && type !== 'flee' && type !== 'race') || c.ai.speed < 10 || c.ai.done || c.dead || c.disabled > 0) continue;
-            c.jam = c.speed < 14 ? (c.jam ?? 0) + dt : 0;
+            c.jam = c.speed < Math.max(14, Math.min(c.ai.speed, 160) * 0.3) ? (c.jam ?? 0) + dt : 0;
             if (c.jam < 1) continue;
             for (const o of [...sim.cars]) {
                 if (o === c || o.job || dist(o, c) > 100) continue;
@@ -757,7 +795,8 @@ export function createMissions({ sim, world, jobs, save = null }) {
             return false;
         });
         leaving = leaving.filter((l) => {
-            if (l.t === 0) sims.setAi(l.car, l.car.dead || l.car.disabled > 0 ? { type: 'park' } : { type: 'traffic' });
+            // Trains and boats keep to their own way, everybody else drives off like ordinary traffic
+            if (l.t === 0 && !l.car.fixed) sims.setAi(l.car, l.car.dead || l.car.disabled > 0 ? { type: 'park' } : { type: 'traffic' });
             l.t += dt;
             if (dist(l.car, sim.player) < 480 && l.t < 40) return true;
             sims.remove(l.car);
@@ -767,8 +806,7 @@ export function createMissions({ sim, world, jobs, save = null }) {
         const p = sim.player;
         const here = blockIndex(clamp(Math.floor(p.x / 1024), 0, 8), clamp(Math.floor(p.y / 1024), 0, 8));
         closing = closing.filter((b) => {
-            if (sim.blocks[b] !== SEALED) return false;
-            if (b === here) return true; // never lock the player in
+            if (b === here && sim.blocks[b] === SEALED) return true; // never lock the player in
             sims.closeBlock(b);
             return false;
         });
@@ -843,7 +881,10 @@ export function createMissions({ sim, world, jobs, save = null }) {
         get next() { return nextStory(); },
         // For the bot: what a player would be trying to do this instant
         aim() {
-            if (mode === 'play' && st?.h) return st.h.aim();
+            if (mode === 'play' && st?.h) {
+                const a = st.h.aim();
+                return a && [].concat(st.s.failIf ?? []).includes('lightsOn') ? { ...a, dark: true } : a;
+            }
             if (mode === 'free' && goals.length) return { to: goals.find((g) => g.kind === 'go') ?? goals[0], r: 30 };
             return null;
         },

@@ -29,6 +29,13 @@ const LIGHT = {
     newsstand: [1, 0.85, 0.6], metro_sign: [0.45, 0.7, 1], skidlight: [1, 0.95, 0.85],
 };
 
+// Drawings that only suit one place: rust-red rocks, snow-capped ones and bare grey stone; logs with and without snow
+const ROCK = { frost: 1, foundry: 1, docks: 2, neon: 2, beach: 2 };
+const lookOf = (kind, region) => (kind === 'rock_a' ? ROCK[region] ?? 0 : kind === 'logs' ? (region === 'frost' ? 0 : 1) : null);
+
+// Half a car and a little: where a disc of this size does not fit, no car does
+const CAR = 11;
+
 export function buildWorld(seed = 7) {
     const ground = new Uint8Array(WT * WT), mark = new Uint8Array(WT * WT), height = new Uint8Array(WT * WT);
     const solid = new Uint8Array(CW * CW);
@@ -76,7 +83,7 @@ export function buildWorld(seed = 7) {
         });
     }
     function addProp(kind, x, y, block, extra) {
-        const p = { id: props.length, kind, x: Math.round(x), y: Math.round(y), block, v: Math.floor(hash2(x | 0, y | 0, 5) * 4), broken: false, ...extra };
+        const p = { id: props.length, kind, x: Math.round(x), y: Math.round(y), block, v: lookOf(kind, blocks[block].region) ?? Math.floor(hash2(x | 0, y | 0, 5) * 4), broken: false, ...extra };
         props.push(p);
         const tx = Math.floor(p.x / TILE), ty = Math.floor((p.y - 1) / TILE);
         if (inside(tx, ty)) taken[T(tx, ty)] = 1;
@@ -198,12 +205,13 @@ export function buildWorld(seed = 7) {
     });
 
     // Rails lie on top of whatever they cross
+    const track = new Uint8Array(WT * WT);
     plans.forEach((plan, bi) => {
         if (!plan.rail) return;
         const b = blocks[bi], { id, loop, r, pts } = plan.rail;
         const round = layRoads(`I${loop ? 'o' : ''}/${r} ${pts.map((p) => p.join(',')).join(' ')}`).roads[0].pts.map((p) => world0(b, p));
         for (let i = 0; i < round.length - (loop ? 0 : 1); i++) {
-            paint(round[i], round[(i + 1) % round.length], 1.05, (x, y, i2) => { ground[i2] = G.RAIL; fixed[i2] = 1; if (use[i2] !== ROAD) use[i2] = OPEN; });
+            paint(round[i], round[(i + 1) % round.length], 1.05, (x, y, i2) => { ground[i2] = G.RAIL; fixed[i2] = 1; track[i2] = 1; if (use[i2] !== ROAD) use[i2] = OPEN; });
         }
         rails.push({ id, loop: !!loop, block: bi, pts: round.map(([x, y]) => ({ x: x * TILE, y: y * TILE })) });
     });
@@ -254,8 +262,13 @@ export function buildWorld(seed = 7) {
     });
 
     // ---- 7. buildings -------------------------------------------------------
+    // A roof is drawn as far north of its walls as the house is high. No roof over a road, and none over the little railways:
+    // you have to see the engine come round the bend
     const hidesRoad = (id, x, y) => {
-        const def = BUILDINGS[id];
+        const def = BUILDINGS[id], roof = Math.ceil(def.h / TILE);
+        let over = false;
+        rect(x, y - def.d - roof, def.w, roof, (tx, ty, i) => { if (track[i]) over = true; });
+        if (over) return true;
         if (def.h <= 48 || def.tags.includes('tall') || def.tags.includes('landmark')) return false;
         let hit = false;
         rect(x, y - def.d - 3, def.w, 3, (tx, ty, i) => { if (use[i] === ROAD) hit = true; });
@@ -325,9 +338,11 @@ export function buildWorld(seed = 7) {
             if (k % 3 !== 2) addProp(h < 0.6 ? 'pine_a' : 'pine_b', x + h * 6 - 3, y, bi);
             else if (h < 0.5) addProp('rock_a', x, y, bi);
         } else if (kind === 'rock') {
+            // The red ones belong to the canyon, on both sides of its border
+            const red = blocks[bi].region === 'desert' || blocks[bi].region === 'beach', look = red ? { v: 0 } : { v: h < 0.5 ? 1 : 2 };
             height[i] = 16;
-            if (k % 3 === 0) addProp(h < 0.45 ? 'rock_b' : 'rock_a', x, y, bi);
-            else if (k % 3 === 1 || h < 0.6) addProp('rock_a', x, y - 2, bi);
+            if (k % 3 === 0) addProp(h < 0.45 && red ? 'rock_b' : 'rock_a', x, y, bi, look);
+            else if (k % 3 === 1 || h < 0.6) addProp('rock_a', x, y - 2, bi, look);
         }
     }
 
@@ -539,11 +554,70 @@ export function buildWorld(seed = 7) {
         }
     }
 
+    // A strip two tiles wide with only one way in is a trap at any speed: a fence across its mouth says so in time
+    function shutPockets() {
+        const free = new Uint8Array(WT * WT), wide = new Uint8Array(WT * WT), seen = new Uint8Array(WT * WT);
+        for (let y = 0; y < WT; y++) for (let x = 0; x < WT; x++) { const c = y * 2 * CW + x * 2; free[T(x, y)] = solid[c] || solid[c + 1] || solid[c + CW] || solid[c + CW + 1] ? 0 : 1; }
+        const next = (i) => [i + 1, i - 1, i + WT, i - WT];
+        for (let y = 0; y < WT - 2; y++) for (let x = 0; x < WT - 2; x++) {
+            let room = true;
+            const at = T(x, y);
+            for (let k = 0; k < 9 && room; k++) room = free[at + k % 3 + ((k / 3) | 0) * WT] === 1;
+            if (room) for (let k = 0; k < 9; k++) wide[at + k % 3 + ((k / 3) | 0) * WT] = 1;
+        }
+        for (let i = 0; i < wide.length; i++) if (free[i] && (use[i] === ROAD || use[i] === GATE)) wide[i] = 1;
+        const narrow = (i) => free[i] && !wide[i];
+        for (let s = 0; s < WT * WT; s++) {
+            if (!narrow(s) || seen[s]) continue;
+            const strip = [s];
+            seen[s] = 1;
+            for (let q = 0; q < strip.length; q++) for (const j of next(strip[q])) if (narrow(j) && !seen[j]) { seen[j] = 1; strip.push(j); }
+            // Its mouths: groups of tiles that touch open ground
+            const edge = new Set(strip.filter((i) => next(i).some((j) => wide[j])));
+            const mouths = [];
+            for (const i of edge) {
+                const group = [i];
+                edge.delete(i);
+                for (let q = 0; q < group.length; q++) for (let k = 0; k < 9; k++) { const j = group[q] + (k % 3 - 1) + (((k / 3) | 0) - 1) * WT; if (edge.delete(j)) group.push(j); }
+                mouths.push(group);
+            }
+            if (mouths.length > 1) continue;
+            const far = new Map((mouths[0] || []).map((i) => [i, 1])), queue = [...far.keys()];
+            for (let q = 0; q < queue.length; q++) for (const j of next(queue[q])) if (narrow(j) && !far.has(j)) { far.set(j, far.get(queue[q]) + 1); queue.push(j); }
+            if (mouths.length && Math.max(...far.values()) < 3) continue;
+            for (const i of mouths[0] || []) barrierTile(i % WT, (i / WT) | 0, STYLE[blocks[blockOfTile(i % WT, (i / WT) | 0)].region].fence, wide[i + 1] === 1 || wide[i - 1] === 1);
+            for (const i of strip) if (use[i] !== FENCE) setSolid(i % WT, (i / WT) | 0, S.LOW);
+        }
+    }
+
+    // Gaps between two walls that are narrower than a car look like a way through and only ever catch its nose: they are shut
+    function fillGaps() {
+        const fits = new Uint8Array(CW * CW), reach = Math.ceil(CAR / 8), near = [], under = [];
+        for (let y = -reach; y <= reach; y++) for (let x = -reach; x <= reach; x++) {
+            if (Math.hypot(Math.max(0, Math.abs(x) * 8 - 4), Math.max(0, Math.abs(y) * 8 - 4)) < CAR) near.push(y * CW + x);
+            if (Math.hypot(x, y) * 8 <= CAR + 1) under.push(y * CW + x);
+        }
+        for (let y = reach; y < CW - reach; y++) for (let i = y * CW + reach, end = (y + 1) * CW - reach; i < end; i++) {
+            let k = 0;
+            while (k < near.length && !solid[i + near[k]]) k++;
+            if (k === near.length) for (k = 0; k < under.length; k++) fits[i + under[k]] = 1;
+        }
+        for (let y = 0; y < CW; y++) for (let x = 0; x < CW; x++) {
+            const i = y * CW + x;
+            if (solid[i] || fits[i]) continue;
+            const u = use[T(x >> 1, y >> 1)];
+            if (u !== ROAD && u !== GATE) solid[i] = S.LOW;
+        }
+    }
+
     // ---- 9. what stops a car on the ground itself ------------------------------
     for (let i = 0; i < ground.length; i++) {
         if (ground[i] === G.WATER) setSolid(i % WT, (i / WT) | 0, S.WATER);
         else if (ground[i] === G.SLAG) setSolid(i % WT, (i / WT) | 0, S.LOW);
     }
+    fillGaps();
+    shutPockets();
+    fillGaps();
     // The edge of the world is always shut
     for (let k = 0; k < WT; k++) for (const [x, y] of [[k, 0], [k, WT - 1], [0, k], [WT - 1, k]]) if (!solid[y * 2 * CW + x * 2]) setSolid(x, y, S.LOW);
 

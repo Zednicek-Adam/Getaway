@@ -99,9 +99,26 @@ export function createWays(sim, world) {
         return pts;
     }
 
-    function streets(a, b) {
+    function route(a, b) {
         const pts = sim.path(a.x, a.y, b.x, b.y, { gates: true });
         return pts?.length > 1 ? pts : null;
+    }
+    // The crossings you can see from here
+    const crossings = (p) => world.graph.nodes.map((n) => ({ x: n.x, y: n.y, d: Math.hypot(n.x - p.x, n.y - p.y) }))
+        .filter((n) => n.d < 340 && n.d > 1 && plain(p, n)).sort((m, n) => m.d - n.d).slice(0, 3);
+    function streets(a, b) {
+        const pts = route(a, b);
+        if (pts) return pts;
+        // On the last bit of a street that ends at a closed gate: that street does not count, so go by its open end
+        for (const n of crossings(b)) {
+            const way = route(a, n);
+            if (way) return [...way, { x: b.x, y: b.y }];
+        }
+        for (const n of crossings(a)) {
+            const way = route(n, b);
+            if (way) return [{ x: a.x, y: a.y }, ...way];
+        }
+        return null;
     }
 
     // [{x, y}, ...] from a to b, or null when there is no way. Closed gates count as walls.

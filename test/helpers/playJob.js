@@ -3,11 +3,11 @@
 //   playJob('old3', { skill: 0.6, seed: 2 }) -> { done, time, fails, reason, reasons, stages, lines, out }
 //
 // job: an id from src/content/jobs, or a job object. blocks: everything before it in the story counts as done.
-import { STEP, LIT, blockIndex } from '../../src/core/constants.js';
+import { STEP, OPEN, blockIndex } from '../../src/core/constants.js';
 import { buildWorld } from '../../src/core/world/index.js';
 import { createSim } from '../../src/core/sim/index.js';
 import { createMissions, createBot } from '../../src/core/missions/index.js';
-import { litBefore } from '../../src/core/missions/rules.js';
+import { blockStates, litBefore } from '../../src/core/missions/rules.js';
 import { JOBS } from '../../src/content/jobs/index.js';
 
 let world = null;
@@ -37,12 +37,17 @@ export function playJob(job, { skill = 1, seed = 1, limit = 600, tries = 30, sim
     const def = typeof job === 'string' ? JOBS.find((j) => j.id === job) : job;
     if (!def) throw new Error(`No such job: ${job}`);
     const jobs = typeof job === 'string' ? JOBS : [def];
-    const game = setup({ jobs, seed, skill, sim: simOpts });
+    // Whatever the story has lit by now, with the side blocks that opened along the way. The jobs before it count as done,
+    // so patrols are as curious as they will be in the game
+    const lit = litBefore(blockIndex(...def.block));
+    const done = jobs.filter((j) => j !== def && lit.has(blockIndex(...j.block))).map((j) => j.id);
+    const game = setup({ jobs, seed, skill, save: done.length ? { done, used: ['drive', 'boost'], cars: ['wren'], car: 'wren' } : null, sim: simOpts });
     const { sim, missions } = game;
-    // Whatever the story has lit by now
-    for (const b of litBefore(blockIndex(...def.block))) sim.setBlock(b, LIT);
-    sim.setBlock(blockIndex(...def.block), 1);
-    if (def.region === 'late' || skill === null) sim.abilities.pulse = true;
+    blockStates(lit).forEach((state, i) => sim.setBlock(i, state));
+    sim.setBlock(blockIndex(...def.block), OPEN);
+    // What the player has learned by then: hiding comes with the first job of the docks, the pulse with the third of the foundry
+    if (lit.has(blockIndex(1, 5))) sim.abilities.lights = true;
+    if (lit.has(blockIndex(4, 0))) sim.abilities.pulse = true;
     const ring = game.world.blocks[blockIndex(...def.block)].spots.job;
     sim.setPlayer('wren', { x: ring.x, y: ring.y, a: ring.a });
 

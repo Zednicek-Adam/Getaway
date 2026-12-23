@@ -15,11 +15,11 @@ export function goto(x, s) {
     const r = s.r ?? 46;
     const start = Math.max(1, dist(x.player, at));
     return {
-        update: () => dist(x.player, at) < r && (!s.stop || x.player.speed < SLOW),
+        update: () => dist(x.player, at) < r && (!s.stop || x.player.speed < SLOW) && (!s.dark || !x.player.lights),
         goals: () => [{ x: at.x, y: at.y, r, kind: 'go' }],
-        aim: () => ({ to: at, stop: s.stop, r }),
+        aim: () => ({ to: at, stop: s.stop || s.dark, r, dark: s.dark }),
         part: () => 1 - dist(x.player, at) / start,
-        sub: () => (s.stop && dist(x.player, at) < r * 1.4 ? 'Stop here' : x.metres(at)),
+        sub: () => (s.dark && x.player.lights ? 'Lights off first' : s.stop && dist(x.player, at) < r * 1.4 ? 'Stop here' : x.metres(at)),
     };
 }
 
@@ -92,6 +92,8 @@ export function deliver(x, s) {
     const max = s.fragile + x.ease;
     let left = max;
     let calm = 0.8; // one crash is one crash, however long you scrape along the wall
+    // A bus or a tanker shrugs off what would shake a small car
+    const bump = 0.22 * Math.sqrt(Math.max(1, (x.player.maxHealth ?? 120) / 120));
     let sway = 0;
     let vx = x.player.vx;
     let vy = x.player.vy;
@@ -101,7 +103,7 @@ export function deliver(x, s) {
             const p = x.player;
             calm -= dt;
             for (const hit of x.hits) {
-                if (calm > 0 || hit.power < 0.22) continue;
+                if (calm > 0 || hit.power < bump) continue;
                 calm = 0.9;
                 left -= 1;
                 x.emit({ type: 'crack', what: s.what, left, of: max, x: p.x, y: p.y });
@@ -110,7 +112,8 @@ export function deliver(x, s) {
             if (s.smoothly) {
                 // Hard changes of direction build up slop; it settles when you drive evenly
                 const jolt = Math.hypot(p.vx - vx, p.vy - vy) / dt / 900;
-                sway = Math.max(0, sway + (jolt > 0.45 ? (jolt - 0.45) * dt * 1.5 : -dt * 0.45));
+                const over = s.max ? Math.max(0, p.speed / s.max - 1) : 0; // max: faster than this and it slops as well
+                sway = Math.max(0, sway + (jolt > 0.45 ? (jolt - 0.45) * dt * 1.5 : over ? 0 : -dt * 0.45) + over * dt * 1.1);
                 if (sway >= 1) return { fail: 'broke' };
             }
             vx = p.vx;
@@ -123,11 +126,12 @@ export function deliver(x, s) {
             return false;
         },
         goals: () => [{ x: at.x, y: at.y, r, kind: 'go' }],
-        aim: () => ({ to: at, stop: s.stop, careful: true, r }),
+        aim: () => ({ to: at, stop: s.stop, careful: true, max: s.max, r }),
         part: () => 1 - dist(x.player, at) / start,
         sub: () => x.metres(at),
-        progress: () => ({ n: left, of: max, label: 'fragile', hearts: true }),
-        meter: () => (s.smoothly ? { id: 'sway', value: clamp(sway, 0, 1), label: 'Steady', bad: sway > 0.6 } : null),
+        // With a bar to keep steady that bar is what you watch, not the hearts
+        progress: () => (s.smoothly ? null : { n: left, of: max, label: 'fragile', hearts: true }),
+        meter: () => (s.smoothly ? { id: 'sway', value: clamp(1 - sway, 0, 1), label: 'Steady', bad: sway > 0.6 } : null),
     };
 }
 
@@ -189,6 +193,7 @@ export function relight(x, s) {
                 n += 1;
                 spark = full;
                 x.light(l.lx, l.ly, 150, { lamp: l.id, z: l.z });
+                x.emit({ type: 'progress', n, of: lamps.length });
                 x.bark('count');
             }
             if (n >= lamps.length) return true;
@@ -200,9 +205,9 @@ export function relight(x, s) {
         },
         aim: () => ({ to: next(), r }),
         part: () => n / lamps.length,
-        sub: () => x.metres(next()),
-        progress: () => ({ n, of: lamps.length, label: 'lamps' }),
-        meter: () => ({ id: 'spark', value: clamp(spark / full, 0, 1), label: 'Spark', bad: spark < full * 0.3 }),
+        // The one bar on the screen belongs to the spark: that is what you can lose
+        sub: () => `${Math.min(n + 1, lamps.length)} of ${lamps.length}, ${x.metres(next()) ?? ''}`,
+        meter: () => ({ id: 'spark', value: clamp(spark / full, 0, 1), label: s.label ?? 'Spark', bad: spark < full * 0.3 }),
         close: () => x.setSpark(0),
     };
 }
@@ -223,8 +228,9 @@ export function stunt(x, s) {
                     from = x.nearest(todo.filter((t) => !t.done && dist(t, p) < 120));
                     air = 0;
                 }
+                if (e.type === 'splash' && (e.car == null || e.car === p)) from = null; // landed in the water: again
             }
-            if (p.z > 1) air += dt;
+            if (p.air || p.z > 1) air += dt;
             else if (from && air > 0.05) {
                 if (air >= (s.air ?? 0)) {
                     from.done = true;

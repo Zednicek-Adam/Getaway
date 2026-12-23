@@ -173,7 +173,7 @@ export function validateJobs(jobs, world) {
             for (const f of [].concat(s.foes ?? [])) if (f.kind && !VEHICLES[f.kind]) no(`foes: no such vehicle "${f.kind}"`);
         }
         function spawned(c, no) {
-            if (!VEHICLES[c.kind ?? 'patrol']) no(`no such vehicle "${c.kind}"`);
+            if (!VEHICLES[c.kind ?? 'patrol'] && !['guard', 'cop', 'worker'].includes(c.kind)) no(`no such vehicle "${c.kind}"`);
             if (c.at) spotAt(c.at, `${c.kind}.at`, no);
             for (const k of ['route', 'path']) if (c[k]) check(c[k], 'places', k, no);
         }

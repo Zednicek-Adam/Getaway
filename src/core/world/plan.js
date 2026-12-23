@@ -214,7 +214,7 @@ export const PLAN = {
         roads: 'M N2 S2; S W2 52,32 52,54 32,54; S E1 12,12 12,54 32,54',
         areas: [['water', 0, 19, 64, 5], ['plaza', 37, 37, 11, 13]],
         put: [['docks_substation', 38, 43], ['docks_silo', 22, 47]],
-        props: [['anchor', 25, 26.5], ['crane', 44, 27]],
+        props: [['anchor', 25, 26.5], ['crane', 38, 28]],
         ramps: [[44, 17, 's', 4, 1], [53, 26.5, 'n', 4, 1]],
     },
     '2,3': {
