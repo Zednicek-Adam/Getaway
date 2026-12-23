@@ -62,6 +62,7 @@ export function createSim(world, opts = {}) {
     const sim = {
         world, time: 0, tick: 0, dt: STEP, events,
         opts: { assist: true, steering: 'direct', traffic: 1, people: 1, patrols: 1, ...opts },
+        room: 1,        // what is left of the traffic while a race or an escort needs the road
         rng: makeRng((opts.seed ?? 1) * 7919 + 13),
         solid: world.solid.slice(),
         blocks: new Uint8Array(GRID * GRID),

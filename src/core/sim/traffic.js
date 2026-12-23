@@ -232,8 +232,9 @@ export function createTraffic(sim) {
         const n = counts();
         const lit = litAround(p.x, p.y);
         const amount = sim.opts.traffic ?? 1;
-        // Sirens clear the streets
-        const want = Math.round((9 + 51 * lit) * amount * (sim.police.state === 'chase' ? 0.55 : 1)), cops = Math.round(3.2 * (1 - lit) * (sim.opts.patrols ?? 1));
+        // Sirens clear the streets, and so do races and convoys
+        const want = Math.round((9 + 35 * lit) * amount * Math.min(sim.room ?? 1, sim.police.state === 'chase' ? 0.55 : 1)), cops = Math.round(3.2 * (1 - lit) * (sim.opts.patrols ?? 1));
+        if (n.civil > want + 4) { const c = sim.cars.find((q) => q.own === 'traffic' && outOfView(sim, q.x, q.y)); if (c) sim.remove(c); }
         for (let k = n.civil; k < want && k < n.civil + 3; k++) spawnCar(rng.weighted(CIVIL), { type: 'traffic' }, 430, 720);
         if (n.patrol < cops && sim.police.state === 'calm') {
             const car = spawnCar('patrol', { type: 'patrol' }, 450, 760);

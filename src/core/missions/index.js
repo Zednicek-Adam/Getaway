@@ -26,6 +26,9 @@ export { createBot } from './bot.js';
 export { validateJobs } from './validate.js';
 export { REGIONS };
 
+// Stages that need the road for themselves get less of the ordinary traffic
+const ROOM = { escort: 0.4, race: 0.5, outrun: 0.5, tow: 0.6, boss: 0.5, minspeed: 0.6 };
+
 // Why it went wrong, in five words or fewer
 export const REASONS = {
     busted: 'The police boxed you in',
@@ -391,6 +394,7 @@ export function createMissions({ sim, world, jobs, save = null }) {
         const cp = run.cp.i;
         toolbox.ease = clamp((run.tries.get(cp) ?? 0) - 1, 0, 3);
         st = { s, i: run.i, cars: [], items: [], peds: [], t: 0, left: null, barked: {} };
+        sims.room(ROOM[s.do] ?? 1);
         // Police first: a chase stage may call them, an ordinary one may want them gone
         if (s.heat === 0) sims.calm();
         else if (s.heat && !['escape', 'survive', 'sneak'].includes(s.do)) sims.police(s.heat, s.cops);
@@ -520,6 +524,7 @@ export function createMissions({ sim, world, jobs, save = null }) {
         run.peds = [];
         closing.push(...run.opened);
         for (const f of run.forced) sim.setGate(f.id, null);
+        sims.room(1);
         if (run.job.patrols === false) sims.patrols(true);
         sims.calm();
         sims.pin(false);

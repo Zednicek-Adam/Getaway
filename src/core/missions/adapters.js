@@ -90,6 +90,8 @@ export function adapt(sim, world) {
             }
             sim.opts.patrols = on ? sim.opts.normal ?? 1 : 0;
         },
+        // How much of the ordinary traffic stays on the road, 0..1
+        room(k) { sim.room = k; },
         watch(on) { if ('watch' in sim.police) sim.police.watch = on; },
         // The missions decide themselves when something is picked up. A radius this far below zero keeps the simulation from
         // doing it as well; what you smash is the exception and passes its own.

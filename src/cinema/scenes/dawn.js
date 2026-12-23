@@ -115,7 +115,7 @@ function wide(ctx, t, w, h) {
 
 function close(ctx, t, w, h) {
     const tall = h > w;
-    const y0 = Math.round(h * (tall ? 0.56 : 0.54));
+    const y0 = Math.round(tall ? h * 0.56 : Math.min(h * 0.54, h - 156));      // the car stays above the words
     const sky = pic('sky_dawn');
     ctx.fillStyle = '#3b5992';
     ctx.fillRect(0, 0, w, h);
