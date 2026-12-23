@@ -1,0 +1,70 @@
+/* Shared pieces. Every length is a multiple of --u (one interface pixel), so
+   edges land on whole pixels. Gold means: here. Ink is everything else. */
+.ui {
+    --u: 2px; --k: 1px; --j: 2px; --m: 2px;
+    --s: max(1px, calc(var(--u) - 1px)); --t: calc(var(--u) + 1px);
+    --ink0: #0d0f1e; --ink1: #171a30; --ink2: #232845; --ink3: #343b5e; --ink4: #4a5379; --ink5: #667195;
+    --ink6: #8893b3; --ink7: #b0b9d0; --ink8: #d9dfeb; --ink9: #f7f8fb;
+    --gold0: #5b3220; --gold1: #8d5020; --gold2: #c27d27; --gold3: #e9a936; --gold: #ffcd5c; --gold5: #ffe79c; --gold6: #fff7da;
+    --red: #e65a4d; --coral: #f98a6c; --blue: #547ab4; --ice: #92e3d8;
+    --sl: max(calc(var(--u) * 9), env(safe-area-inset-left)); --sr: max(calc(var(--u) * 9), env(safe-area-inset-right));
+    --st: max(calc(var(--u) * 8), env(safe-area-inset-top)); --sb: max(calc(var(--u) * 8), env(safe-area-inset-bottom));
+    --edge: calc(var(--k) * 2);
+    position: fixed; inset: 0; overflow: hidden; pointer-events: none; user-select: none; -webkit-user-select: none; -webkit-touch-callout: none;
+    font: 400 calc(var(--k) * 27) / 1.12 'Jersey 15', system-ui, sans-serif; color: var(--ink9);
+    -webkit-tap-highlight-color: transparent; text-rendering: geometricPrecision;
+}
+.ui.phone { --s: calc(var(--u) / 2); }
+.ui *, .ui *::before, .ui *::after { box-sizing: border-box; }
+.ui h1, .ui h2, .ui h3, .ui p, .ui dl, .ui dd { margin: 0; font-weight: 400; }
+.ui button { all: unset; box-sizing: border-box; cursor: pointer; pointer-events: auto; touch-action: manipulation; }
+.ui button:disabled { cursor: default; }
+.ui .gone { display: none; }
+.ui h1 { font: 400 calc(var(--j) * 28) / 1 'Jersey 10', sans-serif; }
+.ui h2 { font: 400 calc(var(--j) * 18.6667) / 1.05 'Jersey 10', sans-serif; }
+.ui .dim { color: var(--ink6); }
+
+.icon { display: inline-block; flex: none; width: calc(var(--u) * 16); height: calc(var(--u) * 16);
+    background: url('/art/ui/icons.png') calc(var(--n) * var(--u) * -16) 0 / calc(var(--u) * 320) auto no-repeat; image-rendering: pixelated; }
+.logo { width: calc(var(--u) * 253); height: calc(var(--u) * 75); background: url('/art/ui/logo.png') 0 0 / 100% 100% no-repeat; image-rendering: pixelated; }
+
+/* A real key: light top, thick lip. Gold when it is the one to press. */
+.key { display: inline-block; position: relative; font: inherit; line-height: calc(var(--u) * 11); text-align: center; vertical-align: top;
+    min-width: calc(var(--u) * 13); height: calc(var(--u) * 13); padding: 0 calc(var(--u) * 3); margin: var(--u);
+    color: var(--ink0); background: var(--ink8); border-bottom: calc(var(--u) * 2) solid var(--ink6);
+    box-shadow: var(--u) 0 var(--ink0), calc(var(--u) * -1) 0 var(--ink0), 0 var(--u) var(--ink0), 0 calc(var(--u) * -1) var(--ink0); }
+.key span { display: block; white-space: nowrap; font-size: max(calc(var(--k) * 24), 1em); font-size: 1em; }
+.key.on { background: var(--gold); border-color: var(--gold2); }
+.key.dim { background: var(--ink3); border-color: var(--ink2); color: var(--ink6); }
+.wasd { display: inline-block; text-align: center; white-space: nowrap; line-height: 0; }
+.wasd .key { line-height: calc(var(--u) * 11); padding: 0; width: calc(var(--u) * 13); }
+.control { display: inline-flex; align-items: center; flex: none; }
+.for-keys, .for-pad, .for-touch { display: none; }
+[data-device='keys'] .for-keys, [data-device='pad'] .for-pad, [data-device='touch'] .for-touch { display: inline-flex; }
+[data-device='keys'] .control .for-keys { display: inline-block; line-height: 0; }
+
+/* A window: progress, volume, strength */
+.pane { display: inline-block; width: calc(var(--u) * 5); height: calc(var(--u) * 7); margin: var(--u); background: var(--ink2); box-shadow: 0 0 0 var(--u) var(--ink0); }
+.pane.lit { background: var(--gold); border-top: calc(var(--u) * 2) solid var(--gold5); }
+.pane.new { animation: flick .5s steps(1); }
+
+/* Things switch on, they do not fade */
+@keyframes flick { 0% { opacity: 0; } 12% { opacity: 1; } 24% { opacity: .15; } 34% { opacity: .9; } 46% { opacity: .4; } 58%, 100% { opacity: 1; } }
+@keyframes settle { from { transform: translateY(calc(var(--u) * 3)); } to { transform: none; } }
+@keyframes appear { from { opacity: 0; } to { opacity: 1; } }
+
+/* Text straight on the picture: a hard ink edge so it reads on snow and on asphalt */
+.hud, .lowplace, .title-card, .done-card, .toast, .title, .touch b {
+    text-shadow: var(--edge) 0 var(--ink0), calc(var(--edge) * -1) 0 var(--ink0), 0 var(--edge) var(--ink0), 0 calc(var(--edge) * -1) var(--ink0),
+        var(--edge) var(--edge) var(--ink0), calc(var(--edge) * -1) var(--edge) var(--ink0), var(--edge) calc(var(--edge) * -1) var(--ink0), calc(var(--edge) * -1) calc(var(--edge) * -1) var(--ink0),
+        0 calc(var(--edge) * 2) var(--ink0), var(--edge) calc(var(--edge) * 2) var(--ink0), calc(var(--edge) * -1) calc(var(--edge) * 2) var(--ink0);
+}
+.ui .key, .ui .say, .ui .bark, .ui .big { text-shadow: none; }
+
+/* The one filled button */
+.ui .big { background: var(--gold); color: var(--ink0); padding: calc(var(--u) * 5) calc(var(--u) * 14) calc(var(--u) * 4); text-align: center;
+    font: 400 calc(var(--j) * 18.6667) / 1 'Jersey 10', sans-serif; border-bottom: calc(var(--u) * 3) solid var(--gold2);
+    margin: var(--u); box-shadow: var(--u) 0 var(--ink0), calc(var(--u) * -1) 0 var(--ink0), 0 var(--u) var(--ink0), 0 calc(var(--u) * -1) var(--ink0); }
+.ui .big:focus { background: var(--gold6); border-color: var(--gold3); outline: calc(var(--u) * 1) solid var(--gold); outline-offset: calc(var(--u) * 2); }
+.ui .big:active { border-bottom-width: var(--u); margin-top: calc(var(--u) * 3); }
+.ui .big:disabled { background: var(--ink2); border-color: var(--ink1); color: var(--ink5); }

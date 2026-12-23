@@ -1,0 +1,28 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Cinema</title>
+<style>
+html, body { margin: 0; height: 100%; background: #0d0f1e; color: #d9dfeb; font: 16px 'Jersey 10', monospace; overflow: hidden; }
+#root { position: fixed; inset: 0; }
+#say { position: fixed; left: 50%; bottom: 14px; transform: translateX(-50%); width: min(640px, 94vw); display: none; gap: 14px; align-items: flex-end; font-size: 26px; background: #171a30ee; padding: 10px; box-sizing: border-box; }
+#say.on { display: flex; }
+#face { width: 96px; height: 96px; flex: none; image-rendering: pixelated; background-size: 400% 200%; }
+#say b { display: block; font-weight: 400; }
+#title { position: fixed; inset: 28% 0 auto; text-align: center; font-size: 84px; line-height: .8; opacity: 0; transition: opacity .4s; pointer-events: none; text-shadow: 0 4px 0 #0d0f1e; }
+#title small { display: block; font-size: 30px; margin-top: 16px; }
+#menu { position: fixed; top: 0; left: 0; display: flex; flex-wrap: wrap; gap: 4px; padding: 4px; opacity: .25; z-index: 5; }
+#menu:hover { opacity: 1; }
+#menu button { font: inherit; background: #232845; color: inherit; border: 0; padding: 3px 7px; cursor: pointer; }
+</style>
+</head>
+<body>
+<div id="root"></div>
+<div id="title"></div>
+<div id="say"><div id="face"></div><div><b></b><span></span></div></div>
+<div id="menu"></div>
+<script type="module" src="./cinema.js"></script>
+</body>
+</html>

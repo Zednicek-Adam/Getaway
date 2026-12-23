@@ -18,6 +18,22 @@ export const G = {
     BRIDGE: 15,     // road over water
 };
 
+// Paint on the road, one code per tile (world.mark). "Runs h" = along an east-west road, "v" = along a north-south one.
+// A road's middle usually falls between two tiles: paint both, e.g. DASH_S on the tile above and DASH_N on the one below.
+export const M = {
+    NONE: 0,
+    DASH_H: 1, DASH_V: 2,                                   // dashed lane line through the middle of the tile
+    DASH_N: 3, DASH_E: 4, DASH_S: 5, DASH_W: 6,             // half of a dashed line lying on that side of the tile
+    LINE_N: 7, LINE_E: 8, LINE_S: 9, LINE_W: 10,            // half of a solid centre line lying on that side
+    EDGE_N: 11, EDGE_E: 12, EDGE_S: 13, EDGE_W: 14,         // solid line a few px in from the kerb on that side
+    ZEBRA_H: 15, ZEBRA_V: 16,                               // crossing over a road that runs h / v (bars lie along the traffic)
+    STOP_N: 17, STOP_E: 18, STOP_S: 19, STOP_W: 20,         // thick stop bar on that side of the tile
+    ARROW_N: 21, ARROW_E: 22, ARROW_S: 23, ARROW_W: 24,     // lane arrow
+    BAY_N: 25, BAY_E: 26, BAY_S: 27, BAY_W: 28,             // parking bay line on that side
+    BAY_NE: 29, BAY_SE: 30, BAY_SW: 31, BAY_NW: 32,         // corner of a bay
+    HATCH: 33,                                              // yellow hatching: keep clear
+};
+
 // What stops a car
 export const S = {
     NONE: 0,
