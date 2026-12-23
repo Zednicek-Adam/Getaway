@@ -1,6 +1,6 @@
 // Every job in the game, region by region. docs/JOBS.md explains how to write one.
 import old from './old.js';
-import docks from './docs.js';
+import docks from './docks.js';
 import frost from './frost.js';
 import foundry from './foundry.js';
 import neon from './neon.js';
