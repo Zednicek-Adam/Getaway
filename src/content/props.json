@@ -1,0 +1,1379 @@
+{
+ "lamp_old": {
+  "regions": [
+   "old"
+  ],
+  "w": 12,
+  "h": 44,
+  "r": 3,
+  "kind": "lamp",
+  "look": "iron gas lantern on a post",
+  "light": [
+   0,
+   38,
+   120,
+   1.0
+  ]
+ },
+ "lamp_docks": {
+  "regions": [
+   "docks"
+  ],
+  "w": 20,
+  "h": 52,
+  "r": 3,
+  "kind": "lamp",
+  "look": "tall sodium lamp with a hood",
+  "light": [
+   4,
+   47,
+   130,
+   1.0
+  ]
+ },
+ "lamp_frost": {
+  "regions": [
+   "frost"
+  ],
+  "w": 12,
+  "h": 42,
+  "r": 3,
+  "kind": "lamp",
+  "look": "wooden post, warm lantern, snow cap",
+  "light": [
+   0,
+   36,
+   115,
+   1.0
+  ]
+ },
+ "lamp_foundry": {
+  "regions": [
+   "foundry"
+  ],
+  "w": 18,
+  "h": 50,
+  "r": 3,
+  "kind": "lamp",
+  "look": "riveted steel post, caged bulb",
+  "light": [
+   4,
+   45,
+   125,
+   1.0
+  ]
+ },
+ "lamp_neon": {
+  "regions": [
+   "neon"
+  ],
+  "w": 14,
+  "h": 50,
+  "r": 3,
+  "kind": "lamp",
+  "look": "thin post with a neon ring",
+  "light": [
+   0,
+   42,
+   125,
+   1.0
+  ]
+ },
+ "lamp_beach": {
+  "regions": [
+   "beach"
+  ],
+  "w": 22,
+  "h": 46,
+  "r": 3,
+  "kind": "lamp",
+  "look": "white post, two globes",
+  "light": [
+   0,
+   40,
+   125,
+   1.0
+  ]
+ },
+ "lamp_desert": {
+  "regions": [
+   "desert"
+  ],
+  "w": 20,
+  "h": 50,
+  "r": 3,
+  "kind": "lamp",
+  "look": "leaning wooden pole with a tin shade and wires",
+  "light": [
+   4,
+   42,
+   130,
+   1.0
+  ]
+ },
+ "lamp_garden": {
+  "regions": [
+   "garden"
+  ],
+  "w": 12,
+  "h": 34,
+  "r": 3,
+  "kind": "lamp",
+  "look": "low park lamp shaped like a bud",
+  "light": [
+   0,
+   30,
+   105,
+   1.0
+  ]
+ },
+ "lamp_downtown": {
+  "regions": [
+   "downtown"
+  ],
+  "w": 22,
+  "h": 54,
+  "r": 3,
+  "kind": "lamp",
+  "look": "slim modern double lamp",
+  "light": [
+   0,
+   50,
+   140,
+   1.0
+  ]
+ },
+ "lamp_plaza": {
+  "regions": [
+   "*"
+  ],
+  "w": 18,
+  "h": 60,
+  "r": 4,
+  "kind": "lamp",
+  "look": "big ornamental five-globe lamp",
+  "light": [
+   0,
+   52,
+   170,
+   1.2
+  ]
+ },
+ "bollard_light": {
+  "regions": [
+   "*"
+  ],
+  "w": 6,
+  "h": 12,
+  "r": 2,
+  "kind": "lamp",
+  "look": "ankle-high path light",
+  "light": [
+   0,
+   9,
+   46,
+   0.7
+  ]
+ },
+ "string_lights": {
+  "regions": [
+   "old",
+   "beach",
+   "neon",
+   "garden",
+   "docks"
+  ],
+  "w": 64,
+  "h": 34,
+  "r": 0,
+  "kind": "lamp",
+  "look": "string of bulbs between two poles 60 px apart",
+  "light": [
+   0,
+   24,
+   80,
+   0.8
+  ]
+ },
+ "traffic_light": {
+  "regions": [
+   "*"
+  ],
+  "w": 12,
+  "h": 40,
+  "r": 3,
+  "kind": "hard",
+  "look": "traffic light, own power, blinks amber in the dark"
+ },
+ "breaker": {
+  "regions": [
+   "*"
+  ],
+  "w": 20,
+  "h": 30,
+  "r": 7,
+  "kind": "hard",
+  "look": "street breaker box with a big lever, the thing you switch on"
+ },
+ "breaker_on": {
+  "regions": [
+   "*"
+  ],
+  "w": 20,
+  "h": 30,
+  "r": 7,
+  "kind": "hard",
+  "look": "the same with the lever up and glowing"
+ },
+ "vossbox": {
+  "regions": [
+   "*"
+  ],
+  "w": 22,
+  "h": 28,
+  "r": 8,
+  "kind": "smash",
+  "look": "white Voss control box, eye logo, cold light, own power"
+ },
+ "vossbox_broken": {
+  "regions": [
+   "*"
+  ],
+  "w": 22,
+  "h": 18,
+  "r": 0,
+  "kind": "decor",
+  "look": "the same, wrecked and smoking"
+ },
+ "barrier": {
+  "regions": [
+   "*"
+  ],
+  "w": 34,
+  "h": 20,
+  "r": 0,
+  "kind": "gate",
+  "look": "police barrier, striped, with an amber flasher, own power; seen from the south"
+ },
+ "barrier_side": {
+  "regions": [
+   "*"
+  ],
+  "w": 10,
+  "h": 40,
+  "r": 0,
+  "kind": "gate",
+  "look": "the same barrier running north to south"
+ },
+ "voss_barrier": {
+  "regions": [
+   "*"
+  ],
+  "w": 34,
+  "h": 24,
+  "r": 0,
+  "kind": "gate",
+  "look": "white Voss barrier with a cold light strip"
+ },
+ "voss_barrier_side": {
+  "regions": [
+   "*"
+  ],
+  "w": 10,
+  "h": 42,
+  "r": 0,
+  "kind": "gate",
+  "look": "the same running north to south"
+ },
+ "ramp_e": {
+  "regions": [
+   "*"
+  ],
+  "w": 36,
+  "h": 30,
+  "r": 0,
+  "kind": "ramp",
+  "look": "wooden and steel stunt ramp, drives up towards the east, painted arrows"
+ },
+ "ramp_n": {
+  "regions": [
+   "*"
+  ],
+  "w": 30,
+  "h": 42,
+  "r": 0,
+  "kind": "ramp",
+  "look": "the same, driving up towards the north"
+ },
+ "ramp_s": {
+  "regions": [
+   "*"
+  ],
+  "w": 30,
+  "h": 36,
+  "r": 0,
+  "kind": "ramp",
+  "look": "the same, driving up towards the south"
+ },
+ "tree_old": {
+  "regions": [
+   "old",
+   "downtown"
+  ],
+  "w": 38,
+  "h": 54,
+  "r": 5,
+  "kind": "hard",
+  "look": "round city plane tree"
+ },
+ "tree_old_b": {
+  "regions": [
+   "old",
+   "downtown",
+   "garden"
+  ],
+  "w": 30,
+  "h": 44,
+  "r": 5,
+  "kind": "hard",
+  "look": "small lime tree"
+ },
+ "tree_bare": {
+  "regions": [
+   "old",
+   "foundry",
+   "docks"
+  ],
+  "w": 34,
+  "h": 50,
+  "r": 4,
+  "kind": "hard",
+  "look": "bare tree"
+ },
+ "pine_a": {
+  "regions": [
+   "frost"
+  ],
+  "w": 30,
+  "h": 58,
+  "r": 5,
+  "kind": "hard",
+  "look": "snowy pine"
+ },
+ "pine_b": {
+  "regions": [
+   "frost"
+  ],
+  "w": 22,
+  "h": 40,
+  "r": 4,
+  "kind": "hard",
+  "look": "small snowy pine"
+ },
+ "palm_a": {
+  "regions": [
+   "beach",
+   "neon",
+   "desert"
+  ],
+  "w": 40,
+  "h": 64,
+  "r": 4,
+  "kind": "hard",
+  "look": "tall palm"
+ },
+ "palm_b": {
+  "regions": [
+   "beach",
+   "neon"
+  ],
+  "w": 34,
+  "h": 46,
+  "r": 4,
+  "kind": "hard",
+  "look": "short palm"
+ },
+ "cactus_a": {
+  "regions": [
+   "desert"
+  ],
+  "w": 18,
+  "h": 36,
+  "r": 4,
+  "kind": "hard",
+  "look": "saguaro"
+ },
+ "cactus_b": {
+  "regions": [
+   "desert"
+  ],
+  "w": 12,
+  "h": 16,
+  "r": 0,
+  "kind": "soft",
+  "look": "small round cactus"
+ },
+ "joshua": {
+  "regions": [
+   "desert"
+  ],
+  "w": 32,
+  "h": 44,
+  "r": 4,
+  "kind": "hard",
+  "look": "joshua tree"
+ },
+ "rock_a": {
+  "regions": [
+   "desert",
+   "frost",
+   "beach"
+  ],
+  "w": 24,
+  "h": 18,
+  "r": 9,
+  "kind": "hard",
+  "look": "boulder"
+ },
+ "rock_b": {
+  "regions": [
+   "desert"
+  ],
+  "w": 44,
+  "h": 40,
+  "r": 16,
+  "kind": "hard",
+  "look": "red rock stack"
+ },
+ "hedge_a": {
+  "regions": [
+   "garden"
+  ],
+  "w": 16,
+  "h": 20,
+  "r": 8,
+  "kind": "wall",
+  "look": "clipped hedge, one tile, joins up in rows"
+ },
+ "topiary_car": {
+  "regions": [
+   "garden"
+  ],
+  "w": 44,
+  "h": 30,
+  "r": 14,
+  "kind": "hard",
+  "look": "hedge clipped into the shape of a car"
+ },
+ "topiary_ball": {
+  "regions": [
+   "garden",
+   "old"
+  ],
+  "w": 16,
+  "h": 24,
+  "r": 5,
+  "kind": "hard",
+  "look": "round clipped tree in a pot"
+ },
+ "glowflower_a": {
+  "regions": [
+   "garden"
+  ],
+  "w": 16,
+  "h": 20,
+  "r": 0,
+  "kind": "soft",
+  "look": "big glowing flower, own power",
+  "light": [
+   0,
+   12,
+   50,
+   0.7
+  ]
+ },
+ "glowflower_b": {
+  "regions": [
+   "garden"
+  ],
+  "w": 22,
+  "h": 34,
+  "r": 3,
+  "kind": "hard",
+  "look": "tall glowing mushroom, own power",
+  "light": [
+   0,
+   26,
+   70,
+   0.8
+  ]
+ },
+ "bush": {
+  "regions": [
+   "*"
+  ],
+  "w": 18,
+  "h": 14,
+  "r": 0,
+  "kind": "soft",
+  "look": "small bush"
+ },
+ "planter": {
+  "regions": [
+   "old",
+   "downtown",
+   "beach",
+   "garden"
+  ],
+  "w": 20,
+  "h": 16,
+  "r": 6,
+  "kind": "smash",
+  "look": "stone planter"
+ },
+ "bench": {
+  "regions": [
+   "*"
+  ],
+  "w": 22,
+  "h": 12,
+  "r": 0,
+  "kind": "smash",
+  "look": "bench"
+ },
+ "bin": {
+  "regions": [
+   "*"
+  ],
+  "w": 9,
+  "h": 13,
+  "r": 0,
+  "kind": "smash",
+  "look": "litter bin"
+ },
+ "hydrant": {
+  "regions": [
+   "*"
+  ],
+  "w": 9,
+  "h": 12,
+  "r": 0,
+  "kind": "smash",
+  "look": "fire hydrant"
+ },
+ "mailbox": {
+  "regions": [
+   "*"
+  ],
+  "w": 10,
+  "h": 16,
+  "r": 0,
+  "kind": "smash",
+  "look": "letter box"
+ },
+ "phonebox": {
+  "regions": [
+   "old",
+   "neon",
+   "downtown"
+  ],
+  "w": 14,
+  "h": 28,
+  "r": 0,
+  "kind": "smash",
+  "look": "red phone box, lit inside",
+  "light": [
+   0,
+   18,
+   44,
+   0.6
+  ]
+ },
+ "cafe_table": {
+  "regions": [
+   "old",
+   "beach",
+   "garden",
+   "neon"
+  ],
+  "w": 18,
+  "h": 14,
+  "r": 0,
+  "kind": "smash",
+  "look": "round table with two chairs"
+ },
+ "parasol": {
+  "regions": [
+   "beach",
+   "old"
+  ],
+  "w": 26,
+  "h": 28,
+  "r": 0,
+  "kind": "smash",
+  "look": "striped parasol"
+ },
+ "newsstand": {
+  "regions": [
+   "old",
+   "downtown",
+   "neon"
+  ],
+  "w": 28,
+  "h": 26,
+  "r": 9,
+  "kind": "smash",
+  "look": "news kiosk",
+  "light": [
+   0,
+   16,
+   50,
+   0.7
+  ]
+ },
+ "cone": {
+  "regions": [
+   "*"
+  ],
+  "w": 9,
+  "h": 11,
+  "r": 0,
+  "kind": "smash",
+  "look": "traffic cone"
+ },
+ "crate": {
+  "regions": [
+   "docks",
+   "foundry",
+   "old"
+  ],
+  "w": 14,
+  "h": 14,
+  "r": 0,
+  "kind": "smash",
+  "look": "wooden crate"
+ },
+ "vosscrate": {
+  "regions": [
+   "*"
+  ],
+  "w": 16,
+  "h": 16,
+  "r": 0,
+  "kind": "smash",
+  "look": "white crate of Voss batteries, thin cold light, own power"
+ },
+ "barrel": {
+  "regions": [
+   "docks",
+   "foundry",
+   "desert"
+  ],
+  "w": 10,
+  "h": 14,
+  "r": 0,
+  "kind": "smash",
+  "look": "oil drum"
+ },
+ "pallets": {
+  "regions": [
+   "docks",
+   "foundry"
+  ],
+  "w": 20,
+  "h": 16,
+  "r": 7,
+  "kind": "smash",
+  "look": "stack of pallets"
+ },
+ "tyres": {
+  "regions": [
+   "docks",
+   "foundry",
+   "desert",
+   "old"
+  ],
+  "w": 16,
+  "h": 14,
+  "r": 0,
+  "kind": "smash",
+  "look": "stack of tyres"
+ },
+ "bollard": {
+  "regions": [
+   "*"
+  ],
+  "w": 6,
+  "h": 10,
+  "r": 3,
+  "kind": "hard",
+  "look": "iron bollard"
+ },
+ "crane": {
+  "regions": [
+   "docks"
+  ],
+  "w": 90,
+  "h": 130,
+  "r": 14,
+  "kind": "hard",
+  "look": "harbour gantry crane over the quay, own red light on top"
+ },
+ "anchor": {
+  "regions": [
+   "docks"
+  ],
+  "w": 22,
+  "h": 26,
+  "r": 8,
+  "kind": "hard",
+  "look": "big old anchor"
+ },
+ "nets": {
+  "regions": [
+   "docks"
+  ],
+  "w": 26,
+  "h": 18,
+  "r": 0,
+  "kind": "smash",
+  "look": "drying nets and buoys"
+ },
+ "buoy": {
+  "regions": [
+   "docks",
+   "beach"
+  ],
+  "w": 12,
+  "h": 18,
+  "r": 0,
+  "kind": "float",
+  "look": "floating buoy with a lamp, own power",
+  "light": [
+   0,
+   14,
+   40,
+   0.6
+  ]
+ },
+ "rowboat": {
+  "regions": [
+   "docks",
+   "beach"
+  ],
+  "w": 30,
+  "h": 16,
+  "r": 0,
+  "kind": "float",
+  "look": "rowing boat"
+ },
+ "snowman": {
+  "regions": [
+   "frost"
+  ],
+  "w": 14,
+  "h": 20,
+  "r": 0,
+  "kind": "smash",
+  "look": "snowman with hat"
+ },
+ "snowpile": {
+  "regions": [
+   "frost"
+  ],
+  "w": 26,
+  "h": 14,
+  "r": 0,
+  "kind": "soft",
+  "look": "heap of snow"
+ },
+ "sled": {
+  "regions": [
+   "frost"
+  ],
+  "w": 18,
+  "h": 10,
+  "r": 0,
+  "kind": "smash",
+  "look": "sledge"
+ },
+ "logs": {
+  "regions": [
+   "frost",
+   "desert"
+  ],
+  "w": 24,
+  "h": 14,
+  "r": 8,
+  "kind": "smash",
+  "look": "stack of logs"
+ },
+ "ice_bear": {
+  "regions": [
+   "frost"
+  ],
+  "w": 34,
+  "h": 40,
+  "r": 12,
+  "kind": "hard",
+  "look": "ice sculpture of a bear"
+ },
+ "campfire": {
+  "regions": [
+   "frost",
+   "beach",
+   "desert"
+  ],
+  "w": 16,
+  "h": 16,
+  "r": 0,
+  "kind": "soft",
+  "look": "fire with logs, own power, 3 frames campfire_0..2",
+  "light": [
+   0,
+   8,
+   90,
+   1.0
+  ]
+ },
+ "ladle": {
+  "regions": [
+   "foundry"
+  ],
+  "w": 26,
+  "h": 24,
+  "r": 9,
+  "kind": "hard",
+  "look": "ladle of molten steel, own power",
+  "light": [
+   0,
+   14,
+   80,
+   1.0
+  ]
+ },
+ "pipes": {
+  "regions": [
+   "foundry"
+  ],
+  "w": 40,
+  "h": 24,
+  "r": 12,
+  "kind": "hard",
+  "look": "bundle of pipes"
+ },
+ "coil": {
+  "regions": [
+   "foundry"
+  ],
+  "w": 18,
+  "h": 16,
+  "r": 7,
+  "kind": "smash",
+  "look": "coil of steel"
+ },
+ "signal": {
+  "regions": [
+   "foundry",
+   "desert"
+  ],
+  "w": 10,
+  "h": 38,
+  "r": 3,
+  "kind": "hard",
+  "look": "railway signal, own power"
+ },
+ "neon_sign_a": {
+  "regions": [
+   "neon"
+  ],
+  "w": 20,
+  "h": 56,
+  "r": 3,
+  "kind": "hard",
+  "look": "arrow of chasing bulbs",
+  "light": [
+   0,
+   36,
+   90,
+   1.0
+  ]
+ },
+ "neon_sign_b": {
+  "regions": [
+   "neon"
+  ],
+  "w": 24,
+  "h": 50,
+  "r": 3,
+  "kind": "hard",
+  "look": "neon cocktail glass",
+  "light": [
+   0,
+   34,
+   90,
+   1.0
+  ]
+ },
+ "dice": {
+  "regions": [
+   "neon"
+  ],
+  "w": 22,
+  "h": 24,
+  "r": 9,
+  "kind": "hard",
+  "look": "giant dice"
+ },
+ "slot": {
+  "regions": [
+   "neon"
+  ],
+  "w": 14,
+  "h": 22,
+  "r": 0,
+  "kind": "smash",
+  "look": "fruit machine",
+  "light": [
+   0,
+   12,
+   40,
+   0.7
+  ]
+ },
+ "deckchair": {
+  "regions": [
+   "beach"
+  ],
+  "w": 16,
+  "h": 12,
+  "r": 0,
+  "kind": "smash",
+  "look": "deckchair"
+ },
+ "sandcastle": {
+  "regions": [
+   "beach"
+  ],
+  "w": 28,
+  "h": 20,
+  "r": 0,
+  "kind": "smash",
+  "look": "elaborate sandcastle"
+ },
+ "surfboards": {
+  "regions": [
+   "beach"
+  ],
+  "w": 22,
+  "h": 30,
+  "r": 0,
+  "kind": "smash",
+  "look": "rack of surfboards"
+ },
+ "boardwalk_lamp": {
+  "regions": [
+   "beach"
+  ],
+  "w": 10,
+  "h": 30,
+  "r": 2,
+  "kind": "lamp",
+  "look": "little boardwalk lantern",
+  "light": [
+   0,
+   26,
+   80,
+   0.8
+  ]
+ },
+ "pumpjack": {
+  "regions": [
+   "desert"
+  ],
+  "w": 54,
+  "h": 44,
+  "r": 14,
+  "kind": "hard",
+  "look": "nodding oil pump, 4 frames pumpjack_0..3"
+ },
+ "billboard": {
+  "regions": [
+   "*"
+  ],
+  "w": 56,
+  "h": 58,
+  "r": 5,
+  "kind": "hard",
+  "look": "billboard on legs, Voss advert: LIGHT IS A PRIVILEGE",
+  "light": [
+   0,
+   40,
+   70,
+   0.7
+  ]
+ },
+ "billboard_b": {
+  "regions": [
+   "*"
+  ],
+  "w": 56,
+  "h": 58,
+  "r": 5,
+  "kind": "hard",
+  "look": "billboard advert for anything silly",
+  "light": [
+   0,
+   40,
+   70,
+   0.7
+  ]
+ },
+ "roadsign": {
+  "regions": [
+   "desert",
+   "frost",
+   "*"
+  ],
+  "w": 16,
+  "h": 30,
+  "r": 0,
+  "kind": "smash",
+  "look": "road sign"
+ },
+ "skull": {
+  "regions": [
+   "desert"
+  ],
+  "w": 18,
+  "h": 14,
+  "r": 0,
+  "kind": "smash",
+  "look": "cow skull"
+ },
+ "statue": {
+  "regions": [
+   "old",
+   "downtown",
+   "garden"
+  ],
+  "w": 26,
+  "h": 48,
+  "r": 9,
+  "kind": "hard",
+  "look": "statue of a man holding up a lamp"
+ },
+ "statue_voss": {
+  "regions": [
+   "downtown",
+   "garden"
+  ],
+  "w": 28,
+  "h": 56,
+  "r": 9,
+  "kind": "smash",
+  "look": "white statue of Victor Voss"
+ },
+ "fountain": {
+  "regions": [
+   "old",
+   "garden",
+   "downtown",
+   "neon"
+  ],
+  "w": 60,
+  "h": 40,
+  "r": 24,
+  "kind": "hard",
+  "look": "round fountain, 3 frames fountain_0..2"
+ },
+ "metro_sign": {
+  "regions": [
+   "downtown"
+  ],
+  "w": 14,
+  "h": 34,
+  "r": 3,
+  "kind": "hard",
+  "look": "glowing M",
+  "light": [
+   0,
+   28,
+   60,
+   0.8
+  ]
+ },
+ "fence_h": {
+  "regions": [
+   "*"
+  ],
+  "w": 16,
+  "h": 16,
+  "r": 0,
+  "kind": "wall",
+  "look": "iron fence, one tile, east-west"
+ },
+ "fence_v": {
+  "regions": [
+   "*"
+  ],
+  "w": 6,
+  "h": 28,
+  "r": 0,
+  "kind": "wall",
+  "look": "iron fence, one tile, north-south"
+ },
+ "chain_h": {
+  "regions": [
+   "docks",
+   "foundry",
+   "desert"
+  ],
+  "w": 16,
+  "h": 18,
+  "r": 0,
+  "kind": "wall",
+  "look": "chain-link fence, one tile, east-west"
+ },
+ "chain_v": {
+  "regions": [
+   "docks",
+   "foundry",
+   "desert"
+  ],
+  "w": 6,
+  "h": 30,
+  "r": 0,
+  "kind": "wall",
+  "look": "chain-link fence, one tile, north-south"
+ },
+ "wall_h": {
+  "regions": [
+   "old",
+   "frost",
+   "garden",
+   "docks"
+  ],
+  "w": 16,
+  "h": 18,
+  "r": 0,
+  "kind": "wall",
+  "look": "low stone wall, one tile, east-west"
+ },
+ "wall_v": {
+  "regions": [
+   "old",
+   "frost",
+   "garden",
+   "docks"
+  ],
+  "w": 8,
+  "h": 30,
+  "r": 0,
+  "kind": "wall",
+  "look": "low stone wall, one tile, north-south"
+ },
+ "picket_h": {
+  "regions": [
+   "frost",
+   "beach",
+   "desert"
+  ],
+  "w": 16,
+  "h": 14,
+  "r": 0,
+  "kind": "wall",
+  "look": "wooden picket fence, one tile, east-west"
+ },
+ "picket_v": {
+  "regions": [
+   "frost",
+   "beach",
+   "desert"
+  ],
+  "w": 6,
+  "h": 26,
+  "r": 0,
+  "kind": "wall",
+  "look": "wooden picket fence, one tile, north-south"
+ },
+ "laundry": {
+  "regions": [
+   "old"
+  ],
+  "w": 64,
+  "h": 40,
+  "r": 0,
+  "kind": "overhead",
+  "look": "washing line between two poles, drawn above cars"
+ },
+ "pickup_fuse": {
+  "regions": [
+   "*"
+  ],
+  "w": 14,
+  "h": 16,
+  "r": 0,
+  "kind": "item",
+  "look": "big glass fuse, own power",
+  "light": [
+   0,
+   8,
+   50,
+   0.9
+  ]
+ },
+ "pickup_box": {
+  "regions": [
+   "*"
+  ],
+  "w": 14,
+  "h": 14,
+  "r": 0,
+  "kind": "item",
+  "look": "brown parcel"
+ },
+ "pickup_battery": {
+  "regions": [
+   "*"
+  ],
+  "w": 14,
+  "h": 16,
+  "r": 0,
+  "kind": "item",
+  "look": "battery, own power",
+  "light": [
+   0,
+   8,
+   40,
+   0.8
+  ]
+ },
+ "pickup_reel": {
+  "regions": [
+   "*"
+  ],
+  "w": 16,
+  "h": 16,
+  "r": 0,
+  "kind": "item",
+  "look": "film reel can"
+ },
+ "pickup_dog": {
+  "regions": [
+   "*"
+  ],
+  "w": 16,
+  "h": 14,
+  "r": 0,
+  "kind": "item",
+  "look": "dog, sitting, 2 frames pickup_dog_0..1"
+ },
+ "pickup_part": {
+  "regions": [
+   "*"
+  ],
+  "w": 18,
+  "h": 16,
+  "r": 0,
+  "kind": "item",
+  "look": "copper transformer part, own power",
+  "light": [
+   0,
+   8,
+   50,
+   0.9
+  ]
+ },
+ "pickup_seed": {
+  "regions": [
+   "*"
+  ],
+  "w": 12,
+  "h": 14,
+  "r": 0,
+  "kind": "item",
+  "look": "glowing seed pod, own power",
+  "light": [
+   0,
+   8,
+   50,
+   0.9
+  ]
+ },
+ "pickup_plans": {
+  "regions": [
+   "*"
+  ],
+  "w": 14,
+  "h": 14,
+  "r": 0,
+  "kind": "item",
+  "look": "rolled blueprints"
+ },
+ "fire_0": {
+  "regions": [
+   "*"
+  ],
+  "w": 18,
+  "h": 24,
+  "r": 0,
+  "kind": "item",
+  "look": "flames, own power, frames fire_0..3",
+  "light": [
+   0,
+   12,
+   100,
+   1.1
+  ]
+ },
+ "valve": {
+  "regions": [
+   "beach",
+   "docks",
+   "foundry"
+  ],
+  "w": 20,
+  "h": 22,
+  "r": 6,
+  "kind": "hard",
+  "look": "big red valve wheel"
+ },
+ "winch": {
+  "regions": [
+   "docks",
+   "beach"
+  ],
+  "w": 24,
+  "h": 20,
+  "r": 9,
+  "kind": "smash",
+  "look": "cable winch"
+ },
+ "firework": {
+  "regions": [
+   "beach"
+  ],
+  "w": 14,
+  "h": 14,
+  "r": 0,
+  "kind": "smash",
+  "look": "crate of fireworks"
+ },
+ "skidlight": {
+  "regions": [
+   "*"
+  ],
+  "w": 10,
+  "h": 16,
+  "r": 0,
+  "kind": "smash",
+  "look": "portable work light on a tripod, own power",
+  "light": [
+   0,
+   14,
+   90,
+   0.9
+  ]
+ }
+}

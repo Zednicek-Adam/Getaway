@@ -1,0 +1,19 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Cinema</title>
+<style>
+html, body { margin: 0; height: 100%; background: #0d0f1e; overflow: hidden; }
+#menu { position: fixed; top: 0; left: 0; right: 0; display: flex; flex-wrap: wrap; gap: 4px; padding: 4px; opacity: 0; z-index: 5; }
+#menu:hover { opacity: 1; }
+#menu a { font: 16px 'Jersey 10', monospace; background: #232845; color: #d9dfeb; text-decoration: none; padding: 3px 7px; }
+</style>
+</head>
+<body>
+<div id="ui"></div>
+<div id="menu"></div>
+<script type="module" src="./cinema.js"></script>
+</body>
+</html>

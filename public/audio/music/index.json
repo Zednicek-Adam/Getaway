@@ -1,0 +1,136 @@
+{
+ "beach": {
+  "length": 37.151927,
+  "pre": 0.25,
+  "bpm": 103.3594,
+  "beats": 4,
+  "bars": 16
+ },
+ "boss": {
+  "length": 48.203265,
+  "pre": 0.25,
+  "bpm": 139.4096,
+  "beats": 4,
+  "bars": 28
+ },
+ "dawn": {
+  "length": 72.304898,
+  "pre": 0.25,
+  "bpm": 79.6627,
+  "beats": 4,
+  "bars": 24
+ },
+ "desert": {
+  "length": 34.438776,
+  "pre": 0.25,
+  "bpm": 111.5022,
+  "beats": 4,
+  "bars": 16
+ },
+ "docks": {
+  "length": 40.124082,
+  "pre": 0.25,
+  "bpm": 71.7773,
+  "beats": 4,
+  "bars": 12
+ },
+ "downtown": {
+  "length": 36.734694,
+  "pre": 0.25,
+  "bpm": 117.6,
+  "beats": 4,
+  "bars": 18
+ },
+ "finale": {
+  "length": 52.244898,
+  "pre": 0.25,
+  "bpm": 147.0,
+  "beats": 4,
+  "bars": 32
+ },
+ "foundry": {
+  "length": 40.816327,
+  "pre": 0.25,
+  "bpm": 123.48,
+  "beats": 3.5,
+  "bars": 24
+ },
+ "frost": {
+  "length": 34.438776,
+  "pre": 0.25,
+  "bpm": 111.5022,
+  "beats": 4,
+  "bars": 16
+ },
+ "garage": {
+  "length": 49.591837,
+  "pre": 0.25,
+  "bpm": 77.4321,
+  "beats": 4,
+  "bars": 16
+ },
+ "garden": {
+  "length": 33.854694,
+  "pre": 0.25,
+  "bpm": 85.0694,
+  "beats": 3,
+  "bars": 16
+ },
+ "neon": {
+  "length": 35.66585,
+  "pre": 0.25,
+  "bpm": 107.666,
+  "beats": 4,
+  "bars": 16
+ },
+ "old": {
+  "length": 41.795918,
+  "pre": 0.25,
+  "bpm": 91.875,
+  "beats": 4,
+  "bars": 16
+ },
+ "sting_fail": {
+  "length": 3.0612,
+  "pre": 0,
+  "bpm": 0,
+  "sting": true
+ },
+ "sting_job": {
+  "length": 3.0612,
+  "pre": 0,
+  "bpm": 0,
+  "sting": true
+ },
+ "sting_lit_a": {
+  "length": 5.0155,
+  "pre": 0,
+  "bpm": 0,
+  "sting": true
+ },
+ "sting_lit_c": {
+  "length": 5.0155,
+  "pre": 0,
+  "bpm": 0,
+  "sting": true
+ },
+ "sting_lit_f": {
+  "length": 5.0155,
+  "pre": 0,
+  "bpm": 0,
+  "sting": true
+ },
+ "sting_region": {
+  "length": 6.1224,
+  "pre": 0,
+  "bpm": 0,
+  "sting": true
+ },
+ "title": {
+  "length": 70.530612,
+  "pre": 0.25,
+  "bpm": 95.2778,
+  "beats": 4,
+  "bars": 28
+ }
+}

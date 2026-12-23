@@ -1,0 +1,1379 @@
+{
+ "old_house_a": {
+  "region": "old",
+  "w": 3,
+  "d": 4,
+  "h": 44,
+  "look": "narrow brick townhouse, steep tiled roof, shutters, window boxes",
+  "tags": []
+ },
+ "old_house_b": {
+  "region": "old",
+  "w": 4,
+  "d": 4,
+  "h": 48,
+  "look": "plaster townhouse with timber frame and a dormer",
+  "tags": []
+ },
+ "old_house_c": {
+  "region": "old",
+  "w": 3,
+  "d": 3,
+  "h": 40,
+  "look": "stone cottage, crooked chimney",
+  "tags": []
+ },
+ "old_house_d": {
+  "region": "old",
+  "w": 5,
+  "d": 4,
+  "h": 46,
+  "look": "pair of terraced houses, two doors, laundry on the balcony",
+  "tags": []
+ },
+ "old_flats_a": {
+  "region": "old",
+  "w": 6,
+  "d": 4,
+  "h": 66,
+  "look": "three-storey brick flats, fire escape, water tank on the roof",
+  "tags": []
+ },
+ "old_flats_b": {
+  "region": "old",
+  "w": 5,
+  "d": 5,
+  "h": 70,
+  "look": "corner flats with a round turret",
+  "tags": []
+ },
+ "old_shop_a": {
+  "region": "old",
+  "w": 4,
+  "d": 3,
+  "h": 34,
+  "look": "bakery, striped awning, bread sign",
+  "tags": [
+   "shop"
+  ]
+ },
+ "old_shop_b": {
+  "region": "old",
+  "w": 5,
+  "d": 3,
+  "h": 34,
+  "look": "cafe with outdoor lamps and awning",
+  "tags": [
+   "shop"
+  ]
+ },
+ "old_shop_c": {
+  "region": "old",
+  "w": 4,
+  "d": 3,
+  "h": 36,
+  "look": "clockmaker with a big clock over the door",
+  "tags": [
+   "shop"
+  ]
+ },
+ "old_chapel": {
+  "region": "old",
+  "w": 5,
+  "d": 7,
+  "h": 58,
+  "look": "small stone chapel, rose window, bell tower at the front",
+  "tags": [
+   "big"
+  ]
+ },
+ "old_market": {
+  "region": "old",
+  "w": 8,
+  "d": 5,
+  "h": 40,
+  "look": "covered market hall, iron and glass roof, arches",
+  "tags": [
+   "big"
+  ]
+ },
+ "old_cinema": {
+  "region": "old",
+  "w": 8,
+  "d": 6,
+  "h": 56,
+  "look": "art deco cinema, marquee with bulbs, vertical sign CINEMA",
+  "tags": [
+   "landmark"
+  ]
+ },
+ "old_garage": {
+  "region": "old",
+  "w": 8,
+  "d": 5,
+  "h": 36,
+  "look": "Moss's garage: brick, wide roller door open and lit, MOSS sign, tyres",
+  "tags": [
+   "landmark"
+  ]
+ },
+ "old_belltower": {
+  "region": "old",
+  "w": 4,
+  "d": 4,
+  "h": 120,
+  "look": "tall brick clock tower, big lit clock face",
+  "tags": [
+   "landmark",
+   "tall"
+  ]
+ },
+ "docks_container_a": {
+  "region": "docks",
+  "w": 4,
+  "d": 2,
+  "h": 16,
+  "look": "one shipping container, corrugated, side on",
+  "tags": [
+   "low"
+  ]
+ },
+ "docks_container_b": {
+  "region": "docks",
+  "w": 4,
+  "d": 2,
+  "h": 32,
+  "look": "two stacked containers in different colours",
+  "tags": []
+ },
+ "docks_container_c": {
+  "region": "docks",
+  "w": 4,
+  "d": 4,
+  "h": 32,
+  "look": "four containers, two by two",
+  "tags": []
+ },
+ "docks_container_d": {
+  "region": "docks",
+  "w": 2,
+  "d": 4,
+  "h": 16,
+  "look": "one container end on, doors to the south",
+  "tags": [
+   "low"
+  ]
+ },
+ "docks_warehouse_a": {
+  "region": "docks",
+  "w": 8,
+  "d": 6,
+  "h": 44,
+  "look": "corrugated warehouse, sawtooth roof, loading doors",
+  "tags": [
+   "big"
+  ]
+ },
+ "docks_warehouse_b": {
+  "region": "docks",
+  "w": 6,
+  "d": 5,
+  "h": 48,
+  "look": "old brick warehouse, hoist beam, faded painted sign",
+  "tags": [
+   "big"
+  ]
+ },
+ "docks_warehouse_c": {
+  "region": "docks",
+  "w": 10,
+  "d": 6,
+  "h": 42,
+  "look": "long shed with three roller doors and dock numbers 1 2 3",
+  "tags": [
+   "big"
+  ]
+ },
+ "docks_office": {
+  "region": "docks",
+  "w": 4,
+  "d": 3,
+  "h": 40,
+  "look": "harbour office on stilts with outside stairs",
+  "tags": []
+ },
+ "docks_fish": {
+  "region": "docks",
+  "w": 5,
+  "d": 3,
+  "h": 30,
+  "look": "fish market, wet counters, blue awning, neon fish",
+  "tags": [
+   "shop"
+  ]
+ },
+ "docks_bar": {
+  "region": "docks",
+  "w": 4,
+  "d": 3,
+  "h": 34,
+  "look": "sailors' bar, porthole windows, anchor sign",
+  "tags": [
+   "shop"
+  ]
+ },
+ "docks_silo": {
+  "region": "docks",
+  "w": 4,
+  "d": 4,
+  "h": 70,
+  "look": "two steel silos with a gangway",
+  "tags": [
+   "tall"
+  ]
+ },
+ "docks_lighthouse": {
+  "region": "docks",
+  "w": 4,
+  "d": 4,
+  "h": 118,
+  "look": "red and white lighthouse",
+  "tags": [
+   "landmark",
+   "tall"
+  ]
+ },
+ "docks_museum": {
+  "region": "docks",
+  "w": 9,
+  "d": 6,
+  "h": 44,
+  "look": "whaling museum with a whale skeleton on the roof",
+  "tags": [
+   "landmark"
+  ]
+ },
+ "frost_chalet_a": {
+  "region": "frost",
+  "w": 4,
+  "d": 4,
+  "h": 42,
+  "look": "wooden chalet, thick snow on the roof, balcony",
+  "tags": []
+ },
+ "frost_chalet_b": {
+  "region": "frost",
+  "w": 5,
+  "d": 4,
+  "h": 46,
+  "look": "big chalet, carved gable, icicles",
+  "tags": []
+ },
+ "frost_chalet_c": {
+  "region": "frost",
+  "w": 3,
+  "d": 3,
+  "h": 36,
+  "look": "little log cabin, smoking chimney",
+  "tags": []
+ },
+ "frost_chalet_d": {
+  "region": "frost",
+  "w": 6,
+  "d": 4,
+  "h": 48,
+  "look": "double chalet with skis against the wall",
+  "tags": []
+ },
+ "frost_lodge": {
+  "region": "frost",
+  "w": 9,
+  "d": 6,
+  "h": 58,
+  "look": "hospital lodge, long timber building with a big red cross",
+  "tags": [
+   "landmark",
+   "big"
+  ]
+ },
+ "frost_hotel": {
+  "region": "frost",
+  "w": 7,
+  "d": 5,
+  "h": 68,
+  "look": "alpine hotel, rows of small warm windows, clock",
+  "tags": [
+   "big"
+  ]
+ },
+ "frost_shop_a": {
+  "region": "frost",
+  "w": 4,
+  "d": 3,
+  "h": 34,
+  "look": "ski shop",
+  "tags": [
+   "shop"
+  ]
+ },
+ "frost_shop_b": {
+  "region": "frost",
+  "w": 4,
+  "d": 3,
+  "h": 34,
+  "look": "cocoa bar with a giant steaming mug on the roof",
+  "tags": [
+   "shop"
+  ]
+ },
+ "frost_church": {
+  "region": "frost",
+  "w": 4,
+  "d": 6,
+  "h": 60,
+  "look": "white wooden church with a needle spire",
+  "tags": [
+   "big"
+  ]
+ },
+ "frost_station": {
+  "region": "frost",
+  "w": 6,
+  "d": 4,
+  "h": 48,
+  "look": "cable car station with cables and a hanging cabin",
+  "tags": [
+   "landmark"
+  ]
+ },
+ "frost_observatory": {
+  "region": "frost",
+  "w": 7,
+  "d": 7,
+  "h": 64,
+  "look": "observatory dome with an open slit and telescope",
+  "tags": [
+   "landmark"
+  ]
+ },
+ "frost_icehouse": {
+  "region": "frost",
+  "w": 5,
+  "d": 4,
+  "h": 32,
+  "look": "ice sculptor's hall, blocks of clear ice, a carved bear",
+  "tags": [
+   "shop"
+  ]
+ },
+ "foundry_mill_a": {
+  "region": "foundry",
+  "w": 8,
+  "d": 6,
+  "h": 56,
+  "look": "steel mill hall, sawtooth roof, glowing windows",
+  "tags": [
+   "big"
+  ]
+ },
+ "foundry_mill_b": {
+  "region": "foundry",
+  "w": 6,
+  "d": 6,
+  "h": 64,
+  "look": "rolling mill, big fans on the wall",
+  "tags": [
+   "big"
+  ]
+ },
+ "foundry_furnace": {
+  "region": "foundry",
+  "w": 7,
+  "d": 6,
+  "h": 92,
+  "look": "blast furnace: pipes, gangways, molten glow at its mouth",
+  "tags": [
+   "landmark",
+   "tall"
+  ]
+ },
+ "foundry_stacks": {
+  "region": "foundry",
+  "w": 4,
+  "d": 4,
+  "h": 130,
+  "look": "two tall brick chimneys with red lights",
+  "tags": [
+   "tall"
+  ]
+ },
+ "foundry_office": {
+  "region": "foundry",
+  "w": 4,
+  "d": 4,
+  "h": 46,
+  "look": "brick works office, clock, notice board",
+  "tags": []
+ },
+ "foundry_shed_a": {
+  "region": "foundry",
+  "w": 5,
+  "d": 4,
+  "h": 34,
+  "look": "corrugated shed with a crane rail",
+  "tags": []
+ },
+ "foundry_shed_b": {
+  "region": "foundry",
+  "w": 4,
+  "d": 3,
+  "h": 30,
+  "look": "tool shed, sparks behind the glass",
+  "tags": []
+ },
+ "foundry_canteen": {
+  "region": "foundry",
+  "w": 5,
+  "d": 3,
+  "h": 32,
+  "look": "workers' canteen, warm windows, soup sign",
+  "tags": [
+   "shop"
+  ]
+ },
+ "foundry_flats": {
+  "region": "foundry",
+  "w": 6,
+  "d": 4,
+  "h": 62,
+  "look": "workers' brick flats",
+  "tags": []
+ },
+ "foundry_tanks": {
+  "region": "foundry",
+  "w": 5,
+  "d": 4,
+  "h": 44,
+  "look": "gas tanks with a gangway and gauges",
+  "tags": []
+ },
+ "foundry_hammer": {
+  "region": "foundry",
+  "w": 6,
+  "d": 5,
+  "h": 66,
+  "look": "hall with a giant steam hammer in its open front",
+  "tags": [
+   "landmark"
+  ]
+ },
+ "foundry_crusher": {
+  "region": "foundry",
+  "w": 6,
+  "d": 5,
+  "h": 40,
+  "look": "scrap crusher with jaws and a hazard frame",
+  "tags": [
+   "landmark"
+  ]
+ },
+ "neon_casino_a": {
+  "region": "neon",
+  "w": 10,
+  "d": 7,
+  "h": 66,
+  "look": "grand casino, chasing bulbs, dome, giant dice, fountain front",
+  "tags": [
+   "landmark",
+   "big"
+  ]
+ },
+ "neon_casino_b": {
+  "region": "neon",
+  "w": 8,
+  "d": 6,
+  "h": 60,
+  "look": "casino with a playing-card front and pink neon",
+  "tags": [
+   "big"
+  ]
+ },
+ "neon_hotel_a": {
+  "region": "neon",
+  "w": 6,
+  "d": 5,
+  "h": 104,
+  "look": "tall hotel, vertical HOTEL sign, stripes of light",
+  "tags": [
+   "tall"
+  ]
+ },
+ "neon_hotel_b": {
+  "region": "neon",
+  "w": 5,
+  "d": 5,
+  "h": 90,
+  "look": "curved hotel tower, cyan rings",
+  "tags": [
+   "tall"
+  ]
+ },
+ "neon_club": {
+  "region": "neon",
+  "w": 5,
+  "d": 4,
+  "h": 44,
+  "look": "nightclub, black front, laser eye",
+  "tags": [
+   "shop"
+  ]
+ },
+ "neon_arcade": {
+  "region": "neon",
+  "w": 5,
+  "d": 4,
+  "h": 42,
+  "look": "arcade with a giant joystick",
+  "tags": [
+   "shop"
+  ]
+ },
+ "neon_noodles": {
+  "region": "neon",
+  "w": 4,
+  "d": 3,
+  "h": 34,
+  "look": "noodle bar, steam, lantern row",
+  "tags": [
+   "shop"
+  ]
+ },
+ "neon_diner": {
+  "region": "neon",
+  "w": 5,
+  "d": 3,
+  "h": 30,
+  "look": "chrome diner",
+  "tags": [
+   "shop"
+  ]
+ },
+ "neon_karaoke": {
+  "region": "neon",
+  "w": 4,
+  "d": 4,
+  "h": 52,
+  "look": "karaoke block, microphone sign",
+  "tags": []
+ },
+ "neon_flats": {
+  "region": "neon",
+  "w": 5,
+  "d": 4,
+  "h": 64,
+  "look": "flats buried in billboards",
+  "tags": []
+ },
+ "neon_theatre": {
+  "region": "neon",
+  "w": 8,
+  "d": 6,
+  "h": 58,
+  "look": "theatre with a curtain of light and a star",
+  "tags": [
+   "big"
+  ]
+ },
+ "neon_flamingo": {
+  "region": "neon",
+  "w": 5,
+  "d": 4,
+  "h": 110,
+  "look": "motel with a neon flamingo as tall as a hotel",
+  "tags": [
+   "landmark",
+   "tall"
+  ]
+ },
+ "neon_parking": {
+  "region": "neon",
+  "w": 7,
+  "d": 5,
+  "h": 48,
+  "look": "car park with ramps and an arrow of bulbs",
+  "tags": [
+   "big"
+  ]
+ },
+ "beach_deco_a": {
+  "region": "beach",
+  "w": 5,
+  "d": 4,
+  "h": 52,
+  "look": "pastel art deco hotel, rounded corners, porthole windows",
+  "tags": []
+ },
+ "beach_deco_b": {
+  "region": "beach",
+  "w": 6,
+  "d": 4,
+  "h": 60,
+  "look": "deco hotel with a central fin and stripes",
+  "tags": []
+ },
+ "beach_deco_c": {
+  "region": "beach",
+  "w": 4,
+  "d": 4,
+  "h": 46,
+  "look": "small deco house, eyebrow canopies",
+  "tags": []
+ },
+ "beach_hut_a": {
+  "region": "beach",
+  "w": 2,
+  "d": 2,
+  "h": 24,
+  "look": "striped beach hut",
+  "tags": [
+   "low"
+  ]
+ },
+ "beach_hut_b": {
+  "region": "beach",
+  "w": 3,
+  "d": 2,
+  "h": 24,
+  "look": "two beach huts",
+  "tags": [
+   "low"
+  ]
+ },
+ "beach_house": {
+  "region": "beach",
+  "w": 5,
+  "d": 4,
+  "h": 40,
+  "look": "white villa with a terrace and pool lights",
+  "tags": []
+ },
+ "beach_surf": {
+  "region": "beach",
+  "w": 4,
+  "d": 3,
+  "h": 32,
+  "look": "surf shop, boards outside",
+  "tags": [
+   "shop"
+  ]
+ },
+ "beach_icecream": {
+  "region": "beach",
+  "w": 4,
+  "d": 3,
+  "h": 30,
+  "look": "ice cream parlour with a cone on the roof",
+  "tags": [
+   "shop"
+  ]
+ },
+ "beach_bar": {
+  "region": "beach",
+  "w": 5,
+  "d": 3,
+  "h": 28,
+  "look": "tiki bar with a straw roof and torches",
+  "tags": [
+   "shop"
+  ]
+ },
+ "beach_grand": {
+  "region": "beach",
+  "w": 10,
+  "d": 6,
+  "h": 78,
+  "look": "the Grand: big pale hotel, flags, hundreds of windows",
+  "tags": [
+   "landmark",
+   "big"
+  ]
+ },
+ "beach_aquarium": {
+  "region": "beach",
+  "w": 8,
+  "d": 6,
+  "h": 46,
+  "look": "aquarium with a wave roof and a glowing tank front",
+  "tags": [
+   "landmark",
+   "big"
+  ]
+ },
+ "beach_tower": {
+  "region": "beach",
+  "w": 2,
+  "d": 2,
+  "h": 40,
+  "look": "lifeguard tower",
+  "tags": [
+   "low"
+  ]
+ },
+ "desert_motel_a": {
+  "region": "desert",
+  "w": 9,
+  "d": 4,
+  "h": 30,
+  "look": "one-floor motel, row of doors, arrow sign with bulbs",
+  "tags": [
+   "big"
+  ]
+ },
+ "desert_motel_b": {
+  "region": "desert",
+  "w": 7,
+  "d": 4,
+  "h": 46,
+  "look": "two-floor motel with a gallery",
+  "tags": []
+ },
+ "desert_gas": {
+  "region": "desert",
+  "w": 7,
+  "d": 5,
+  "h": 34,
+  "look": "gas station with a canopy and pumps",
+  "tags": [
+   "shop"
+  ]
+ },
+ "desert_dino": {
+  "region": "desert",
+  "w": 8,
+  "d": 5,
+  "h": 64,
+  "look": "gas station inside a green dinosaur",
+  "tags": [
+   "landmark"
+  ]
+ },
+ "desert_trailer_a": {
+  "region": "desert",
+  "w": 4,
+  "d": 2,
+  "h": 20,
+  "look": "silver trailer home",
+  "tags": [
+   "low"
+  ]
+ },
+ "desert_trailer_b": {
+  "region": "desert",
+  "w": 5,
+  "d": 2,
+  "h": 20,
+  "look": "old caravan with an awning and lights",
+  "tags": [
+   "low"
+  ]
+ },
+ "desert_saloon": {
+  "region": "desert",
+  "w": 6,
+  "d": 4,
+  "h": 44,
+  "look": "wooden saloon, false front, swing doors",
+  "tags": [
+   "shop"
+  ]
+ },
+ "desert_diner": {
+  "region": "desert",
+  "w": 5,
+  "d": 3,
+  "h": 28,
+  "look": "roadside diner",
+  "tags": [
+   "shop"
+  ]
+ },
+ "desert_hangar": {
+  "region": "desert",
+  "w": 9,
+  "d": 7,
+  "h": 48,
+  "look": "round-roofed aircraft hangar",
+  "tags": [
+   "big"
+  ]
+ },
+ "desert_barn": {
+  "region": "desert",
+  "w": 6,
+  "d": 5,
+  "h": 46,
+  "look": "red barn with a hay loft",
+  "tags": []
+ },
+ "desert_refinery": {
+  "region": "desert",
+  "w": 7,
+  "d": 5,
+  "h": 84,
+  "look": "small refinery, columns, pipes and a flare",
+  "tags": [
+   "tall",
+   "big"
+  ]
+ },
+ "desert_watertower": {
+  "region": "desert",
+  "w": 3,
+  "d": 3,
+  "h": 72,
+  "look": "water tower on legs with DUSTBOWL on it",
+  "tags": [
+   "tall"
+  ]
+ },
+ "desert_drivein": {
+  "region": "desert",
+  "w": 10,
+  "d": 2,
+  "h": 70,
+  "look": "back-to-front drive-in cinema screen on a wooden frame",
+  "tags": [
+   "landmark"
+  ]
+ },
+ "garden_glass_a": {
+  "region": "garden",
+  "w": 5,
+  "d": 4,
+  "h": 34,
+  "look": "greenhouse, white iron and glass, glowing plants inside",
+  "tags": []
+ },
+ "garden_glass_b": {
+  "region": "garden",
+  "w": 8,
+  "d": 5,
+  "h": 50,
+  "look": "palm house with a big glass dome",
+  "tags": [
+   "landmark",
+   "big"
+  ]
+ },
+ "garden_villa_a": {
+  "region": "garden",
+  "w": 7,
+  "d": 5,
+  "h": 52,
+  "look": "white villa with columns and tall windows",
+  "tags": []
+ },
+ "garden_villa_b": {
+  "region": "garden",
+  "w": 6,
+  "d": 5,
+  "h": 48,
+  "look": "modern villa, flat roofs, long lit windows",
+  "tags": []
+ },
+ "garden_mansion": {
+  "region": "garden",
+  "w": 12,
+  "d": 8,
+  "h": 70,
+  "look": "Voss's mansion: white, wide steps, cold blue light in every window",
+  "tags": [
+   "landmark",
+   "big"
+  ]
+ },
+ "garden_museum": {
+  "region": "garden",
+  "w": 9,
+  "d": 6,
+  "h": 52,
+  "look": "museum with a portico and banners",
+  "tags": [
+   "big"
+  ]
+ },
+ "garden_pavilion": {
+  "region": "garden",
+  "w": 4,
+  "d": 4,
+  "h": 36,
+  "look": "round music pavilion",
+  "tags": [
+   "shop"
+  ]
+ },
+ "garden_gatehouse": {
+  "region": "garden",
+  "w": 4,
+  "d": 3,
+  "h": 36,
+  "look": "stone gatehouse, ivy",
+  "tags": []
+ },
+ "garden_cottage": {
+  "region": "garden",
+  "w": 4,
+  "d": 4,
+  "h": 38,
+  "look": "gardener's cottage swallowed by climbing plants",
+  "tags": []
+ },
+ "garden_shed": {
+  "region": "garden",
+  "w": 3,
+  "d": 3,
+  "h": 26,
+  "look": "potting shed",
+  "tags": [
+   "low"
+  ]
+ },
+ "garden_teahouse": {
+  "region": "garden",
+  "w": 5,
+  "d": 4,
+  "h": 36,
+  "look": "tea house with paper lamps",
+  "tags": [
+   "shop"
+  ]
+ },
+ "garden_orangery": {
+  "region": "garden",
+  "w": 8,
+  "d": 4,
+  "h": 40,
+  "look": "long orangery with arched windows",
+  "tags": [
+   "big"
+  ]
+ },
+ "dt_tower_a": {
+  "region": "downtown",
+  "w": 6,
+  "d": 6,
+  "h": 150,
+  "look": "glass tower, blue bands, antenna",
+  "tags": [
+   "tall",
+   "big"
+  ]
+ },
+ "dt_tower_b": {
+  "region": "downtown",
+  "w": 5,
+  "d": 5,
+  "h": 130,
+  "look": "stone skyscraper with setbacks and a crown",
+  "tags": [
+   "tall"
+  ]
+ },
+ "dt_tower_c": {
+  "region": "downtown",
+  "w": 7,
+  "d": 5,
+  "h": 120,
+  "look": "twin slab with a skybridge",
+  "tags": [
+   "tall",
+   "big"
+  ]
+ },
+ "dt_tower_d": {
+  "region": "downtown",
+  "w": 5,
+  "d": 6,
+  "h": 140,
+  "look": "black tower with one line of light down its middle",
+  "tags": [
+   "tall"
+  ]
+ },
+ "dt_office_a": {
+  "region": "downtown",
+  "w": 6,
+  "d": 5,
+  "h": 72,
+  "look": "office block, grid of windows",
+  "tags": []
+ },
+ "dt_office_b": {
+  "region": "downtown",
+  "w": 5,
+  "d": 4,
+  "h": 64,
+  "look": "curved corner office",
+  "tags": []
+ },
+ "dt_office_c": {
+  "region": "downtown",
+  "w": 8,
+  "d": 5,
+  "h": 60,
+  "look": "wide office with a lobby you can see into",
+  "tags": [
+   "big"
+  ]
+ },
+ "dt_bank": {
+  "region": "downtown",
+  "w": 8,
+  "d": 6,
+  "h": 56,
+  "look": "classical bank, columns, gold sign",
+  "tags": [
+   "landmark",
+   "big"
+  ]
+ },
+ "dt_parking": {
+  "region": "downtown",
+  "w": 9,
+  "d": 6,
+  "h": 50,
+  "look": "multi-storey car park",
+  "tags": [
+   "big"
+  ]
+ },
+ "dt_metro": {
+  "region": "downtown",
+  "w": 6,
+  "d": 3,
+  "h": 30,
+  "look": "metro entrance hall with a glowing M",
+  "tags": [
+   "shop"
+  ]
+ },
+ "dt_shop_a": {
+  "region": "downtown",
+  "w": 5,
+  "d": 3,
+  "h": 32,
+  "look": "coffee shop with glass front",
+  "tags": [
+   "shop"
+  ]
+ },
+ "dt_shop_b": {
+  "region": "downtown",
+  "w": 5,
+  "d": 3,
+  "h": 34,
+  "look": "electronics shop with a wall of screens",
+  "tags": [
+   "shop"
+  ]
+ },
+ "dt_museum": {
+  "region": "downtown",
+  "w": 9,
+  "d": 7,
+  "h": 58,
+  "look": "concert hall like folded paper",
+  "tags": [
+   "landmark",
+   "big"
+  ]
+ },
+ "voss_tower": {
+  "region": "downtown",
+  "w": 12,
+  "d": 10,
+  "h": 235,
+  "look": "Voss Tower: white, knife-thin fins, a huge round eye near the top, one warm window at the very top (June)",
+  "tags": [
+   "landmark",
+   "tall",
+   "big"
+  ]
+ },
+ "old_substation": {
+  "region": "old",
+  "w": 9,
+  "d": 6,
+  "h": 48,
+  "look": "this region's substation: transformers behind glass, coils, a large breaker lever and a round sign; region materials, glows strongly when on",
+  "tags": [
+   "landmark",
+   "substation",
+   "big"
+  ]
+ },
+ "docks_substation": {
+  "region": "docks",
+  "w": 9,
+  "d": 6,
+  "h": 48,
+  "look": "this region's substation: transformers behind glass, coils, a large breaker lever and a round sign; region materials, glows strongly when on",
+  "tags": [
+   "landmark",
+   "substation",
+   "big"
+  ]
+ },
+ "frost_substation": {
+  "region": "frost",
+  "w": 9,
+  "d": 6,
+  "h": 48,
+  "look": "this region's substation: transformers behind glass, coils, a large breaker lever and a round sign; region materials, glows strongly when on",
+  "tags": [
+   "landmark",
+   "substation",
+   "big"
+  ]
+ },
+ "foundry_substation": {
+  "region": "foundry",
+  "w": 9,
+  "d": 6,
+  "h": 48,
+  "look": "this region's substation: transformers behind glass, coils, a large breaker lever and a round sign; region materials, glows strongly when on",
+  "tags": [
+   "landmark",
+   "substation",
+   "big"
+  ]
+ },
+ "neon_substation": {
+  "region": "neon",
+  "w": 9,
+  "d": 6,
+  "h": 48,
+  "look": "this region's substation: transformers behind glass, coils, a large breaker lever and a round sign; region materials, glows strongly when on",
+  "tags": [
+   "landmark",
+   "substation",
+   "big"
+  ]
+ },
+ "beach_substation": {
+  "region": "beach",
+  "w": 9,
+  "d": 6,
+  "h": 48,
+  "look": "this region's substation: transformers behind glass, coils, a large breaker lever and a round sign; region materials, glows strongly when on",
+  "tags": [
+   "landmark",
+   "substation",
+   "big"
+  ]
+ },
+ "desert_substation": {
+  "region": "desert",
+  "w": 9,
+  "d": 6,
+  "h": 48,
+  "look": "this region's substation: transformers behind glass, coils, a large breaker lever and a round sign; region materials, glows strongly when on",
+  "tags": [
+   "landmark",
+   "substation",
+   "big"
+  ]
+ },
+ "garden_substation": {
+  "region": "garden",
+  "w": 9,
+  "d": 6,
+  "h": 48,
+  "look": "this region's substation: transformers behind glass, coils, a large breaker lever and a round sign; region materials, glows strongly when on",
+  "tags": [
+   "landmark",
+   "substation",
+   "big"
+  ]
+ },
+ "old_police": {
+  "region": "old",
+  "w": 6,
+  "d": 5,
+  "h": 46,
+  "look": "police station in this region's materials, blue lamp",
+  "tags": [
+   "police"
+  ]
+ },
+ "old_vossdepot": {
+  "region": "old",
+  "w": 5,
+  "d": 4,
+  "h": 34,
+  "look": "Voss Power depot: white box, eye logo, cold light strip",
+  "tags": [
+   "voss"
+  ]
+ },
+ "docks_police": {
+  "region": "docks",
+  "w": 6,
+  "d": 5,
+  "h": 46,
+  "look": "police station in this region's materials, blue lamp",
+  "tags": [
+   "police"
+  ]
+ },
+ "docks_vossdepot": {
+  "region": "docks",
+  "w": 5,
+  "d": 4,
+  "h": 34,
+  "look": "Voss Power depot: white box, eye logo, cold light strip",
+  "tags": [
+   "voss"
+  ]
+ },
+ "frost_police": {
+  "region": "frost",
+  "w": 6,
+  "d": 5,
+  "h": 46,
+  "look": "police station in this region's materials, blue lamp",
+  "tags": [
+   "police"
+  ]
+ },
+ "frost_vossdepot": {
+  "region": "frost",
+  "w": 5,
+  "d": 4,
+  "h": 34,
+  "look": "Voss Power depot: white box, eye logo, cold light strip",
+  "tags": [
+   "voss"
+  ]
+ },
+ "foundry_police": {
+  "region": "foundry",
+  "w": 6,
+  "d": 5,
+  "h": 46,
+  "look": "police station in this region's materials, blue lamp",
+  "tags": [
+   "police"
+  ]
+ },
+ "foundry_vossdepot": {
+  "region": "foundry",
+  "w": 5,
+  "d": 4,
+  "h": 34,
+  "look": "Voss Power depot: white box, eye logo, cold light strip",
+  "tags": [
+   "voss"
+  ]
+ },
+ "neon_police": {
+  "region": "neon",
+  "w": 6,
+  "d": 5,
+  "h": 46,
+  "look": "police station in this region's materials, blue lamp",
+  "tags": [
+   "police"
+  ]
+ },
+ "neon_vossdepot": {
+  "region": "neon",
+  "w": 5,
+  "d": 4,
+  "h": 34,
+  "look": "Voss Power depot: white box, eye logo, cold light strip",
+  "tags": [
+   "voss"
+  ]
+ },
+ "beach_police": {
+  "region": "beach",
+  "w": 6,
+  "d": 5,
+  "h": 46,
+  "look": "police station in this region's materials, blue lamp",
+  "tags": [
+   "police"
+  ]
+ },
+ "beach_vossdepot": {
+  "region": "beach",
+  "w": 5,
+  "d": 4,
+  "h": 34,
+  "look": "Voss Power depot: white box, eye logo, cold light strip",
+  "tags": [
+   "voss"
+  ]
+ },
+ "desert_police": {
+  "region": "desert",
+  "w": 6,
+  "d": 5,
+  "h": 46,
+  "look": "police station in this region's materials, blue lamp",
+  "tags": [
+   "police"
+  ]
+ },
+ "desert_vossdepot": {
+  "region": "desert",
+  "w": 5,
+  "d": 4,
+  "h": 34,
+  "look": "Voss Power depot: white box, eye logo, cold light strip",
+  "tags": [
+   "voss"
+  ]
+ },
+ "garden_police": {
+  "region": "garden",
+  "w": 6,
+  "d": 5,
+  "h": 46,
+  "look": "police station in this region's materials, blue lamp",
+  "tags": [
+   "police"
+  ]
+ },
+ "garden_vossdepot": {
+  "region": "garden",
+  "w": 5,
+  "d": 4,
+  "h": 34,
+  "look": "Voss Power depot: white box, eye logo, cold light strip",
+  "tags": [
+   "voss"
+  ]
+ },
+ "downtown_police": {
+  "region": "downtown",
+  "w": 6,
+  "d": 5,
+  "h": 46,
+  "look": "police station in this region's materials, blue lamp",
+  "tags": [
+   "police"
+  ]
+ },
+ "downtown_vossdepot": {
+  "region": "downtown",
+  "w": 5,
+  "d": 4,
+  "h": 34,
+  "look": "Voss Power depot: white box, eye logo, cold light strip",
+  "tags": [
+   "voss"
+  ]
+ }
+}

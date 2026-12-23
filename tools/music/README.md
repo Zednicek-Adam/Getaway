@@ -1,50 +1,35 @@
 # Music
 
-The game's two tracks are written in [Strudel](https://strudel.cc) and baked
-into loops in `public/audio/`:
+The soundtrack is written in Python and rendered to files. One song per file in
+`songs/`, instruments and mixing in `synth.py`.
 
-| Source | Plays on | Loop | Tempo |
-| --- | --- | --- | --- |
-| `theme.strudel` | title, instructions and credits screens | 32 bars, 48.0 s | 160 BPM |
-| `gameplay.strudel` | a run (ducked under the pause menu and garage) | 42 bars, 57.9 s | 174 BPM |
+```sh
+pip install numpy scipy
+python tools/music/render.py            # everything, needs ffmpeg on the path
+python tools/music/render.py neon       # one song
+python tools/music/render.py --check    # measures loudness and seams, writes nothing
+```
 
-`src/audio/sound.js` loads the `.ogg` copy, or the `.m4a` one on browsers
-without Ogg Vorbis (Safari). The sound effects are not files: they are
-synthesised in the browser from `src/audio/sfxRecipes.js`.
+It writes `public/audio/music/<name>.ogg`, an `.m4a` copy for browsers without
+Ogg Vorbis (Safari), and `index.json` with the length, tempo and key of each.
 
-## Re-exporting a track after an edit
+Every region has one piece in three layers that run from one clock:
 
-1. Paste the `.strudel` file into the editor at strudel.cc and add
-   `.postgain(0.7)` after the closing `)` of the `stack(...)`. Without it a few
-   peaks clip in the export.
-2. Open the **export** tab and set:
-   - Start cycle `0`, End cycle **twice the loop length**: `64` for the theme,
-     `84` for gameplay
-   - Sample rate `44100`
-   - Multi Channel Orbits **unticked**
+| Layer | When you hear it |
+| --- | --- |
+| `bed` | always |
+| `lit` | where the lights are back on |
+| `chase` | in a race, a chase or with the police behind you |
 
-   Then press **Export to WAV**.
-3. Keep only the second pass. It begins with the reverb and delay tails from
-   the end of the first pass, so it loops seamlessly. Then encode both
-   formats:
+`title`, `garage`, `boss`, `finale` and `dawn` are single tracks. The short
+fanfares are in `songs/stings.py`. `src/audio/music.js` does the mixing.
 
-   ```sh
-   # theme: one loop = 48 s
-   ffmpeg -i theme.wav -af "atrim=start=48:end=96,asetpts=N/SR/TB" loop.wav
-   # gameplay: one loop = 42 bars * 240 / 174 = 57.931034 s
-   ffmpeg -i gameplay.wav -af "atrim=start=57.931034:end=115.862069,asetpts=N/SR/TB" loop.wav
+Engine, sirens, effects and ambience are not files. The browser makes them from
+the recipes in `src/audio/`.
 
-   ffmpeg -i loop.wav -c:a libvorbis -q:a 5 public/audio/<name>.ogg
-   ffmpeg -i loop.wav -c:a aac -b:a 160k public/audio/<name>.m4a
-   ```
+## The two older tracks
 
-If the loop length changes, change the end cycle and trim times to match:
-one bar lasts `240 / BPM` seconds.
-
-## Samples
-
-The drums come from Strudel's default kit,
-[uzu-drumkit](https://github.com/tidalcycles/uzu-drumkit) (Unlicense). The
-`gm_*` instruments are General MIDI soundfonts (Aspirin and JCLive) served
-by [WebAudioFont](https://github.com/surikov/webaudiofont). Everything else
-is Strudel's built-in synths.
+`original/` keeps the theme and the gameplay loop of the first Getaway: the
+[Strudel](https://strudel.cc) sources and the exported audio. Blackout does not
+play them. Paste a `.strudel` file into the editor at strudel.cc to hear or
+change it.
