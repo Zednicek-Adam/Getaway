@@ -154,9 +154,12 @@ export function createHud(root) {
         last.pn = p ? n : undefined;
         count.replaceChildren();
         toggle(count, 'gone', !p);
-        setText(label, p?.label ? t(p.label) : '');
+        const racing = p?.label === 'place';
+        setText(label, racing ? t('of {n}', { n: of }) : p?.label ? t(p.label) : '');
         if (!p) return;
-        if (value !== null) {
+        if (racing) {
+            count.append(h(`strong.count-place${n === 1 ? '.gold' : ''}`, null, t(['1st', '2nd', '3rd'][n - 1] ?? `${n}th`)));
+        } else if (value !== null) {
             count.append(h('span.count-bar', null, h('i', { style: { width: `${Math.round(value * 40) * 2.5}%` } }), p.mark && h('b', { style: { left: `${p.mark * 100}%` } })));
         } else if (of && of <= 10) {
             for (let i = 0; i < of; i++) count.append(h(`i.pane${i < n ? '.lit' : ''}${more && i === n - 1 ? '.new' : ''}`));

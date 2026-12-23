@@ -99,6 +99,31 @@ describe('the rule of the game: lights off in a dark block', () => {
         const n = tiny.graph.nodes[4 * 9 + 3], m = tiny.graph.nodes[5 * 9 + 4];
         expect(sees({ dx: m.x - n.x, dy: m.y - n.y, lights: true })).toBe(false);
     });
+    // Whoever drives into whom: `mine` and `theirs` are the speeds the two noses meet with
+    it('a patrol that bumps into somebody who waits starts no chase, driving into a patrol does', () => {
+        const meet = (mine, theirs) => {
+            const sim = createSim(tiny, { open: all(OPEN), traffic: 0, people: 0, patrols: 0 }), n = tiny.graph.nodes[4 * 9 + 3];
+            sim.police.watch = false;
+            sim.setPlayer('wren', { x: n.x, y: n.y, a: 0 });
+            const cop = sim.spawn({ kind: 'patrol', x: n.x + 45, y: n.y, a: Math.PI, ai: { type: 'park' } });
+            sim.player.vx = mine; cop.vx = -theirs;
+            step(sim, 60, { mx: mine ? 1 : 0, my: 0 });
+            expect(sim.player.lastHit).toBe(cop);
+            return sim.police.state;
+        };
+        expect(meet(0, 200)).toBe('calm');
+        expect(meet(60, 200)).toBe('calm');
+        expect(meet(200, 0)).toBe('chase');
+    });
+    it('a train hurts and shoves but never wrecks the player', () => {
+        const sim = createSim(tiny, { open: all(OPEN), traffic: 0, people: 0, patrols: 0 }), n = tiny.graph.nodes[4 * 9 + 3];
+        sim.setPlayer('wren', { x: n.x + 200, y: n.y, a: Math.PI });
+        for (const start of [0, 90, 180]) sim.spawn({ kind: start === 180 ? 'loco' : 'railcar', x: n.x, y: n.y, ai: { type: 'rail', route: [{ x: n.x - 200, y: n.y }, { x: n.x + 900, y: n.y }], start, speed: 150 } });
+        let low = sim.player.health;
+        for (let i = 0; i < 900; i++) { sim.step({ mx: -1, my: 0, boost: true }); low = Math.min(low, sim.player.health); }
+        expect(low).toBeLessThan(sim.player.maxHealth * 0.95);
+        expect(sim.player.dead).toBe(false);
+    });
     it('sneaking past a patrol from behind raises no alarm, with lights on it does', () => {
         const run = (lights) => {
             const sim = createSim(tiny, { open: all(OPEN), traffic: 0, people: 0, patrols: 0 }), n = tiny.graph.nodes[4 * 9 + 3];

@@ -65,42 +65,30 @@ export default [
                 { kind: 'flamingo', at: { x: 5296, y: 5148 }, a: Math.PI / 2, team: 'friend', as: 'vivi' },
             ] },
             {
-                do: 'smash', text: 'Break Pearl\'s barrier in the west', what: 'voss_barrier_side', label: 'barrier', r: 40, targets: [{ x: 3176, y: 5296 }],
+                do: 'smash', text: 'Break Pearl\'s barrier in the west', what: 'voss_barrier_side', label: 'barrier', r: 40, targets: [{ x: 3176, y: 5296, frees: 'pearl', gap: 80 }],
                 bark: [['near', 'pearl', 'Any time today, love. The tide is going out.']],
             },
-            { do: 'clear', as: 'pearl' },
-            { do: 'spawn', cars: [{ kind: 'barge', at: { x: 3110, y: 5296 }, a: 0, team: 'friend', ai: { type: 'follow', target: 'player', gap: 80 }, as: 'c1' }] },
             {
                 do: 'smash', text: 'Break Otto\'s barrier in the south', what: 'voss_barrier', label: 'barrier', r: 40, targets: [{ x: 3584, y: 6050 }],
                 say: [['pearl', 'Right behind you. I have not driven on land since May.', 'happy']],
                 bark: [['near', 'otto', 'I could plough it. But they asked nicely, so I waited.']],
             },
-            {
-                do: 'goto', text: 'Pull up next to the plough', at: { x: 3600, y: 6010 }, r: 70, stop: true, watch: false,
-                say: [['otto', 'The next ones are thicker. Take my plough. I will sit on the soup.', 'happy']],
-            },
+            { do: 'say', hold: true, lines: [['otto', 'The next ones are thicker. Take my plough. I will sit on the soup.', 'happy']] },
             { do: 'swap', car: 'plough', as: 'otto' },
             {
-                do: 'smash', text: 'Plough through to Hank', what: 'voss_barrier', label: 'barrier', r: 40, targets: [{ x: 4608, y: 6050 }],
-                bark: [['near', 'hank', 'I hear you. Stand clear. No. You stand clear.']],
+                do: 'smash', text: 'Plough the other three free', what: 'voss_barrier', label: 'barriers', r: 40,
+                // Nearest first is Hank, Vivi, Sol: the gold trail and the lines below follow that order
+                targets: [
+                    { x: 4608, y: 6050, frees: 'hank', gap: 180 }, { x: 5296, y: 5220, frees: 'vivi', gap: 280 },
+                    { x: 6040, y: 5950, what: 'voss_barrier_side', frees: 'sol', gap: 230 },
+                ],
+                spawn: [{ kind: 'vossedan', at: [4, 5, 'road3'], ai: { type: 'chase', keep: true } }, { kind: 'vossuv', at: [5, 5, 'road4'], ai: { type: 'chase', keep: true } }, { kind: 'vossuv', at: [5, 5, 'road3'], ai: { type: 'chase', keep: true } }],
+                say: [['voss', 'What a touching little parade. Stop it, please.']],
+                bark: [
+                    ['near', 'hank', 'I hear you. Stand clear. No. You stand clear.'], ['count', 'hank', 'White cars. My turn.', 'happy'],
+                    ['count', 'vivi', 'I got in first! I also got locked in first! Do not tell anyone!', 'happy'], ['count', 'sol', 'No rush. I turned the meter off.', 'happy'],
+                ],
             },
-            { do: 'clear', as: 'hank' },
-            { do: 'spawn', cars: [{ kind: 'bigrig', at: { x: 4608, y: 6110 }, a: -Math.PI / 2, team: 'friend', ai: { type: 'follow', target: 'player', gap: 180 }, as: 'c3' }] },
-            {
-                do: 'smash', text: 'Plough through to Sol in the east', what: 'voss_barrier_side', label: 'barrier', r: 40, targets: [{ x: 6040, y: 5950 }],
-                spawn: [{ kind: 'vossedan', at: [4, 5, 'road3'], ai: { type: 'chase', keep: true } }, { kind: 'vossuv', at: [5, 5, 'road4'], ai: { type: 'chase', keep: true } }],
-                say: [['voss', 'What a touching little parade. Stop it, please.'], ['hank', 'White cars. My turn.', 'happy']],
-                bark: [['near', 'sol', 'No rush. I turned the meter off.', 'happy']],
-            },
-            { do: 'clear', as: 'sol' },
-            { do: 'spawn', cars: [{ kind: 'taxi', at: { x: 6100, y: 5950 }, a: Math.PI, team: 'friend', ai: { type: 'follow', target: 'player', gap: 230 }, as: 'c4' }] },
-            {
-                do: 'smash', text: 'Plough through to Vivi in the north', what: 'voss_barrier', label: 'barrier', r: 40, targets: [{ x: 5296, y: 5220 }],
-                spawn: [{ kind: 'vossuv', at: [5, 5, 'road3'], ai: { type: 'chase', keep: true } }, { kind: 'vossuv', at: [5, 5, 'road5'], ai: { type: 'chase', keep: true } }],
-                bark: [['near', 'vivi', 'I got in first! I also got locked in first! Do not tell anyone!', 'happy']],
-            },
-            { do: 'clear', as: 'vivi' },
-            { do: 'spawn', cars: [{ kind: 'flamingo', at: { x: 5296, y: 5170 }, a: Math.PI / 2, team: 'friend', ai: { type: 'follow', target: 'player', gap: 280 }, as: 'c5' }] },
             {
                 do: 'ram', text: 'Ram the truck that blocks the convoy', target: { kind: 'vosstruck', at: [4, 5, 'road4'], route: [[4, 5, 'road4'], [4, 5, 'road8'], [3, 5, 'road7'], [3, 5, 'road5'], [3, 5, 'road6']], hp: 4, speed: 150 }, watch: false,
                 say: [['voss', 'Then I shall park something larger in your way.'], ['otto', 'You are in a snow plough. He is snow.', 'happy']],
@@ -229,7 +217,7 @@ export default [
     {
         id: 'downtown5', block: [4, 3], title: 'Shotgun', who: 'june', patrols: false,
         lead: 'Go and get your sister',
-        call: [['june', 'Floor nineteen. I have not sat in a car for four months. Is it clean?', 'happy']],
+        call: [['june', 'Floor nineteen. I have not sat in a car since he locked that door. Is it clean?', 'happy']],
         gates: [[4, 4]], weather: 'storm',
         intro: [
             ['june', 'Floor nine. There are two white cars by the door. I can see their little lights.', 'worried'],
@@ -345,10 +333,12 @@ export default [
                 fail: { time: 'The ferry left hungry' },
             },
             {
-                do: 'sneak', text: 'Parcel three: do not be seen', at: 'road1', r: 54, hint: 'lights',
+                do: 'sneak', text: 'Parcel three: do not be seen', at: { x: 5384, y: 3904 }, r: 54, hint: 'lights',
                 guards: [
-                    { kind: 'patrol', path: [[6, 3, 'road1'], 'road4'], speed: 70 },
-                    { kind: 'patrol', path: ['road0', 'road6'], speed: 64 }, { kind: 'cop', path: [{ x: 5640, y: 4060 }, { x: 5640, y: 3950 }, { x: 5668, y: 3950 }, { x: 5668, y: 4060 }], speed: 36 },
+                    { kind: 'patrol', path: [[6, 3, 'road1'], 'road4'], speed: 64, cone: { half: 0.36, range: 160 } },
+                    // These two look the wrong way most of the time. The first one is the test
+                    { kind: 'patrol', path: ['road6', { x: 5296, y: 3830 }], speed: 50, cone: { half: 0.36, range: 140 } },
+                    { kind: 'cop', path: [{ x: 5700, y: 3955 }, { x: 5560, y: 3955 }], speed: 36, cone: { half: 0.45, range: 100 } },
                 ],
                 say: [['nino', 'A love letter to the police radio lady. She must not know who from.', 'worried']],
                 bark: [['half', 'nino', 'I rhymed "dispatch" with "patch". Do you think it is too much?', 'worried']],

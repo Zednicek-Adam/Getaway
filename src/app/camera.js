@@ -17,6 +17,8 @@ export function createCamera(bounds) {
         get busy() { return !!shot; },
         snap(car) { ahead = { x: 0, y: 0 }; cam.x = car.x; cam.y = car.y - 6; cam.zoom = 1; shot = null; },
         kick(k) { trauma = Math.min(1, trauma + k); },
+        // At least this much, for as long as somebody keeps asking
+        rumble(k) { trauma = Math.max(trauma, k); },
         // Look somewhere else for a while, then come back
         look({ at, zoom = 1, time = 1.6 }, done) {
             shot = { from: { ...cam }, to: { x: at?.x ?? cam.x, y: (at?.y ?? cam.y) - 20, zoom }, t: 0, time, done };

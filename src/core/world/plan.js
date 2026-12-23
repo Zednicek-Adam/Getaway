@@ -10,6 +10,7 @@
 // put     [building, x, y]: its south-west corner, or the nearest place where it fits
 // plots   [x, y, use]: what the plot around that tile is for (see PLOTS in build.js); others are chosen by region
 // props   [kind, x, y]       ramps [x, y, direction, width in tiles, lift]      job [x, y]
+// bare    [x, y, radius]: nothing is planted here, and a maze has a gap
 // fill    0..1 how much of the free ground is built on
 //
 // Main roads: a ring (columns and rows 1 and 7) and two avenues (column 4, row 4)
@@ -69,7 +70,7 @@ export const PLAN = {
         areas: [['lake', 32, 32, 17, 16]],
         plots: [[5, 32, 'forest'], [32, 5, 'chalets'], [58, 30, 'chalets']],
         put: [['frost_icehouse', 20, 5]],
-        props: [['ice_bear', 24, 27], ['ice_bear', 41, 25], ['sled', 28, 38], ['snowman', 37, 38]],
+        props: [['ice_bear', 22, 17], ['ice_bear', 48, 22], ['sled', 28, 38], ['snowman', 37, 38]], // the bears watch from the shore
     },
     '2,2': {
         name: 'Ice Cup Circuit', fill: 0.45, job: [44, 52],
@@ -490,12 +491,14 @@ export const PLAN = {
         put: [['garden_villa_a', 3, 27], ['garden_villa_b', 55, 27]],
         plots: [[8, 54, 'maze'], [54, 54, 'maze'], [8, 8, 'garden'], [54, 8, 'garden']],
         props: [['topiary_car', 32, 30]],
+        bare: [[61, 37.5, 2.1], [61, 34, 2.6]], // a way out of the blind end of the south-east maze, onto the avenue
     },
     '5,7': {
         name: 'Quiet Hedges', fill: 0.4, job: [22, 45],
         roads: 'M W2 E2; S N3 52,12; S 52,12 12,12 12,52 52,52 52,12; S S2 32,52',
         plots: [[30, 22, 'maze'], [30, 44, 'garden'], [58, 44, 'garden']],
         put: [['garden_gatehouse', 40, 27], ['garden_cottage', 56, 22], ['garden_vossdepot', 38, 47]],
+        bare: [[45.6, 41.7, 3]], // the way out between the hedges: a tree here wedges cars
     },
     '3,8': {
         name: 'Beekeeper Fields', fill: 0.35, job: [42, 24],

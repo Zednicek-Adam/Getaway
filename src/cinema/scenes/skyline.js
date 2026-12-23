@@ -7,6 +7,7 @@
 //   dead            when Voss's eye goes out (s)
 //   june            false: nobody at her window after a blackout
 //   feed            from when on (s) you can see where the power goes: along the shore, into the tower
+//   aside           the tower stands right of the middle, to leave room for a menu
 //   ferry           a small ship full of people, coming home
 import { KEY, ORDER, buffer, clamp, flickOff, flickOn, glow, info, lerp, load, mod, pic, put, rect, rnd, stars, beam } from '../kit.js';
 
@@ -38,11 +39,14 @@ function power(id, g, t) {
     return 0;
 }
 
+// Behind the title page the tower steps aside for the menu
+const middle = (w) => Math.round(w / 2 + (p.aside && w > 420 ? w * 0.13 : 0));
+
 function city(t, w) {
     const [c, ctx] = buffer(cv, w, CITY_H);
     cv = c;
     const k = clamp(w / 640, 0.52, 1.4);
-    const mid = Math.round(w / 2);
+    const mid = middle(w);
     const x = (id) => mid + Math.round(PLACE[id][0] * k) - Math.round(PLACE[id][1] / 2);
     let total = 0;
     const on = {};
@@ -159,7 +163,7 @@ export default {
 // Little sparks running in from both ends of the city and up his cold line
 function feed(ctx, s, w, hz) {
     if (s < 0) return;
-    const mid = Math.round(w / 2);
+    const mid = middle(w);
     const far = Math.min(w / 2, 330);
     for (let i = 0; i < 34; i++) {
         const way = i % 2 ? 1 : -1;
@@ -211,15 +215,15 @@ function ferry(ctx, t, w, hz, deep) {
 
 // Our side of the water: a railing, a lamp, and somebody who has stopped to look
 function quay(ctx, t, w, h, amount) {
-    const y = h - 42;
-    rect(ctx, 0, y, w, 42, '#0d0f1e');
+    const y = h - 42 - (h > w && !p.aside ? Math.round(h * 0.05) : 0);      // clear of the black bar on an upright phone
+    rect(ctx, 0, y, w, h - y, '#0d0f1e');
     rect(ctx, 0, y, w, 1, '#343b5e');
     rect(ctx, 0, y + 6, w, 1, '#171a30');
     for (let x = mod(Math.round(w / 2), 26) - 26; x < w; x += 26) { rect(ctx, x, y - 13, 2, 13, '#0d0f1e'); rect(ctx, x, y - 14, 2, 1, '#343b5e'); }
     rect(ctx, 0, y - 12, w, 2, '#0d0f1e');
     rect(ctx, 0, y - 12, w, 1, '#232845');
     rect(ctx, 0, y - 6, w, 1, '#0d0f1e');
-    const cx = Math.round(w * 0.5 - Math.min(w * 0.42, 268));
+    const cx = Math.round(p.aside && w > 420 ? w * 0.4 : w * 0.5 - Math.min(w * 0.42, 268));
     const lamp = p.lamp ?? (p.blackout ? flickOff(t - p.at - 9.6 * p.step, 4) : p.lit > 0 ? 1 : 0);
     const lx = cx + 104;
     put(ctx, 'pole', lx, y - 132);

@@ -578,6 +578,7 @@ export function collide(sim, a, b) {
     a.touch = Math.max(a.touch, 0.05); b.touch = Math.max(b.touch, 0.05);
     const vn = (b.vx - a.vx) * nx + (b.vy - a.vy) * ny;
     if (vn >= 0) return true;
+    const pushA = a.vx * nx + a.vy * ny, pushB = -(b.vx * nx + b.vy * ny); // how fast each one was driving into the other
     const rest = 0.22;
     const j = -(1 + rest) * vn / sum;
     a.vx -= nx * j * ia; a.vy -= ny * j * ia;
@@ -595,10 +596,11 @@ export function collide(sim, a, b) {
     }
     a.lastHit = b; b.lastHit = a; a.lastHitT = sim.time; b.lastHitT = sim.time;
     a.lastHitPower = power; b.lastHitPower = power;
-    sim.touched(a, b, power);
+    sim.touched(a, b, power, pushA, pushB);
     return true;
 }
 
+const TRAIN = new Set(['loco', 'railcar', 'metro']);
 // dv: how much this car's own speed changed, which is what hurts
 function strike(sim, car, other, dv, power) {
     const from = car === sim.player ? 70 : 45;
@@ -608,6 +610,12 @@ function strike(sim, car, other, dv, power) {
         if (other === sim.player && sim.player.boosting) dmg *= 1.5;
         // One crash never ends a job on its own
         if (car === sim.player) dmg = Math.min(dmg, car.maxHealth * 0.22);
+        // A train hurts once and shoves you off the line, it does not finish you: every wagon and every bounce would count
+        if (car === sim.player && TRAIN.has(other.kind)) {
+            if (sim.time < (car.railT ?? 0)) return;
+            car.railT = sim.time + 2;
+            dmg = Math.min(dmg, car.maxHealth * 0.14, car.health - car.maxHealth * 0.2);
+        }
         damage(sim, car, dmg, other);
     }
     if (car.ai && power > 60 && car !== sim.player) car.dazed = Math.max(car.dazed, Math.min(1.1, dv * 0.004));

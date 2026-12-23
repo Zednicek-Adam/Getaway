@@ -425,6 +425,7 @@ export function buildWorld(seed = 7) {
             const x = i % WT, y = (i / WT) | 0;
             if (use[i] !== FREE || !onEdge(p, x, y)) continue;
             if ((x >= mx - 2 && x < mx + 2) || (y >= my - 2 && y < my + 2)) continue;
+            if ((plans[p.block].bare || []).some(([bx, by, r]) => Math.hypot(blocks[p.block].bx * BT + bx - x - 0.5, blocks[p.block].by * BT + by - y - 0.5) < r)) continue;
             barrierTile(x, y, 'hedge', false);
         }
         const hedge = (x, y) => { if (plotOf[T(x, y)] === p.id && use[T(x, y)] === FREE) barrierTile(x, y, 'hedge', false); };

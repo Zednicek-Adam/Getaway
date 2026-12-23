@@ -78,7 +78,7 @@ export default [
             },
             {
                 do: 'relight', text: 'Headlights off: wake the shy ones', label: 'Glow', spark: 11, failIf: 'lightsOn', hint: 'lights',
-                // West along the avenue and into the blind lane of the villa maze
+                // West along the avenue, into the villa maze, and out again through the gap in the hedge at the last one
                 lamps: [[5, 7, 'road4'], [5, 7, 'road5'], [5, 7, 'road8'], [4, 7, 'road9'], { x: 4900, y: 7810 }, { x: 4990, y: 7960 }, { x: 5030, y: 8130 }, { x: 5072, y: 7980 }, { x: 5072, y: 7800 }],
                 say: [['fern', 'The shy ones close if your headlights are on. So. Lights off, please.'], ['fern', 'You will see by the others. That is the nice part.']],
                 bark: [
@@ -90,7 +90,7 @@ export default [
                 fail: { spark: 'They went back to sleep', lightsOn: 'Your lights scared them' },
             },
             {
-                do: 'relight', text: 'Bring the glow back to the big one', label: 'Glow', spark: 15, lamps: [[4, 7, 'road4'], [5, 7, 'road8'], [5, 7, 'road4'], 'road4', 'job'],
+                do: 'relight', text: 'Bring the glow back to the big one', label: 'Glow', spark: 15, lamps: [[5, 7, 'road8'], [5, 7, 'road4'], 'road4', 'job'],
                 say: [['fern', 'Now all of it, quickly, to the old lady by the glasshouse.', 'worried']],
                 bark: [['half', 'fern', 'She heard you. Her petals moved. Both of them.', 'happy']],
                 fail: { spark: 'They went back to sleep' },

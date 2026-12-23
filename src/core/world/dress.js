@@ -298,6 +298,8 @@ export function dressCity(kit) {
         const stiff = ['hard', 'lamp'].includes(def.kind) || def.r >= 6;
         if (!farFromSpots(x, y, bi, stiff ? 41 + def.r : 26)) return false;
         if (runway[i] && (stiff || def.kind !== 'soft')) return false;
+        if (stiff && ground[i] === G.ICE) return false; // people slide here, sideways and with their eyes shut
+        if ((plans[bi].bare || []).some(([bx, by, r]) => Math.hypot(blocks[bi].x + bx * TILE - x, blocks[bi].y + by * TILE - y) < r * TILE)) return false;
         if (stiff && (use[i] === LANE || inLane(x, y, bi, def.r))) return false;
         if (hidesDoor(def, x, y, bi)) return false;
         if (def.kind === 'hard' && halfGap(x, y, bi, def.r)) return false;

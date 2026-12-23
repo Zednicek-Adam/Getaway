@@ -7,10 +7,11 @@ import { REGIONS, regionOfBlock } from '../content/regions.js';
 const GLASS = /phonebox|newsstand|skidlight|slot|vossbox|bin/, METAL = /barrel|hydrant|mailbox|sign|cart|winch|coil|cone/, SOFT = /bush|snowpile|glowflower|cactus|flower/;
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
 
-export function createEffects({ sim, fx, audio, camera, controls, world }) {
+export function createEffects({ sim, missions, fx, audio, camera, controls, world }) {
     const wave = { block: -1, tink: 0 };
     let skid = 0;
     let boostT = 0;
+    let roarT = 0;
     let smokeT = 0;
 
     // What is under the wheels, as far as the ears and the dust care
@@ -125,6 +126,14 @@ export function createEffects({ sim, fx, audio, camera, controls, world }) {
                     const l = world.lamps[id];
                     if (l && Math.abs(Math.hypot(l.x - w.x, l.y - w.y) - w.r) < 90) { audio.play('tink', l); fx.emit('mote', l.x, l.y, { n: 4, z: l.z }); }
                 }
+            }
+            // Whatever is chasing you down the street: you hear it, then you feel it
+            const front = missions.dark;
+            roarT -= dt;
+            if (front) {
+                const close = clamp(1 - (front.gap - 60) / 420, 0, 1);
+                camera.rumble(close * close * 0.42);
+                if (roarT <= 0 && close > 0) { roarT = 0.75; audio.play('roar', { vol: 0.25 + 0.75 * close }); }
             }
             if (p.boosting) {
                 boostT -= dt;

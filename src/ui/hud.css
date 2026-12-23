@@ -2,6 +2,7 @@
 .hud { position: absolute; inset: 0; transition: opacity .12s steps(2); }
 .hud.off { opacity: 0; visibility: hidden; }
 .hud-job { position: absolute; left: var(--sl); top: var(--st); max-width: min(42vw, calc(var(--u) * 260)); }
+.chased .hud-job { max-width: min(calc(50vw - var(--sl) - var(--u) * 70), calc(var(--u) * 260)); }
 .objective { display: flex; align-items: flex-start; gap: calc(var(--u) * 3); font: 400 calc(var(--j) * 18.6667) / 1.02 'Jersey 10', sans-serif; text-wrap: balance; }
 .objective .pin { margin-top: calc(var(--j) * 9.5 - var(--u) * 8); }
 .objective.gone { display: none; }
@@ -20,6 +21,8 @@
 .count { display: inline-flex; align-items: center; margin-left: calc(var(--u) * -1); }
 .count-label { color: var(--ink7); }
 .count-label:empty { display: none; }
+.count-place { font: 400 calc(var(--j) * 28) / 1 'Jersey 10', sans-serif; margin-right: calc(var(--u) * 3); }
+.count-place.gold { color: var(--gold); }
 .count-bar { position: relative; display: block; width: calc(var(--u) * 80); height: calc(var(--u) * 5); margin: var(--u); background: var(--ink2); box-shadow: 0 0 0 var(--u) var(--ink0); }
 .count-bar i { display: block; height: 100%; background: var(--gold); border-top: calc(var(--u) * 2) solid var(--gold5); }
 .count-bar b { position: absolute; top: calc(var(--u) * -2); bottom: calc(var(--u) * -2); width: calc(var(--u) * 2); background: var(--ink9); }
@@ -155,7 +158,7 @@
     display: block !important; position: absolute; left: 55%; top: 58%; transform-origin: 0 0; transform: scale(1.5); }
 
 /* ---------- upright phone */
-.upright .hud-job { max-width: calc(100vw - var(--sl) - var(--sr) - var(--u) * 100); }
+.upright .hud-job, .upright .chased .hud-job { max-width: calc(100vw - var(--sl) - var(--sr) - var(--u) * 100); }
 .upright .chase { top: calc(var(--st) + var(--u) * 82); }
 .ui.upright .lowplace, .ui.upright[data-device='touch'] .lowplace { max-width: calc(100vw - var(--sl) - var(--sr)); }
 .upright[data-device='touch'] .lowplace { bottom: calc(var(--sb) + var(--u) * 118); }

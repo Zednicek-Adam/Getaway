@@ -165,11 +165,15 @@ export default [
                 say: [['nino', 'I ordered a pie dish. She says it is an eel. Is it alive?', 'worried']],
             },
             {
-                ...quiet, do: 'deliver', text: 'Bring the police their fish', at: [1, 6, 'road8'], what: 'fish', fragile: 6, time: 30, fail: { time: 'The ice melted', broke: 'Fish all over the road' },
-                say: [['pearl', 'Last one is the police canteen. Same price as everybody. Smile.', 'happy']],
-                bark: [['near', 'rook', 'Is that the fish? Put it on the counter. Nice car.']],
+                ...quiet, do: 'race', text: 'Race Rook to the police canteen', route: [[1, 7, 'road6'], [2, 7, 'road7'], [2, 6, 'road1'], [2, 6, 'road4'], [1, 6, 'road8']], fail: 'Rook ate without you',
+                rivals: [{ kind: 'rook', skill: 0.2, name: 'Rook' }],
+                say: [['pearl', 'Last one is the police canteen. Same price as everybody. Smile.', 'happy'], ['rook', 'I will fetch it myself. Whoever is first gets the chips.', 'happy']],
+                bark: [['lost', 'rook', 'I have a siren and an appetite. Give up.', 'happy'], ['near', 'pearl', 'Overtaken by a mackerel. He will not sleep tonight.', 'happy']],
             },
-            { ...quiet, do: 'goto', text: 'Drive home before he thinks about it', at: 'breaker', time: 34, fail: 'He thought about it', bark: [['half', 'rook', 'Wait.', 'worried']] },
+            {
+                ...quiet, do: 'goto', text: 'Drive home before he thinks about it', at: 'breaker', time: 34, fail: 'He thought about it',
+                say: [['rook', 'Is that the fish? Put it on the counter. Nice car.']], bark: [['half', 'rook', 'Wait.', 'worried']],
+            },
         ],
         outro: [['pearl', 'He paid. He left a tip. I may have it framed.', 'happy']],
         reward: { paint: 'seafoam' },
@@ -208,7 +212,7 @@ export default [
         stages: [
             { ...quiet, do: 'pickup', text: 'Fetch the lens', at: [0, 3, 'road0'], what: 'lens' },
             {
-                ...quiet, do: 'deliver', text: 'Bring the lens to the lighthouse', at: 'plaza', what: 'lens', fragile: 8, stop: true, fail: 'The lens is in pieces',
+                ...quiet, do: 'deliver', text: 'Bring the lens to the lighthouse', at: 'plaza', what: 'lens', fragile: 10, stop: true, fail: 'The lens is in pieces',
                 bark: [['half', 'pearl', 'I borrowed it in \'98. I was going to give it back.'], ['hit', 'pearl', 'A hundred and forty years old, and then you came along.', 'angry']],
             },
             { ...quiet, do: 'goto', text: 'Fetch a spark from the substation', at: [1, 3, 'road2'] },

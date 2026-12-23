@@ -234,7 +234,7 @@ export function createDirector(o) {
             }
             backdrop = true;
             const { lit = 0, ...rest } = q;
-            await stage.show('skyline', { lit, from: lit, still: true, ...rest }, { cut: !stage.visible, melt: 0.8 });
+            await stage.show('skyline', { lit, from: lit, still: true, aside: true, ...rest }, { cut: !stage.visible, melt: 0.8 });
         },
     };
     return d;

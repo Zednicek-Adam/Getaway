@@ -27,6 +27,7 @@ export const es = {
     'You will learn the rest on the road.': 'El resto lo aprenderás en la carretera.',
     'Start driving': 'Arrancar',
     'Language': 'Idioma',
+    'Skip': 'Saltar',
 
     // what the keys do
     'Drive': 'Conducir',
@@ -58,6 +59,13 @@ export const es = {
     'Wins': 'Premio',
     'Set course': 'Marcar ruta',
     'Paint': 'Pintura',
+
+    // racing
+    '1st': '1.º',
+    '2nd': '2.º',
+    '3rd': '3.º',
+    '#th': '#.º',
+    'of {n}': 'de {n}',
 
     // garage
     'Garage': 'Garaje',

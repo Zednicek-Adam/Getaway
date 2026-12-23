@@ -182,6 +182,7 @@ export function createToolbox({ sim, world, api, sims, radio }) {
 
         // --- cars -------------------------------------------------------------
         spawn: (spec, opts) => api.spawn(spec, opts),
+        join: (name, gap) => api.join(name, gap),
         // Somewhere up the road, off the screen, facing the action
         spawnNear(spec, near, from = 430, to = 620) {
             let best = null;

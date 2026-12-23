@@ -52,7 +52,7 @@ def garage():
     """public/art/cars_big: one side view per car the player can own."""
     from veh_portrait import KINDS, portrait
     with ProcessPoolExecutor(3) as pool:
-        save_atlas('cars_big', dict(zip(KINDS, pool.map(portrait, KINDS))), width=1024)
+        save_atlas('cars_big', dict(zip(KINDS, pool.map(portrait, KINDS))), width=1024, flat=True)
 
 
 def main(argv):

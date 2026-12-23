@@ -126,6 +126,14 @@ export function createMissions({ sim, world, jobs, save = null }) {
 
     const api = {
         state, emit, keep, letGo, spawn, named,
+        // Somebody who stood waiting drives along behind the player from now on, also after a retry
+        join(name, gap = 80) {
+            const e = run?.cars.find((q) => q.as === name);
+            if (!e) return;
+            const ai = { type: 'follow', target: 'player', gap };
+            e.spec = { ...e.spec, ai };
+            sims.setAi(e.car, ai);
+        },
         wave: (ped) => waving.push({ ped, t: 0 }),
         light(x, y, r, more = {}) {
             const block = blockIndex(clamp(Math.floor(x / 1024), 0, 8), clamp(Math.floor(y / 1024), 0, 8));
@@ -692,7 +700,7 @@ export function createMissions({ sim, world, jobs, save = null }) {
         if (toolbox.hits.some((q) => q.power > 0.4)) api.bark('hit');
         if (sim.player.health < sim.player.maxHealth * 0.35) api.bark('low');
         const first = goals[0];
-        if (first?.kind === 'go' && dist(first, sim.player) < 280) api.bark('near');
+        if (s.do !== 'outrun' && (first?.kind === 'go' || s.do === 'smash') && first && dist(first, sim.player) < 280) api.bark('near');
         refresh();
         trail.update(dt, sim.player, target());
         return undefined;

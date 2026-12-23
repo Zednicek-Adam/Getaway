@@ -64,7 +64,7 @@ SCREENS   ui.screen(name, data) -> Promise<action>
                                                  -> {type:'waypoint', block:[bx,by], index} | {type:'close'}
     'garage'    {owned:['wren', ...], paints:[{id, name, color1:'#rrggbb', color2?}] (the ones you own), car, paint, from?:{kei:'Clockwork'}}
                                                  -> {type:'drive', car, paint} | {type:'close'}
-        pictures: public/art/cars_big.{png,json}, frames named by kind; a missing one shows a grey outline
+        pictures: public/art/cars_big.{webp,json}, frames named by kind; a missing one shows a grey outline
     ui.closeAll()   drops every screen; their promises resolve with {type:'close'}
 
 Text goes through t(): pass English everywhere.
@@ -76,7 +76,7 @@ import '@fontsource/jersey-15/latin-ext-400.css';
 import './base.css';
 import './hud.css';
 import './screens.css';
-import { t, setLanguage } from '../i18n.js';
+import { t, setLanguage, guessLanguage } from '../i18n.js';
 import { REGIONS } from '../content/regions.js';
 import VEHICLES from '../content/vehicles.json';
 import { h, control, icon, replay } from './dom.js';
@@ -93,7 +93,7 @@ const SCREENS = { ...menus, map, garage };
 const css = (c) => (Array.isArray(c) ? `rgb(${c.map((v) => Math.round(v * 255)).join(',')})` : c);
 
 export function createUI(root, options = {}) {
-    const settings = { ...DEFAULTS, ...options.settings };
+    const settings = { ...DEFAULTS, language: guessLanguage(), ...options.settings };
     const sound = options.sound ?? (() => {});
     const talk = options.talk ?? (() => {});
     root.classList.add('ui');

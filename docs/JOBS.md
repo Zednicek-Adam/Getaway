@@ -64,7 +64,7 @@ Police never spawn in a sealed block, so do not count on a chase in one.
 | `hint` | teaches a key: `drive boost lights pulse map`. Gone for good once the player has used it |
 | `time` | seconds. Running out fails the stage |
 | `heat` | 0 sends the police home, 1 to 3 starts a chase now |
-| `cops` | with `heat`: how many extra come at once. 0 = nobody new. Without `heat`, `cops: 0` also means that bumping into a patrol starts no chase (the same goes for every stage patrols do not watch) |
+| `cops` | with `heat`: how many extra come at once. 0 = nobody new. Bumping into a patrol starts a chase, being bumped by one does not. Without `heat`, `cops: 0` means that no bump does (the same goes for every stage patrols do not watch) |
 | `spawn` | cars that live as long as the stage: `[{ kind: 'patrol', at: 'road3', ai: 'patrol' }]` |
 | `failIf` | `'seen'`, `'hit'` or `'lightsOn'` (the last one gives 4 seconds of grace), or a list |
 | `fail` | your own reason, five words: `'The soup went cold'` or `{ time: 'The soup went cold' }` |
@@ -123,6 +123,8 @@ instead of the police, and the clock only runs while it is close.
 ```js
 { do: 'smash', text: 'Smash the Voss boxes', targets: ['lotA', 'lotB', 'plaza'], what: 'vossbox', label: 'boxes' }
 ```
+A target may be `{ x, y, what: 'voss_barrier_side', frees: 'pearl', gap: 80 }`: its own picture, and a spawned car (`as: 'pearl'`) that follows the
+player from then on, that far behind.
 **tail**. Follow without being noticed. `near` and `far` in px; 130 and 480 play well. Touching the target fails at once.
 ```js
 { do: 'tail', text: 'Follow the truck, stay back', target: { kind: 'vosstruck', route: ['road1', 'road5', 'lotB'], speed: 130 }, near: 130, far: 480 }

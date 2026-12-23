@@ -1,8 +1,11 @@
 // Text in other languages. The English line itself is the key, so code reads
 // like the game and a missing translation shows English instead of a code name.
-import { es } from './i18n/es.js';
+import { es as pages } from './i18n/es.js';
+import { es as west } from './i18n/es_west.js';
+import { es as east } from './i18n/es_east.js';
+import { es as story } from './i18n/es_story.js';
 
-const BOOKS = { en: null, es };
+const BOOKS = { en: null, es: { ...west, ...east, ...story, ...pages } };
 let language = 'en';
 
 export const LANGUAGES = [['en', 'English'], ['es', 'Español']];
@@ -25,9 +28,18 @@ export function guessLanguage() {
     return 'en';
 }
 
+// Lines with numbers in them ('Lap 1 of 2') are listed once, with # for each number ('Lap # of #')
+function counted(book, str) {
+    const line = /\d/.test(str) && book[str.replace(/\d+/g, '#')];
+    if (!line) return null;
+    const numbers = str.match(/\d+/g);
+    return line.replace(/#/g, () => numbers.shift() ?? '');
+}
+
 // t('{n} of {of} lit', {n: 3, of: 81})
 export function t(str, vars) {
     if (str === null || str === undefined) return '';
-    const line = BOOKS[language]?.[str] ?? String(str);
+    const book = BOOKS[language];
+    const line = (book && (book[str] ?? counted(book, String(str)))) || String(str);
     return vars ? line.replace(/\{(\w+)\}/g, (all, k) => (k in vars ? vars[k] : all)) : line;
 }

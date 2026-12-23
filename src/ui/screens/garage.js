@@ -11,7 +11,7 @@ const sentence = (s) => s.toLowerCase().replace(/(^|\s)(?!of\b)\S/g, (c) => c.to
 let atlas = null;
 function loadAtlas() {
     atlas ??= Promise.all([
-        picture(`${ART}cars_big.png`),
+        picture(`${ART}cars_big.webp`),
         fetch(`${ART}cars_big.json`).then((r) => (r.ok ? r.json() : null)).catch(() => null),
         picture(`${ART}ui/car_unknown.png`),
     ]);

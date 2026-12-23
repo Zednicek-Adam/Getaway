@@ -73,7 +73,7 @@ export async function loadAtlases(gl, base) {
         const meta = await json(`${base}${name}.json`);
         if (!meta) return false;
         try {
-            const [c, n, e] = await Promise.all(['', '_n', '_e'].map((s) => bitmap(`${base}${name}${s}.png`)));
+            const [c, n, e] = await Promise.all(['', '_n', '_e'].map((s) => bitmap(`${base}${name}${s}.webp`)));
             const page = { name, c: imageTexture(gl, c), n: imageTexture(gl, n), e: imageTexture(gl, e), w: c.width, h: c.height };
             if (name === 'ground') ground = { page, frames: meta.frames };
             else {

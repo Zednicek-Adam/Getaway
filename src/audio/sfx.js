@@ -233,6 +233,7 @@ export const SFX = {
     // A street dying: the hum runs down and the last relay lets go
     blackout: { len: 3, db: -13.5, wet: 0.5, key: true, make: (_, r) => wide(3, r, (b, q, side) => { thump(b, 0, 40, 1.1, 0.5); noise(b, q, { dur: 0.08, amp: 0.6, type: 'lp', f: 1500, to: 400 }); tone(b, { dur: 2.4, hold: 0.5, f: 130.8 + side * 0.4, to: 30, amp: 0.6, bend: 0.8, harm: [0.6, 0.4, 0.25, 0.15] }); noise(b, q, { dur: 1.8, amp: 0.3, a: 0.04, f: 1300, to: 130, q: 0.8 }); thump(b, 2.2, 52, 0.5, 0.2); }) },
     whoosh: { len: 0.9, n: 2, db: -19, wet: 0.2, make(b, r) { return noise(b, r, { dur: 0.8, amp: 0.8, a: 0.28, f: 320, to: 1300, q: 0.9 }); } },
+    roar: { len: 1.9, n: 3, db: -17, gap: 0.3, make(b, r) { noise(b, r, { dur: 1.8, amp: 0.9, a: 0.7, hold: 0.2, type: 'lp', f: 260, to: 170 }); noise(b, r, { dur: 1.7, amp: 0.25, a: 0.8, f: 520, to: 380, q: 0.7 }); return tone(b, { dur: 1.7, f: 41, to: 36, amp: 0.4, a: 0.6 }); } },
     boom: { len: 2.2, db: -11, wet: 0.5, make(b, r) { thump(b, 0, 34, 1.5, 1.1); noise(b, r, { dur: 1.2, amp: 0.7, type: 'lp', f: 900, to: 70 }); return drive(b, 1.4); } },
 };
 

@@ -280,7 +280,8 @@ export function smash(x, s) {
     const min = s.min ?? 60;
     const things = s.targets.map((p) => {
         const at = x.place(p);
-        return { x: at.x, y: at.y, done: false, item: x.box({ kind: s.what, x: at.x, y: at.y, min }) };
+        const what = p.what ?? s.what;
+        return { x: at.x, y: at.y, what, frees: p.frees, gap: p.gap, done: false, item: x.box({ kind: what, x: at.x, y: at.y, min }) };
     });
     let n = 0;
     const left = () => things.filter((t) => !t.done);
@@ -300,13 +301,14 @@ export function smash(x, s) {
                 t.done = true;
                 n += 1;
                 x.dropItem(t.item);
-                x.wreckage(s.what, t);
-                x.emit({ type: 'smash', what: s.what, x: t.x, y: t.y, n, of: things.length });
+                x.wreckage(t.what, t);
+                x.emit({ type: 'smash', what: t.what, x: t.x, y: t.y, n, of: things.length });
+                if (t.frees) x.join(t.frees, t.gap);
                 x.bark('count');
             }
             return n >= things.length;
         },
-        goals: () => left().map((t) => ({ x: t.x, y: t.y, r, kind: 'smash', what: s.what })).sort((a, b) => dist(a, x.player) - dist(b, x.player)),
+        goals: () => left().map((t) => ({ x: t.x, y: t.y, r, kind: 'smash', what: t.what })).sort((a, b) => dist(a, x.player) - dist(b, x.player)),
         to: () => next(),
         aim: () => ({ to: next(), r: r * 0.7, fast: min + 30 }),
         part: () => n / things.length,
@@ -317,11 +319,13 @@ export function smash(x, s) {
 
 export function outrun(x, s) {
     const line = x.route(s.route);
-    const lead = s.lead ?? 420;
+    const lead = s.lead ?? 340;
     let d = Math.max(0, line.project(x.player, 0, 500).d);
     let w = d - lead;
     let t = 0;
     const speed = s.speed * (1 - x.ease * 0.06);
+    let seen = lead;        // the gap as it is drawn, without jumps
+    let facing = null;      // the way the front rolls
     const at = () => {
         const p = line.point(Math.max(0, w));
         // Before the route begins the wave comes straight at its first stretch
@@ -332,12 +336,23 @@ export function outrun(x, s) {
             t += dt;
             d = Math.max(d - 40, line.project(x.player, d - 200, d + 500).d);
             const gap = d - w;
-            // It breathes: closes in on a comfortable lead, eases off when it is about to win. Never faster than the car
-            const k = gap > 620 ? 1.28 : gap > 420 ? 1.12 : gap < 130 ? 0.8 : gap < 220 ? 0.92 : 1;
+            // It breathes: far behind, where nobody sees it, it may run; close by it eases off. Standing still costs about two seconds
+            const k = gap > 560 ? 2.2 : gap > 430 ? 1.6 : gap > 330 ? 1.22 : gap > 250 ? 1.07 : gap < 70 ? 0.42 : gap < 130 ? 0.6 : gap < 200 ? 0.86 : 1;
             w += speed * k * Math.min(1, t / 1.5) * dt;
             if (gap < 210) x.bark('near');
-            const p = at();
-            x.setDark({ x: p.x, y: p.y, a: p.a, edge: 90, what: s.what, gap });
+            // The front stands behind you, on the side it is coming from, as far as your lead is long. Drawn across the road
+            // where it really is, it would reach round corners and swallow people who are well ahead
+            const from = at();
+            const you = x.player;
+            if (dist(from, you) > 40) {
+                const a = Math.atan2(you.y - from.y, you.x - from.x);
+                const turn = facing === null ? 0 : Math.atan2(Math.sin(a - facing), Math.cos(a - facing));
+                facing = facing === null ? a : facing + clamp(turn, -1.6 * dt, 1.6 * dt);
+            }
+            facing ??= from.a;
+            seen += (gap - seen) * Math.min(1, dt * 5);
+            const back = Math.max(0, seen) + 80;        // its ragged edge reaches that far out
+            x.setDark({ x: you.x - Math.cos(facing) * back, y: you.y - Math.sin(facing) * back, a: facing, edge: 90, what: s.what, gap: seen });
             if (gap < 14) return { fail: s.what };
             return d >= line.length - 50;
         },

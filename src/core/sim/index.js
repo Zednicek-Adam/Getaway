@@ -280,9 +280,12 @@ export function createSim(world, opts = {}) {
     };
     sim.calmPolice = () => sim.police.calm(false);
     // Called for every touch between two cars
-    sim.touched = (a, b, power) => {
+    sim.touched = (a, b, power, pushA, pushB) => {
         const o = a === sim.player ? b : b === sim.player ? a : null;
         if (!o || o.team !== 'police' || o.dead || sim.held || power < 40) return;
+        // Whoever drove into whom: a patrol that runs into you while you wait has only itself to blame
+        const mine = o === b ? pushA : pushB, theirs = o === b ? pushB : pushA;
+        if (sim.police.state !== 'chase' && (mine < 40 || mine < theirs)) return;
         if (sim.police.state !== 'chase') { emit({ type: 'spotted', by: o, x: o.x, y: o.y, hit: true }); sim.police.startChase(1, o); }
         sim.police.contact = true;
     };

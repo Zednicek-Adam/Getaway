@@ -11,10 +11,10 @@ plus  mains  H x W bool      True where the glow comes from the city grid (goes 
 
 ax, ay is the pixel that stands on the ground at the sprite's position.
 
-save_atlas writes four files the game loads together:
-  name.png    color
-  name_n.png  r = nx, g = ny (0..255 for -1..1), b = z, a = 128 + 122 * gloss (255 = water)
-  name_e.png  rgb = glow, a = 255 mains, 128 own power
+save_atlas writes four files the game loads together, the pictures as lossless WebP:
+  name.webp    color
+  name_n.webp  r = nx, g = ny (0..255 for -1..1, in steps of 8), b = z, a = 128 + 122 * gloss (255 = water)
+  name_e.webp  rgb = glow, a = 255 mains, 128 own power
   name.json   {"size": [w, h], "frames": {"name": [x, y, w, h, ax, ay], ...}}
 """
 import json
@@ -70,8 +70,27 @@ def _pack(items, width, pad):
     return out, y + shelf + pad
 
 
-def save_atlas(name, sprites, width=2048, pad=1, out=OUT, max_height=4096):
-    """sprites: {frame name: Sprite}. One page per call; split by calling twice."""
+def write_page(path, page):
+    # exact: keep the colour under transparent pixels, the lighting reads it
+    Image.fromarray(page, 'RGBA').save(path, 'WEBP', lossless=True, exact=True, quality=100, method=6)
+
+
+def coarse(page):
+    """Normals in steps of 8: the light falls in bands anyway, and the file is a third smaller."""
+    page = page.copy()
+    page[..., :2] = np.clip(np.round((page[..., :2].astype(np.int32) - 128) / 8) * 8 + 128, 0, 255)
+    return page
+
+
+def list_atlases(out=OUT):
+    """index.json saves the game from guessing how many pages there are."""
+    names = sorted(f[:-7] for f in os.listdir(out) if f.endswith('_n.webp'))
+    with open(os.path.join(out, 'index.json'), 'w', encoding='utf-8') as f:
+        json.dump({'atlases': names}, f, separators=(',', ':'))
+
+
+def save_atlas(name, sprites, width=2048, pad=1, out=OUT, max_height=4096, flat=False):
+    """sprites: {frame name: Sprite}. One page per call; split by calling twice. flat: color only, for the interface."""
     os.makedirs(out, exist_ok=True)
     places, height = _pack(list(sprites.items()), width, pad)
     if height > max_height:
@@ -85,8 +104,11 @@ def save_atlas(name, sprites, width=2048, pad=1, out=OUT, max_height=4096):
         for page, layer in zip(pages, s.layers()):
             page[y:y + s.h, x:x + s.w] = layer
         frames[key] = [x, y, s.w, s.h, int(s.ax), int(s.ay)]
-    for suffix, page in zip(('', '_n', '_e'), pages):
-        Image.fromarray(page, 'RGBA').save(os.path.join(out, f'{name}{suffix}.png'), optimize=True)
+    write_page(os.path.join(out, f'{name}.webp'), pages[0])
+    if not flat:
+        write_page(os.path.join(out, f'{name}_n.webp'), coarse(pages[1]))
+        write_page(os.path.join(out, f'{name}_e.webp'), pages[2])
+        list_atlases(out)
     with open(os.path.join(out, f'{name}.json'), 'w', encoding='utf-8') as f:
         json.dump({'size': [width, height], 'frames': dict(sorted(frames.items()))}, f, separators=(',', ':'))
     return frames

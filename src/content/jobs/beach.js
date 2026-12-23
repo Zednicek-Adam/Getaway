@@ -67,11 +67,6 @@ export default [
                 say: [['sol', 'Take it straight and fast. Then think about something nice.']],
                 bark: [['count', 'sol', 'Smooth. The seagull is impressed.', 'happy']],
             },
-            {
-                do: 'collect', text: 'Bring in his crab pots', what: 'crate', label: 'pots', watch: false, items: [pier(850, 340), pier(930, 420), pier(850, 640), pier(780, 560)],
-                say: [['sol', 'He says no. First his crab pots, then he leaves. I tried.']],
-                bark: [['count', 'sol', 'One crab. Angry.', 'happy'], ['count', 'sol', 'Empty. That one is a shoe.'], ['count', 'sol', 'Two crabs. They are holding hands.', 'happy']],
-            },
             { do: 'pickup', text: 'Pick up Mr. Finn', at: pier(830, 500), who: 'beach_2', watch: false, say: [['sol', 'Fine, he says. He wants to finish his cast first. There, finished.']] },
             {
                 do: 'goto', text: "Jump back, drive to his sister's", at: [7, 2, 'road2'], watch: false,
@@ -80,11 +75,8 @@ export default [
             },
             { do: 'say', lines: [['sol', 'Ah. He forgot his fish.', 'worried'], ['sol', 'And his hat. And his teeth. She wants to see the teeth first.']] },
             {
-                do: 'stunt', text: 'Back to the pier, jump again', ramps: [pier(664, 360)], time: 50, fail: 'The pier went under', watch: false,
-                say: [['voice', 'Tonight the pier is closed. Tomorrow it will be sea.', 'happy']], bark: [['count', 'sol', 'The whole pier just moved. That is new.', 'worried']],
-            },
-            {
-                do: 'collect', text: 'Grab the fish, the hat and the teeth', what: 'box', label: 'things', items: [pier(850, 420), pier(810, 540), pier(850, 640)], time: 25, fail: 'The pier went under', watch: false,
+                do: 'collect', text: 'Grab the fish, the hat and the teeth', what: 'box', label: 'things', items: [pier(850, 420), pier(810, 540), pier(850, 640)], time: 60, fail: 'The pier went under', watch: false,
+                say: [['voice', 'Tonight the pier is closed. Tomorrow it will be sea.', 'happy']],
                 bark: [['count', 'sol', 'That is the fish. His name is Gerald.', 'happy'], ['count', 'sol', 'Hat.'], ['count', 'sol', 'Teeth. Do not look in the box.']],
             },
             {
@@ -223,7 +215,19 @@ export default [
                 say: [['sol', 'A tour bus. The tourists stayed on it. They paid extra.', 'happy']],
                 bark: [['count', 'sol', 'Flag! That is the whole flag! She is standing up!', 'happy']],
             },
-            { do: 'goto', text: 'Meet Dolores at the breaker', at: 'breaker', watch: false },
+            {
+                do: 'pickup', text: 'Pick up Aunt Dolores', at: avenue(440, 512), who: 'old_1', watch: false,
+                say: [['sol', 'She wants to see it from the inside. She is bringing the chair.', 'worried']],
+            },
+            {
+                do: 'stunt', text: 'Jump over all of it with Dolores', ramps: [avenue(736, 512)], air: 0.75, watch: false,
+                spawn: [
+                    { kind: 'taxi', at: { ...avenue(790, 512), a: DOWN }, fixed: true }, { kind: 'tourbus', at: { ...avenue(820, 512), a: DOWN }, fixed: true },
+                    { kind: 'tourbus', at: { ...avenue(852, 512), a: DOWN }, fixed: true }, { kind: 'taxi', at: { ...avenue(882, 512), a: DOWN }, fixed: true },
+                ],
+                bark: [['count', 'sol', 'She screamed all the way over. She says that was the car.', 'happy']],
+            },
+            { do: 'drop', text: 'Drive Dolores back to her flag', at: 'breaker', who: 'old_1', watch: false },
         ],
         outro: [['sol', 'She says it was fine. That is the nicest thing she has said since 1974.', 'happy']],
         reward: { paint: 'sherbet' },

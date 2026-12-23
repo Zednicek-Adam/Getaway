@@ -163,7 +163,15 @@ export function createView(world, art) {
         const trail = title ? null : missions?.trail;
         view.trail = trail && trail.length > 1 ? trail : null;
         const dark = missions?.dark;
-        view.dark = dark ? { x: dark.x, y: dark.y, a: dark.a, edge: dark.edge, kind: dark.what ?? 'dark' } : null;
+        view.dark = null;
+        if (dark && p) {
+            // With a good lead its fringe licks the edge of the screen, whatever shape that has; from there it comes closer
+            const c = -Math.cos(dark.a), s = -Math.sin(dark.a);
+            const hw = (size?.w ?? 640) / 2 / cam.zoom, hh = (size?.h ?? 360) / 2 / cam.zoom;
+            const edge = Math.max(40, Math.min(c ? (cam.x + Math.sign(c) * hw - p.x) / c : 1e9, s ? (cam.y + Math.sign(s) * hh - p.y) / s : 1e9));
+            const back = 64 + edge * Math.min(1.5, dark.gap / 460);
+            view.dark = { x: p.x + c * back, y: p.y + s * back, a: dark.a, edge: dark.edge, kind: dark.what ?? 'dark' };
+        }
         view.focus = title || !p ? null : { x: p.x + p.vx * lag, y: p.y + p.vy * lag };
         return view;
     };

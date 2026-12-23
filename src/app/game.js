@@ -78,7 +78,7 @@ export async function createGame({ canvas, root, base }) {
     function newSession(save) {
         sim = createSim(world, { seed: 5, steering: ui.settings.steering === 'classic' ? 'classic' : 'direct' });
         missions = createMissions({ sim, world, jobs: JOBS, save });
-        effects = createEffects({ sim, fx: renderer.fx, audio, camera, controls, world });
+        effects = createEffects({ sim, missions, fx: renderer.fx, audio, camera, controls, world });
         director.attach?.({ sim, missions });
         renderer.fx.clear();
         camera.snap(sim.player);

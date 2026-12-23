@@ -655,6 +655,25 @@ def roof():
     im.save(os.path.join(OUT, 'roof.png'))
 
 
+def app_icon():
+    """The bulb of the logo, shining on the night: the browser tab and the phone's home screen."""
+    bulb = Image.open(os.path.join(OUT, 'logo.png')).convert('RGBA').crop((150, 48, 166, 68))
+    n = 24
+    im = Image.new('RGBA', (n, n), INK[1])
+    for r, c in ((12.5, INK[2]), (11.5, GOLD[0]), (10, GOLD[1])):
+        for y in range(n):
+            for x in range(n):
+                d = ((x - 11.5) ** 2 + (y - 10) ** 2) ** 0.5
+                if d < r:
+                    im.putpixel((x, y), c)
+    im.alpha_composite(bulb, (4, 2))
+    root = os.path.dirname(os.path.dirname(OUT))
+    im.resize((96, 96), Image.NEAREST).save(os.path.join(root, 'favicon.png'), optimize=True)
+    big = Image.new('RGBA', (192, 192), INK[1])
+    big.paste(im.resize((168, 168), Image.NEAREST), (12, 12))
+    big.convert('RGB').save(os.path.join(root, 'icon-192.png'), optimize=True)
+
+
 if __name__ == '__main__':
     os.makedirs(OUT, exist_ok=True)
     icons()
@@ -665,5 +684,6 @@ if __name__ == '__main__':
     small_car()
     big_unknown()
     roof()
+    app_icon()
     for f in sorted(os.listdir(OUT)):
         print(f, Image.open(os.path.join(OUT, f)).size, os.path.getsize(os.path.join(OUT, f)))
