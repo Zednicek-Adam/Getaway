@@ -28,6 +28,7 @@ export function pause(data, ctx) {
             h('div.column', null, h('h1', null, t('Paused')), h('nav.list', null,
                 item('Resume', go('resume')),
                 data.map !== false && item('Map', go('map')),
+                data.garage && item('Garage', go('garage')),
                 data.job && item('Restart job', go('restart')),
                 item('How to play', () => ctx.open('welcome', { again: true })),
                 item('Settings', () => ctx.open('settings')),

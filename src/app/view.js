@@ -34,6 +34,8 @@ export function createView(world, art) {
     const sprite = (o) => { const s = sprites[used] ?? (sprites[used] = {}); used++; for (const k of ['p1', 'p2', 'glow', 'tint', 'sort', 'shadow', 'flip', 'mains', 'z']) s[k] = undefined; return Object.assign(s, o); };
     const light = (o) => { const l = lights[lit] ?? (lights[lit] = {}); lit++; for (const k of ['a', 'cone', 'soft', 'pair', 'shadow', 'halo']) l[k] = undefined; return Object.assign(l, o); };
 
+    // What you are carrying rides on the roof
+    const CARGO = { fuse: 'pickup_fuse', battery: 'pickup_battery', part: 'pickup_part', seed: 'pickup_seed', plans: 'pickup_plans', reel: 'pickup_reel', dog: 'pickup_dog_0', crate: 'crate', ladle: 'ladle', logs: 'logs', coil: 'coil', tyres: 'tyres', fish: 'crate', champagne: 'crate' };
     const shape = { car: { w: 36, h: 22 }, person: { w: 11, h: 6 }, item: { w: 13, h: 6 } };
 
     function paints(car) {
@@ -92,6 +94,10 @@ export function createView(world, art) {
                 intensity: isPlayer ? 1.7 : police ? 1.5 : 0.95, cone: police ? c.cone.half : 0.36, pair: c.spec.width * 0.62,
             });
             light({ x: c.x - dx * (nose + 3), y: c.y - dy * (nose + 3), z: 6, color: TAIL, radius: c.braking ? 62 : 40, intensity: c.braking ? 1.15 : 0.6 });
+        }
+        if (isPlayer && c.cargo) {
+            const back = c.spec.length > 44 ? c.spec.length * 0.2 : 3;
+            sprite({ atlas: 'props', frame: CARGO[c.cargo] ?? 'pickup_box', x: c.x - dx * back, y: c.y - dy * back, z: z + c.spec.height - 1, sort: 12, mains: 0, glow: 1 });
         }
         if (drone && !off) light({ x: c.x, y: c.y, z: 22, color: COLD, radius: 62, intensity: 1.1 });
         if (beacon) light({ x: c.x, y: c.y, z: 18, color: c.kind === 'rook' ? RED : b ? BLUE : RED, radius: 135, intensity: c.kind === 'rook' ? (b ? 1.5 : 0.2) : 1.25 });

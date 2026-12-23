@@ -73,6 +73,7 @@ export async function createGame({ canvas, root, base }) {
     let wayTrail = null;
     let wayT = 0;
     let failing = false;
+    let sungFor = -1;
 
     function newSession(save) {
         sim = createSim(world, { seed: 5, steering: ui.settings.steering === 'classic' ? 'classic' : 'direct' });
@@ -150,7 +151,9 @@ export async function createGame({ canvas, root, base }) {
         const from = {};
         for (const j of JOBS) if (j.reward?.car) from[j.reward.car] = j.title;
         const paints = owned.map((p) => ({ ...p, color1: p.color1 ?? art.paint[g.car]?.[0] ?? '#e04a34', color2: p.color2 ?? art.paint[g.car]?.[1] ?? '#f7e4c0' }));
+        audio.music.track('garage');
         const action = await page('garage', { owned: g.cars, paints, car: g.car, paint: g.paint ?? 'factory', from });
+        audio.music.track(null);
         if (action.type !== 'drive') return;
         g.choose(action.car, action.paint === 'factory' ? null : action.paint);
         store();
@@ -225,8 +228,11 @@ export async function createGame({ canvas, root, base }) {
             failing = false;
             if (what === 'leave') missions.abort(); else { missions.retry(); camera.snap(sim.player); }
         },
+        start() { audio.music.sting('job'); },
         lit(e) {
-            audio.music.sting(e.region ? 'region' : 'lit');
+            // The job may have switched the block on a little before its last line; one fanfare is enough
+            if (sungFor !== e.block) audio.music.sting(e.region ? 'region' : 'lit');
+            sungFor = e.block;
             waypoint = waypoint?.i === e.block ? null : waypoint;
         },
         async done(e) {
@@ -236,6 +242,7 @@ export async function createGame({ canvas, root, base }) {
             const b = world.blocks[e.block];
             const info = { title: e.title, block: blockXY(e.block), name: b.name, lit: e.lit, car: reward.car, paint: reward.paint ? PAINT[reward.paint] : undefined };
             info.block = [info.block.bx, info.block.by];
+            if (reward.car) { const c = art.paint[reward.car]; if (c) info.paint = { color1: c[0], color2: c[1] }; }
             if (reward.car || reward.paint) { stopped += 1; await ui.done(info); stopped -= 1; } else ui.done(info);
         },
         save() { store(); },
@@ -288,7 +295,7 @@ export async function createGame({ canvas, root, base }) {
         const region = REGIONS[regionOfBlock(sim.block % GRID, Math.floor(sim.block / GRID))];
         audio.listener.x = camera.view.x; audio.listener.y = camera.view.y;
         const still = director.active || missions.state === 'talk';
-        audio.engine.set({ on: mode === 'play' && !stopped && !p.dead, speed: p.speed / p.spec.speed, load: Math.hypot(input.mx, input.my), boost: p.boosting, skid: fxState.skid, kind: p.kind, quiet: still });
+        audio.engine.set({ on: mode === 'play' && !stopped && !p.dead, speed: p.speed / p.spec.speed, load: Math.hypot(input.mx, input.my), boost: p.boosting, skid: fxState.skid, surface: fxState.surface, kind: p.kind, quiet: still });
         let siren = 0, sx = 0, sy = 0;
         for (const c of sim.cars) if (c.siren && !c.dead && !c.disabled) { const d = Math.hypot(c.x - p.x, c.y - p.y), k = Math.max(0, 1 - d / 900); if (k > siren) { siren = k; sx = c.x; sy = c.y; } }
         audio.siren(mode === 'play' ? siren : 0, sx, sy);
@@ -381,6 +388,8 @@ export async function createGame({ canvas, root, base }) {
             const job = JOBS.find((j) => j.id === id);
             const before = [...litBefore(blockIndex(...job.block))].map((b) => jobAt.get(b)?.id).filter(Boolean);
             newSession({ v: 1, done: lit ? before : [], used: ['drive', 'boost'], cars: ['wren'], paints: [], car: 'wren', paint: null, regions: [], called: [] });
+            const ring = world.blocks[blockIndex(...job.block)].spots[typeof job.ring === 'string' ? job.ring : 'job'];
+            if (ring && !job.start) sim.setPlayer('wren', { x: ring.x, y: ring.y, a: ring.a });
             play();
             missions.start(id);
         },

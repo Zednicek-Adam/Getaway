@@ -1,5 +1,8 @@
 // What happens in the city, turned into sound, sparks and a shaking camera.
 import { LIT } from '../core/constants.js';
+import { groundAt } from '../core/world/query.js';
+import { G } from '../core/world/types.js';
+import { REGIONS, regionOfBlock } from '../content/regions.js';
 
 const GLASS = /phonebox|newsstand|skidlight|slot|vossbox|bin/, METAL = /barrel|hydrant|mailbox|sign|cart|winch|coil|cone/, SOFT = /bush|snowpile|glowflower|cactus|flower/;
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
@@ -9,6 +12,16 @@ export function createEffects({ sim, fx, audio, camera, controls, world }) {
     let skid = 0;
     let boostT = 0;
     let smokeT = 0;
+
+    // What is under the wheels, as far as the ears and the dust care
+    const ground = (x, y) => {
+        const g = groundAt(world, x, y);
+        if (g === G.ICE) return 'ice';
+        if (g === G.SAND) return 'sand';
+        const r = REGIONS[regionOfBlock(Math.floor(x / 1024), Math.floor(y / 1024))]?.id;
+        if (g === G.LOT || g === G.GRASS || g === G.PATH) return r === 'frost' ? 'snow' : r === 'desert' ? 'sand' : 'dirt';
+        return 'road';
+    };
 
     const near = (e) => Math.abs(e.x - sim.player.x) < 460 && Math.abs(e.y - sim.player.y) < 320;
 
@@ -40,8 +53,8 @@ export function createEffects({ sim, fx, audio, camera, controls, world }) {
             if (!near(e)) return;
             fx.skid(e.x, e.y, e.a, clamp(e.power ?? 0.6, 0.2, 1), `${e.car.id}:${e.wheel}`);
             if (e.car === sim.player) skid = 0.12;
-            const surface = sim.surface?.(e.x, e.y);
-            if (Math.random() < 0.35) fx.emit(surface === 'sand' ? 'dust' : surface === 'snow' || surface === 'ice' ? 'snow' : 'smoke', e.x, e.y, { n: 1 });
+            const surface = ground(e.x, e.y);
+            if (Math.random() < 0.35) fx.emit(surface === 'sand' || surface === 'dirt' ? 'dust' : surface === 'snow' || surface === 'ice' ? 'snow' : 'smoke', e.x, e.y, { n: 1 });
         },
         boost() { audio.play('boost'); camera.kick(0.1); controls.rumble(0.35, 140); },
         boostEmpty() { audio.play('boost_empty'); },
@@ -129,7 +142,7 @@ export function createEffects({ sim, fx, audio, camera, controls, world }) {
                     if (c.dead || c.health < c.maxHealth * 0.35) fx.emit(c.dead && Math.random() < 0.4 ? 'flame' : 'smoke', c.x + Math.cos(c.a) * 8, c.y + Math.sin(c.a) * 8, { n: 1, z: 10 });
                 }
             }
-            return { skid: skid > 0 ? 1 : 0, powered: sim.blocks[sim.block] === LIT };
+            return { skid: skid > 0 ? 1 : 0, surface: ground(p.x, p.y), powered: sim.blocks[sim.block] === LIT };
         },
     };
 }

@@ -50,7 +50,7 @@
 
 /* Things switch on, they do not fade */
 @keyframes flick { 0% { opacity: 0; } 12% { opacity: 1; } 24% { opacity: .15; } 34% { opacity: .9; } 46% { opacity: .4; } 58%, 100% { opacity: 1; } }
-@keyframes settle { from { transform: translateY(calc(var(--u) * 3)); } to { transform: none; } }
+@keyframes settle { from { translate: 0 calc(var(--u) * 3); } to { translate: 0 0; } }
 @keyframes appear { from { opacity: 0; } to { opacity: 1; } }
 
 /* Text straight on the picture: a hard ink edge so it reads on snow and on asphalt */

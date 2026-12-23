@@ -754,7 +754,8 @@ export function createMissions({ sim, world, jobs, save = null }) {
         }
         const inside = rings.find((r) => dist(r, p) < 46);
         if (!inside) armed = true;
-        else if (armed && sim.police.state === 'calm' && (inside.story || p.speed < 150)) start(inside.job.id);
+        // A ring always works: whoever is after you gives up when the job begins
+        else if (armed && (inside.story || p.speed < 150)) start(inside.job.id);
     }
 
     // A quiet place to wake up after a crash between jobs
