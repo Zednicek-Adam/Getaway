@@ -18,8 +18,11 @@ Every region has one piece in three layers that run from one clock:
 | Layer | When you hear it |
 | --- | --- |
 | `bed` | always |
-| `lit` | where the lights are back on |
-| `chase` | in a race, a chase or with the police behind you |
+| `lit` | in the city always, a little lower with the police about. Indoors when a guard gets suspicious |
+| `chase` | with the police behind you |
+
+`heist` plays inside banks and `prison` in Stonegate. They have the same three
+layers, and there `chase` means the alarm is on.
 
 `title`, `garage`, `boss`, `finale` and `dawn` are single tracks. The short
 fanfares are in `songs/stings.py`. `src/audio/music.js` does the mixing.
@@ -30,6 +33,6 @@ the recipes in `src/audio/`.
 ## The two older tracks
 
 `original/` keeps the theme and the gameplay loop of the first Getaway: the
-[Strudel](https://strudel.cc) sources and the exported audio. Blackout does not
+[Strudel](https://strudel.cc) sources and the exported audio. The game does not
 play them. Paste a `.strudel` file into the editor at strudel.cc to hear or
 change it.

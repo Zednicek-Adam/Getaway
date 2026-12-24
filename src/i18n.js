@@ -34,10 +34,15 @@ function counted(book, str) {
     return line.replace(/#/g, () => numbers.shift() ?? '');
 }
 
-// t('{n} of {of} lit', {n: 3, of: 81})
+// Lines somebody asked for that have no translation: tests and dev tools read this
+export const missed = new Set();
+
+// t('{n} at home', {n: '$300'})
 export function t(str, vars) {
     if (str === null || str === undefined) return '';
     const book = BOOKS[language];
-    const line = (book && (book[str] ?? counted(book, String(str)))) || String(str);
+    const found = book && (book[str] ?? counted(book, String(str)));
+    if (book && !found) missed.add(String(str));
+    const line = found || String(str);
     return vars ? line.replace(/\{(\w+)\}/g, (all, k) => (k in vars ? vars[k] : all)) : line;
 }

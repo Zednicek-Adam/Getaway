@@ -1,111 +1,129 @@
-# Getaway: Blackout
+# Getaway: Dead Broke
 
-A 2D pixel driving game that runs in the browser. Victor Voss has switched the
-city off and locked your sister June at the top of his tower. Bring the light
-back, block by block, and get her out.
+A top-down pixel game that runs in the browser. Ray drives the number nine bus
+and cannot pay the rent. So he robs the bank that sent the letter.
 
 **Play it:** https://zednicek-adam.github.io/Getaway/
 
-![A block of the Neon Strip coming back on](docs/screenshots/lights-on.webp)
+![Inside the first bank, behind the guard's back](docs/screenshots/bank.webp)
 
 | | |
 | --- | --- |
-| ![Title](docs/screenshots/title.webp) | ![Old Town with its lights back on](docs/screenshots/old-town.webp) |
-| ![Sneaking past patrols at the Docks](docs/screenshots/docks.webp) | ![A race on the Neon Strip](docs/screenshots/neon.webp) |
-| ![An ambulance to protect in Frosthill](docs/screenshots/frosthill.webp) | ![The map: one window for every block](docs/screenshots/map.webp) |
+| ![Title](docs/screenshots/title.webp) | ![Old Town](docs/screenshots/old-town.webp) |
+| ![Three stars on the way home](docs/screenshots/chase.webp) | ![The alarm is on](docs/screenshots/alarm.webp) |
+| ![Stonegate Prison at night](docs/screenshots/prison.webp) | ![Voss Tower](docs/screenshots/tower.webp) |
+| ![Neon Strip](docs/screenshots/neon.webp) | ![The map](docs/screenshots/map.webp) |
 
 ## How it plays
 
-The city is a 9 × 9 grid of blocks in nine regions. Every block has one job. Do
-it and the block's lamps, windows and signs come back on, and the blocks next
-to it open. Forty-six blocks tell the story. The other 35 are side jobs, and
-many of them pay in cars and paint.
+**In the car** you steer like in Pac-Man. The car keeps to the middle of the
+street and turns at the next corner you ask for. Pick up change, stop money
+trucks, and shake off the police by turning corners until they lose sight of
+you. Up to five stars.
 
-There is always one gold line on the road, and it leads to the next thing to do.
+**Stop in front of a bank and you go in on foot.** Now you can walk anywhere.
+Guards have a cone of torchlight and ears. Walk round them, knock them out from
+behind, hide in a locker, or shoot, which everybody hears. Take the keycard,
+crack the safe, start the drill, carry the bags to the car. When the alarm goes
+off you have until the police arrive.
 
-The game teaches one thing at a time, while you drive:
+**Half way through, it goes wrong**, and Ray wakes up in Stonegate. There is a
+timetable, there are searches, and there are three ways out. You need to find
+and swap for the things each of them takes.
 
-| Region | What is new there |
-| --- | --- |
-| Old Town | driving, boost, shaking off the police |
-| The Docks | lights off to hide |
-| Frosthill | sliding on ice, towing |
-| The Foundry | the pulse, which stops every engine near you |
-| Neon Strip | racing |
-| Sunset Beach | jumps |
-| Dustbowl | convoys and ramming |
-| The Gardens | sneaking through mazes |
-| Downtown | everything at once |
+The story has 13 chapters. Each of the nine districts has a bank you can rob
+again and again, and the money buys cars, paint and upgrades for the car and for
+Ray. The districts open as the story goes on.
 
-There is no money, no fuel and no lives. If a job goes wrong you start again
-from its last checkpoint.
+The game explains one key at a time, when you first need it.
 
 ## Controls
 
 | | Keyboard | Gamepad | Touch |
 | --- | --- | --- | --- |
-| Drive | WASD or arrows | left stick | left thumb, anywhere |
-| Boost | Space | A or right trigger | the big button |
-| Lights | E | X | lamp button |
-| Pulse | Q or F | B | ring button |
-| Map | M or Tab | Y | tap the small map |
+| Drive, walk | arrows or WASD | left stick or D-pad | left thumb, anywhere |
+| Nitro, run | Space | A or right trigger | the big button |
+| Do it: stop, open, take, knock out | E | X | the hand button |
+| Bomb in the car, gun on foot | Q or F | B | the bomb or gun button |
+| Map, or the ways out in prison | M or Tab | Y | tap the small map |
 | Pause | Esc or P | Menu | pause button |
 
-The car goes where you point. If you would rather steer it like a car, choose
-*Classic* steering in the settings, where you will also find text size, reduced
-flashing, screen shake, light quality and the language (English or Spanish).
-Progress is saved in the browser.
+The settings have text size, reduced flashing, screen shake, light quality and
+the language (English or Spanish). The browser saves your progress at every
+checkpoint.
 
 ## Running it
 
 ```bash
 npm install
 npm run dev      # http://localhost:5173/Getaway/
-npm test         # about two minutes: a bot drives every job
+npm test         # a few seconds: a robot plays the whole story without a browser
 npm run build
 ```
 
-`http://localhost:5173/Getaway/?job=neon3` starts one job at its ring. The ids
-are in `src/content/jobs/`. The pages in `dev/` show the renderer, the
-interface, the films and the sound on their own (`/Getaway/dev/render.html` and
-so on); they are not part of the build.
+Two addresses save time while you work on something:
+
+- `/Getaway/?chapter=docks&step=2` starts a chapter, at a step if you like. The
+  ids are in `src/content/story/`.
+- `/Getaway/?room=bank_old&gun=1` starts inside a room. The ids are in
+  `src/content/rooms/`.
+
+The pages in `dev/` show the renderer, the interface, the films and the sound on
+their own (`/Getaway/dev/render.html` and so on). The build leaves them out.
 
 ## How it is built
 
-There is no engine and no framework, only JavaScript modules, WebGL 2 and
-Vite.
+There is no engine and no framework, only JavaScript modules, WebGL 2 and Vite.
 
 ```text
 src/
-├── core/       # the game without a picture: city, cars, police, job engine, a bot that can play it
-├── content/    # the 81 jobs, the films, regions, characters, cars, paints
-├── render/     # WebGL 2: every sprite has normals, heights and glow, so lamps and headlights light it
-├── cinema/     # plays the films, in the city or in painted scenes
-├── ui/         # HUD, dialogue, menus, map, garage, touch controls
-├── audio/      # engine, sirens, effects and ambience made in the browser; music in layers
-├── i18n/       # Spanish
-└── app/        # puts it all together, one frame at a time
+├── core/city/   # streets, grid steering, traffic, police. No pictures
+├── core/foot/   # rooms, guards, doors, bags, prison. No pictures
+├── content/     # chapters, films, rooms, places, cars, upgrades
+├── story/       # walks through the chapters one step at a time
+├── render/      # WebGL 2: every sprite has normals, heights and glow, so lamps and headlights light it
+├── cinema/      # plays the films
+├── ui/          # HUD, dialogue, menus, map, garage, touch controls
+├── audio/       # engine, sirens and effects made in the browser; music in layers
+├── i18n/        # Spanish
+└── app/         # puts it all together, one frame at a time
 tools/
-├── art/        # Python that draws every sprite, portrait and scene into public/art
-├── music/      # Python that writes and renders the soundtrack into public/audio/music
-└── strings.mjs # lists lines that have no Spanish yet
+├── art/         # Python that draws every sprite, portrait and scene into public/art
+├── music/       # Python that writes and renders the soundtrack
+└── check_rooms.mjs   # is every room whole, and can a robot get through it?
 ```
 
-`core` never touches the page, so the tests run whole jobs, and the whole
-story, without a browser.
+Neither half of `core` touches the page, so the tests can play every room and the whole
+story without a browser.
 
-- [docs/DESIGN.md](docs/DESIGN.md): what the game is, and what was left out on purpose
-- [docs/JOBS.md](docs/JOBS.md): how to write a job
-- [docs/ART.md](docs/ART.md): palette, sizes and rules for the art
-- [docs/CONTRACTS.md](docs/CONTRACTS.md): what the parts expect from each other
-- [tools/music/README.md](tools/music/README.md): the soundtrack
+### Adding a room
+
+A room is two pictures made of letters, one for walls and floors and one for
+what stands on them. Copy `src/content/rooms/bank_old.js`, draw your own, add it
+to `rooms/index.js` and run:
+
+```bash
+node tools/check_rooms.mjs bank_old
+```
+
+It tells you which row is too short, what stands in a wall and what nobody can
+reach. Then it sends in a robot ten times. The letters are listed at the top of
+`src/core/foot/map.js`.
+
+### Adding a chapter
+
+A chapter is a list of steps such as `{ drive: 'bakery' }`, `{ say: [...] }` or
+`{ heist: 'bank_old' }`. All of them are listed at the top of
+`src/story/campaign.js`.
 
 ### Drawing the art again
 
 ```bash
 pip install numpy pillow
-python tools/art/buildings.py    # also ground, props, vehicles, people, portraits, scenes, ui
+python tools/art/inside.py    # also ground, buildings, props, vehicles, people, portraits, scenes, ui
 ```
+
+The soundtrack has [its own page](tools/music/README.md).
 
 ## Deployment
 
