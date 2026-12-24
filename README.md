@@ -10,9 +10,9 @@ and cannot pay the rent. So he robs the bank that sent the letter.
 | | |
 | --- | --- |
 | ![Title](docs/screenshots/title.webp) | ![Old Town](docs/screenshots/old-town.webp) |
-| ![Three stars on the way home](docs/screenshots/chase.webp) | ![The alarm is on](docs/screenshots/alarm.webp) |
-| ![Stonegate Prison at night](docs/screenshots/prison.webp) | ![Voss Tower](docs/screenshots/tower.webp) |
-| ![Neon Strip](docs/screenshots/neon.webp) | ![The map](docs/screenshots/map.webp) |
+| ![After Vince through the Neon Strip](docs/screenshots/chase.webp) | ![The alarm is on](docs/screenshots/alarm.webp) |
+| ![Roll call in Stonegate Prison](docs/screenshots/prison.webp) | ![Voss Tower](docs/screenshots/tower.webp) |
+| ![Beating the clock round the Neon Strip](docs/screenshots/neon.webp) | ![The map](docs/screenshots/map.webp) |
 
 ## How it plays
 
