@@ -454,6 +454,65 @@ def moss(m, o):
     return f.out
 
 
+# --- Ray: nobody in particular, two months behind on the rent
+
+def _street(p, d, m, l):
+    p.flat(p.rect(0, 0, 96, 96), m)
+    p.flat(p.rect(0, 0, 30, 96), d)
+    p.flat(p.rect(64, 0, 96, 96), d)
+    for y in (16, 34, 52):
+        for x in (6, 18, 70, 83):
+            p.flat(p.rect(x, y, x + 6, y + 9), l if (x * 7 + y) % 5 else c('gold', 2))
+
+
+@person('old', ['gold', 'rust', 'sand'], (c('ink', 1), c('navy', 0), c('navy', 1), _street))
+def ray(m, o):
+    f = Face(m, o, 'light', cx=46, top=21, chin=69, w=.99, jaw=1.03)
+    s = f.skin
+    p = f.p
+    hair = [c('wood', 0), c('wood', 1), c('wood', 2), c('wood', 4)]
+    p.shade(p.blob([(40, 14), (27, 18), (21, 32), (23, 48), (30, 52), (40, 38)]), hair, R=9)
+    f.neck(w=10, x=-4)
+    f.put()
+    p = f.p
+    red = [c('red', 0), c('red', 1), c('red', 2), c('red', 3), c('red', 4)]
+    f.body(red, bias=.02)
+    p.flat(p.blob([(34, 77, 's'), (42, 86), (52, 100), (61, 87), (63, 77, 's'), (50, 81)]), c('ink', 7))
+    p.flat(p.line([(37, 80), (46, 86.5), (57, 84)], 1.6), c('ink', 5))
+    # the collar of a jacket somebody else wore first
+    for pts in ([(17, 86), (24, 70, 's'), (34, 71), (40, 82), (49, 100, 's'), (36, 98)], [(56, 100, 's'), (62, 87), (66, 74, 's'), (75, 73, 's'), (79, 86), (69, 100)]):
+        p.shade(p.blob(pts), red[1:], R=6)
+    p.flat(p.line([(24, 73), (33, 76), (41, 88)], 1.1), red[0])
+    p.flat(p.line([(12, 92), (17, 95)], 1.2), c('stone', 5))
+    p.flat(p.line([(13, 95.5), (17, 91.5)], 1.2), c('stone', 5))       # a darn
+    f.put()
+    p = f.p
+    f.ear(y=.51, r=4.8)
+    h = f.head()
+    f.nose(size=1.05, round_=1.05)
+    f.cheek(s[3], y=.63, r=3)
+    p.flat(p.line([(37, 51.6), (41.5, 53.2), (47, 51.8)], 1.2, .8), s[1])       # has not slept
+    p.flat(p.line([(55, 51.8), (58, 52.8), (61, 51.4)], 1.0, .7), s[1])
+    st = p.blob([(29, 55), (35, 60), (44, 62), (51, 58.5), (60, 58.5), (65, 57), (62, 67), (54, 72), (44, 71.5), (34, 66)]) & h
+    p.flat(st & (p.tone(h, 16, soft=2.2) + .06 < .56), c('wood', 3))            # stubble
+    p.flat(p.line([(50, 68.6 + o), (56, 68.6 + o)], 1.1), s[1])
+    hl = p.blob([(29, 37), (25, 44, 's'), (22, 33), (24, 21), (33, 12), (46, 9), (60, 11), (68, 18), (68, 29, 's'), (63, 25), (58, 30, 's'), (54, 24), (46, 29, 's'), (43, 24), (36, 29)])
+    f.shadow_of(hl, h, dy=2)
+    f.put()
+    f.nostril()
+    f.eyes(h=7, w=9, fw=7, iris=c('teal', 3), size=5, heavy=.5 if m == CALM else 0, y=.455)
+    f.mouth(w=14, k=.95, y=.80, x=7, low=c('brick', 5), skew=1.6 if m in (CALM, HAPPY) else 0)
+    p = f.p
+    p.shade(hl, hair, R=10, cuts=[.16, .5, .82])
+    for pts in ([(56, 12), (44, 15), (36, 25)], [(46, 10), (34, 15), (27, 28)], [(64, 15), (56, 18), (52, 23)]):
+        p.flat(p.line(pts, 1.2, .5) & hl, hair[0])
+    p.flat(p.line([(60, 14), (50, 15), (42, 20)], 1.3, .5) & hl, hair[3])
+    p.shade(p.blob([(36, 13), (33, 6), (38, 8), (41, 4), (43, 11)]), hair, R=4)             # the bit that never lies down
+    f.put()
+    f.brows(y=.325, col=c('wood', 1), light=c('wood', 2), thick=3, w=11, fw=8, arch=1.5)
+    return f.out
+
+
 # --- Voss: he is lit from below, by his own cold light
 
 def _voss(p, d, m, l):

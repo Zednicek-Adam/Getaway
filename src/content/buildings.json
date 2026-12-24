@@ -1375,5 +1375,146 @@
   "tags": [
    "voss"
   ]
+ },
+ "bank_old": {
+  "region": "old",
+  "w": 8,
+  "d": 4,
+  "h": 46,
+  "look": "Voss Bank branch: pillars, BANK sign, a big eye logo",
+  "tags": [
+   "bank"
+  ]
+ },
+ "bank_docks": {
+  "region": "docks",
+  "w": 8,
+  "d": 4,
+  "h": 46,
+  "look": "Voss Bank branch: pillars, BANK sign, a big eye logo",
+  "tags": [
+   "bank"
+  ]
+ },
+ "bank_frost": {
+  "region": "frost",
+  "w": 8,
+  "d": 4,
+  "h": 46,
+  "look": "Voss Bank branch: pillars, BANK sign, a big eye logo",
+  "tags": [
+   "bank"
+  ]
+ },
+ "bank_foundry": {
+  "region": "foundry",
+  "w": 8,
+  "d": 4,
+  "h": 46,
+  "look": "Voss Bank branch: pillars, BANK sign, a big eye logo",
+  "tags": [
+   "bank"
+  ]
+ },
+ "bank_neon": {
+  "region": "neon",
+  "w": 8,
+  "d": 4,
+  "h": 46,
+  "look": "Voss Bank branch: pillars, BANK sign, a big eye logo",
+  "tags": [
+   "bank"
+  ]
+ },
+ "bank_beach": {
+  "region": "beach",
+  "w": 8,
+  "d": 4,
+  "h": 46,
+  "look": "Voss Bank branch: pillars, BANK sign, a big eye logo",
+  "tags": [
+   "bank"
+  ]
+ },
+ "bank_desert": {
+  "region": "desert",
+  "w": 8,
+  "d": 4,
+  "h": 46,
+  "look": "Voss Bank branch: pillars, BANK sign, a big eye logo",
+  "tags": [
+   "bank"
+  ]
+ },
+ "bank_garden": {
+  "region": "garden",
+  "w": 8,
+  "d": 4,
+  "h": 46,
+  "look": "Voss Bank branch: pillars, BANK sign, a big eye logo",
+  "tags": [
+   "bank"
+  ]
+ },
+ "spray": {
+  "region": "downtown",
+  "w": 7,
+  "d": 4,
+  "h": 40,
+  "look": "spray shop: open door full of colour, paint splashes, SPRAY sign",
+  "tags": [
+   "shop"
+  ]
+ },
+ "station": {
+  "region": "downtown",
+  "w": 12,
+  "d": 4,
+  "h": 44,
+  "look": "railway station: brick, canopy, big clock",
+  "tags": [
+   "landmark"
+  ]
+ },
+ "prison": {
+  "region": "desert",
+  "w": 20,
+  "d": 9,
+  "h": 60,
+  "look": "Stonegate Prison: grey walls, two towers, gate",
+  "tags": [
+   "landmark",
+   "big"
+  ]
+ },
+ "tunnel_n": {
+  "region": "downtown",
+  "w": 4,
+  "d": 2,
+  "h": 34,
+  "look": "road tunnel under the hills",
+  "tags": [
+   "landmark"
+  ]
+ },
+ "tunnel_s": {
+  "region": "downtown",
+  "w": 4,
+  "d": 3,
+  "h": 24,
+  "look": "road tunnel under the hills",
+  "tags": [
+   "landmark"
+  ]
+ },
+ "tunnel_side": {
+  "region": "downtown",
+  "w": 4,
+  "d": 3,
+  "h": 24,
+  "look": "road tunnel under the hills",
+  "tags": [
+   "landmark"
+  ]
  }
 }

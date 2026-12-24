@@ -61,6 +61,18 @@ export const BEDS = {
             return loopable(filter(b, 'lp', 1100), 1);
         },
     },
+    // A big quiet building after closing: ducts, a strip light that needs changing, a clock
+    hush: {
+        db: -36, make(r) {
+            const L = 8, b = buf(L + 1);
+            noise(b, r, { dur: 9, hold: 9, type: 'lp', f: 210, amp: 0.6 });
+            noise(b, r, { dur: 9, hold: 9, f: 640, q: 0.8, amp: 0.07 });
+            sway(b, (t) => 0.8 + 0.2 * cyc(t, L, 1));
+            tone(b, { dur: 9, hold: 9, f: 100, amp: 0.05, a: 0.01, harm: [0.7, 0.3, 0.4, 0.1, 0.2] });
+            for (let k = 0; k < 8; k++) { noise(b, r, { at: k, dur: 0.012, amp: 0.16, f: k % 2 ? 1500 : 1900, q: 3 }); tone(b, { at: k, dur: 0.03, f: k % 2 ? 620 : 760, amp: 0.05, a: 0.001 }); }
+            return loopable(b, 1);
+        },
+    },
     // The night itself: air, and a city that is not quite silent
     air: { db: -40, make(r) { const L = 8, b = buf(L + 1); noise(b, r, { dur: 9, hold: 9, type: 'lp', f: 240, amp: 0.6 }); sway(b, (t) => 0.7 + 0.3 * cyc(t, L, 2)); return loopable(b, 1); } },
 };
@@ -76,6 +88,9 @@ export const PLACES = {
     desert: { air: 0.5, crickets: 0.8, wind: 0.7, crowd: [0, 0.35] },
     garden: { air: 0.5, crickets: 1, wind: 0.2, crowd: [0, 0.25] },
     downtown: { air: 1.4, crowd: [0.05, 1], wind: 0.4 },
+    // Not regions, but somewhere to be
+    inside: { hush: 1 },
+    prison: { hush: 0.7, crowd: [0.35, 0.35], wind: 0.35 },
 };
 
 export function bedLevels(region, { rain = 0, wind = 0, lit = false } = {}) {

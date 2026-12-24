@@ -4,7 +4,7 @@ export const WEATHER = {
     drizzle: { rain: 0.3, wet: 0.7, fog: 0.1 },
     rain: { rain: 0.7, wet: 1, fog: 0.12 },
     storm: { rain: 0.95, wet: 1, fog: 0.16, wx: -0.6, thunder: 1 },
-    fog: { fog: 0.6, wet: 0.45 },
+    fog: { fog: 0.36, wet: 0.5 },
     snow: { snow: 0.6, fog: 0.08, aurora: 0.5, wx: 0.3 },
     blizzard: { snow: 1, fog: 0.5, wx: 1.1 },
     aurora: { snow: 0.2, aurora: 1, fog: 0.04, wx: 0.1 },

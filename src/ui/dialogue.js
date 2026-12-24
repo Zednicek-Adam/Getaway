@@ -160,8 +160,8 @@ export function createDialogue(root, { input, sound, talk }) {
             task.age += dt;
             const { id, codes, pad } = task;
             let doing = codes.some((c) => input.held.has(c));
-            if (id === 'drive') doing ||= Math.hypot(input.pad.stick.x, input.pad.stick.y) > 0.5 || Math.hypot(touch.mx, touch.my) > 0.4;
-            else doing ||= input.pad.pressed.has(pad) || (id === 'boost' && input.pad.pressed.has('rt')) || !!touch.now?.[id];
+            if (id === 'drive' || id === 'walk') doing ||= Math.hypot(input.pad.stick.x, input.pad.stick.y) > 0.5 || Math.hypot(touch.mx, touch.my) > 0.4 || touch.held >= 0;
+            else doing ||= input.pad.pressed.has(pad) || ((id === 'fast' || id === 'run') && input.pad.pressed.has('rt')) || !!touch.now?.[id];
             if (doing) task.held += dt;
             // Something already held when the lesson appears still gets half a second to be read
             if (doing && task.held >= task.hold && task.age > 0.5) endLesson(true);

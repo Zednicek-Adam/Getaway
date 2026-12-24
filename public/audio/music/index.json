@@ -76,6 +76,13 @@
   "beats": 3,
   "bars": 16
  },
+ "heist": {
+  "length": 34.438776,
+  "pre": 0.25,
+  "bpm": 111.5022,
+  "beats": 4,
+  "bars": 16
+ },
  "neon": {
   "length": 35.66585,
   "pre": 0.25,
@@ -87,6 +94,13 @@
   "length": 41.795918,
   "pre": 0.25,
   "bpm": 91.875,
+  "beats": 4,
+  "bars": 16
+ },
+ "prison": {
+  "length": 45.918367,
+  "pre": 0.25,
+  "bpm": 83.6267,
   "beats": 4,
   "bars": 16
  },

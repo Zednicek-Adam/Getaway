@@ -22,14 +22,11 @@ export function scale({ w, h, dpr = 1, art = 0, large = false }) {
     return { u, k, j, phone, portrait };
 }
 
-// Pixel size for the map tower (240 x 284 of them) in the room there is. A phone
-// on its side has no height to spare, so there the tower loses its roof (26)
+// Pixel size for the map (252 of them each way) in the room there is
 export function mapScale({ w, h, dpr = 1, portrait }) {
-    const roomW = portrait ? w * 0.96 : w * 0.62;
-    const roomH = portrait ? h * 0.6 : h * 0.97;
-    const tall = !portrait && h < 500 ? 262 : 288;
-    const m = Math.min(roomW / 240, roomH / tall);
-    return Math.max(1, Math.floor(m * dpr)) / dpr;
+    const roomW = portrait ? w * 0.94 : w * 0.6;
+    const roomH = portrait ? h * 0.56 : h * 0.94;
+    return Math.max(1, Math.floor(Math.min(roomW, roomH) / 252 * dpr * 2)) / dpr / 2;
 }
 
 export function clock(seconds) {
@@ -88,31 +85,22 @@ export function typeDelay(ch, next) {
 // How long an unattended line stays: long enough to read it twice as slowly as most do
 export const readingTime = (text) => 1.1 + text.length * 0.045;
 
-export const indexOf = (block) => (Array.isArray(block) ? block[1] * 9 + block[0] : block ?? -1);
-export const litCount = (states) => Array.prototype.reduce.call(states, (n, s) => n + (s === 2 ? 1 : 0), 0);
-// Never claims 100 while something is dark, or 0 once something is lit
-export function litPercent(states) {
-    const n = litCount(states);
-    if (n === 0 || n === states.length) return n === 0 ? 0 : 100;
-    return Math.min(99, Math.max(1, Math.round((n / states.length) * 100)));
-}
-
-// Place of a block inside its region (0..8) in reading order: which window picture it gets
-export const cellOf = (i) => (Math.floor(i / 9) % 3) * 3 + (i % 9) % 3;
-
 // What each lesson listens for. `codes` are KeyboardEvent.code values.
 export const LESSONS = {
-    drive: { text: 'Drive', codes: ['KeyW', 'KeyA', 'KeyS', 'KeyD', 'ArrowUp', 'ArrowLeft', 'ArrowDown', 'ArrowRight'], pad: 'stick', hold: 0.35 },
-    boost: { text: 'Boost', codes: ['Space', 'ShiftLeft', 'ShiftRight'], pad: 'a', hold: 0.12 },
-    lights: { text: 'Lights off', codes: ['KeyE'], pad: 'x', hold: 0 },
-    pulse: { text: 'Pulse', codes: ['KeyQ'], pad: 'b', hold: 0 },
+    drive: { text: 'Turn', codes: ['KeyW', 'KeyA', 'KeyS', 'KeyD', 'ArrowUp', 'ArrowLeft', 'ArrowDown', 'ArrowRight'], pad: 'stick', hold: 0 },
+    walk: { text: 'Walk', codes: ['KeyW', 'KeyA', 'KeyS', 'KeyD', 'ArrowUp', 'ArrowLeft', 'ArrowDown', 'ArrowRight'], pad: 'stick', hold: 0.3 },
+    fast: { text: 'Nitro', codes: ['Space', 'ShiftLeft', 'ShiftRight'], pad: 'a', hold: 0.12 },
+    run: { text: 'Run', codes: ['Space', 'ShiftLeft', 'ShiftRight'], pad: 'a', hold: 0.12 },
+    act: { text: 'Do it', codes: ['KeyE', 'Enter'], pad: 'x', hold: 0 },
+    bomb: { text: 'Drop a bomb', codes: ['KeyQ', 'KeyF'], pad: 'b', hold: 0 },
+    gun: { text: 'Shoot', codes: ['KeyQ', 'KeyF'], pad: 'b', hold: 0 },
     map: { text: 'Map', codes: ['KeyM', 'Tab'], pad: 'y', hold: 0 },
     pause: { text: 'Pause', codes: ['Escape'], pad: 'start', hold: 0 },
 };
 const DIRS = { up: ['KeyW', 'ArrowUp'], left: ['KeyA', 'ArrowLeft'], down: ['KeyS', 'ArrowDown'], right: ['KeyD', 'ArrowRight'] };
 
 export function lessonCodes(id, dir) {
-    if (id === 'drive' && dir) return [].concat(dir).flatMap((d) => DIRS[d]);
+    if ((id === 'drive' || id === 'walk') && dir) return [].concat(dir).flatMap((d) => DIRS[d]);
     return LESSONS[id]?.codes ?? [];
 }
 
@@ -123,10 +111,9 @@ export function lessonFor(keys) {
 }
 
 // Settings and their choices. Volumes run 0..1 in tenths.
-export const DEFAULTS = { music: 0.7, sfx: 0.9, shake: 1, steering: 'point', quality: 'auto', language: 'en', textSize: 'normal', reducedFlash: false };
+export const DEFAULTS = { music: 0.7, sfx: 0.9, shake: 1, quality: 'auto', language: 'en', textSize: 'normal', reducedFlash: false };
 export const CHOICES = {
     shake: [[0, 'Off'], [0.5, 'A little'], [1, 'Full']],
-    steering: [['point', 'Point and go'], ['classic', 'Classic']],
     quality: [['auto', 'Auto'], ['low', 'Low'], ['high', 'High']],
     textSize: [['normal', 'Normal'], ['large', 'Large']],
     reducedFlash: [[false, 'Off'], [true, 'On']],

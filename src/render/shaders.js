@@ -13,6 +13,8 @@ const COMMON = `${HEAD}
 uniform vec2 uOrg;
 uniform vec2 uRes;
 uniform float uTime;
+uniform float uTiles0;  // the world is this many tiles each way
+uniform float uBlock;   // one square of the power grid, px
 float bayer(ivec2 p) {
     p &= 3;
     int x = p.x ^ p.y;
@@ -42,7 +44,7 @@ float powerAt(int block, vec2 at, float seed) {
         if (int(uWave[i].w) == block && v < 1.) v = max(v, strike(uWave[i].z - distance(at, uWave[i].xy), seed));
     return v;
 }
-int blockAt(vec2 w) { ivec2 b = ivec2(floor(w / 1024.)); return any(lessThan(b, ivec2(0))) || any(greaterThan(b, ivec2(8))) ? -1 : b.y * 9 + b.x; }
+int blockAt(vec2 w) { ivec2 b = ivec2(floor(w / uBlock)); return any(lessThan(b, ivec2(0))) || any(greaterThan(b, ivec2(8))) ? -1 : b.y * 9 + b.x; }
 `;
 
 const SHADOW = `
@@ -76,10 +78,11 @@ void main() { gl_Position = vec4(vec2(gl_VertexID & 1, gl_VertexID >> 1) * 4. - 
 export const OCC_TILES_FS = `${HEAD}
 uniform sampler2D uHeights;
 uniform vec2 uOccOrg;
+uniform float uTiles0;
 out vec4 o;
 void main() {
     ivec2 t = ivec2(floor((uOccOrg + gl_FragCoord.xy * 4.) / 16.));
-    o = vec4(all(greaterThanEqual(t, ivec2(0))) && all(lessThan(t, ivec2(576))) ? texelFetch(uHeights, t, 0).r : 0.);
+    o = vec4(all(greaterThanEqual(t, ivec2(0))) && all(lessThan(t, ivec2(uTiles0))) ? texelFetch(uHeights, t, 0).r : 0.);
 }`;
 
 export const OCC_BOX_VS = `${HEAD}
@@ -128,8 +131,8 @@ void main() {
     ivec2 wp = ivec2(uOrg) + ivec2(gl_FragCoord.xy);
     vec2 w = vec2(wp) + .5;
     ivec2 t = wp >> 4, l = wp & 15;
-    bool inside = all(greaterThanEqual(t, ivec2(0))) && all(lessThan(t, ivec2(576)));
-    ivec2 tc = clamp(t, ivec2(0), ivec2(575));
+    bool inside = all(greaterThanEqual(t, ivec2(0))) && all(lessThan(t, ivec2(uTiles0)));
+    ivec2 tc = clamp(t, ivec2(0), ivec2(uTiles0 - 1.));
     uvec2 id = texelFetch(uIdx, tc, 0).rg;
     uint kind = texelFetch(uKind, tc, 0).r;
     vec4 c = vec4(.12, .13, .2, 1.), n = vec4(.502, .502, 0., .502), e = vec4(0.);
@@ -171,8 +174,8 @@ void main() {
     }
     if (uRain > .02 && gloss > .6) nxy += (drops(w, 17., 1.7) + drops(w + 9., 23., 1.3)) * .3 * min(1., uRain * 1.6);
     // The world ends in the dark
-    vec2 past = max(max(-w, w - 9216.), 0.);
-    if (!inside) c.rgb *= exp(-max(past.x, past.y) / 130.);
+    vec2 past = max(max(-w, w - uTiles0 * 16.), 0.);
+    if (!inside) c.rgb = mix(vec3(.035, .04, .07), c.rgb, exp(-max(past.x, past.y) / 14.));
     if (kind == 14u) {
         float flow = texture(uNoise, (w + vec2(uTime * 7., uTime * 2.)) / 128.).r;
         e.rgb *= .55 + flow * .9;
@@ -254,6 +257,19 @@ in vec2 vP; flat in vec4 vBox; flat in vec4 vColor; uniform float uColumn; out v
 void main() {
     float b = bayer(ivec2(uOrg) + ivec2(gl_FragCoord.xy));
     vec3 c = vColor.rgb;
+    if (vColor.a > 1.5) {
+        // A turn you called: two chevrons painted on the road, running the way you will go
+        if (uColumn > .5) discard;
+        int d = int(vColor.a - 1.5);
+        vec2 q = d == 0 ? vec2(vP.x, -vP.y) : d == 1 ? vec2(vP.y, vP.x) : d == 2 ? vP : vec2(vP.y, -vP.x);
+        float run = q.y + 14. - mod(uTime * 26., 13.), near2 = abs(q.x) + 0.;
+        float bar = mod(run + near2, 13.);
+        float k = (bar < 5. && near2 < 13. && abs(q.y) < 17.) ? 1. : 0.;
+        k *= step(b * .8, 1.2 - abs(q.y) / 17.);
+        if (k <= .01) discard;
+        o = vec4(c * k, 1.);
+        return;
+    }
     if (uColumn > .5) {
         // A soft shaft of light, brighter at its edges like a tube, thinning upwards
         float x = abs(vP.x);

@@ -61,7 +61,7 @@ function readSpill(image, frames) {
     return out;
 }
 
-const FAMILIES = ['buildings', 'props', 'vehicles', 'people'];
+const FAMILIES = ['buildings', 'props', 'vehicles', 'people', 'inside'];
 
 export async function loadAtlases(gl, base) {
     const pages = [];
@@ -95,7 +95,7 @@ export async function loadAtlases(gl, base) {
     if (names) await Promise.all(names.filter((n) => n === 'ground' || FAMILIES.includes(n.replace(/_\d+$/, ''))).map(load));
     else {
         const numbered = async (family) => { for (let i = 0; i < 16 && await load(`${family}_${i}`); i++); };
-        await Promise.all([load('ground'), load('props'), load('people'), numbered('buildings'), numbered('vehicles')]);
+        await Promise.all([load('ground'), load('props'), load('people'), load('inside'), numbered('buildings'), numbered('vehicles')]);
     }
 
     const missing = drawPlaceholders(families, ground);

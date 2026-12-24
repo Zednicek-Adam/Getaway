@@ -5,9 +5,7 @@ THE INTERFACE
     const ui = createUI(document.getElementById('ui'), options);
 
 options (all optional)
-    settings        saved settings, see DEFAULTS in logic.js:
-                    {music 0..1, sfx 0..1, shake 0|.5|1, steering 'point'|'classic', quality 'auto'|'low'|'high',
-                     language 'en'|'es', textSize 'normal'|'large', reducedFlash bool}
+    settings        saved settings, see DEFAULTS in logic.js
     onSetting       (key, value, settings) => {}      after every change; ui.settings always holds the current ones
     sound           (name) => {}                      'move' 'select' 'back' 'no' 'open' 'next' 'learnt' 'on'
     talk            (who) => {}                       a blip, about 16 a second while a line types out
@@ -19,53 +17,47 @@ picks its own readable size. It listens for resizes itself.
 ALWAYS THERE
     ui.device       'keys' | 'pad' | 'touch', by last use. ui.onDevice = (device) => {}
     ui.blocking     true while a screen or a waiting line is up: hold the simulation, ignore game keys
-    ui.touch        {mx, my, boost, lights, pulse}, live. ui.touch.take() returns a copy and clears the two edges: use this per tick
+    ui.touch        thumbs. ui.touch.take() -> {press: [0..3], held, mx, my, fast, act, acting, gun}: call it once per frame
     ui.loading(p)   0..1 lights the windows of the loading page, null removes it, a string shows it as an error
-    ui.update(dt)   optional: the interface runs its own frame loop
 
-DRIVING
+PLAYING
     ui.hud.show(bool)
     ui.hud.set({    any part of it, every frame if you like; the page is touched only on change
-        objective   'Drive to the garage' | ''        sub  '320 m' | ''
+        foot        bool                              inside a building: hides what belongs to the car
+        objective, sub      'Drive to the garage', '320 m'
         timer       seconds left | null               (goes coral under 10)
         progress    {n, of, label?} | {value 0..1, mark? 0..1, label?} | null     up to 10 = little windows, more = "12 / 30"
-        boost 0..1, boosting bool                     health 0..1 (shown under 1)
-        lights      true | false | null               null = not owned yet
-        pulse       0..1 | null                       null = not owned yet
-        map         bool                              true once M is taught: shows the key by the minimap
-        region      'old'...                          tints the minimap's ring
-        police      {state:'calm'|'alert'|'chase', lose 0..1, seen bool}     pass sim.police as it is
+        hearts, maxHearts, nitro 0..1, boosting bool
+        arm         {kind: 'bomb' | 'gun' | 'mask', n} | null       what Q does
+        bags        how many are in the car
+        cash, safe  the money on you, the money at home
+        heat        {stars, cool 0..1, seen} on the road | {police: seconds} inside | null
+        prompt      {text, x, y (css px), hold: 0..1 | null} | null       what E would do, over the thing itself
+        map, region the key by the minimap once M is taught; tints the ring
     })
+    ui.hud.pop(text, x, y, 'gold' | 'ice' | 'red')   a word that jumps up
     ui.minimap((ctx, r) => {})   draws one frame now. Origin in the middle, 1 unit = 1 art pixel, r = radius (35), north up. Already cleared
-    ui.hint({id:'drive'|'boost'|'lights'|'pulse'|'map', dir?:'up'|['up','right'], text?}) -> Promise<bool>   true once the player did it
-    ui.hint({keys:['Space'], text:'Boost'})      same thing the other way.   ui.hint(null) takes it away
+    ui.hint({id: a lesson in logic.js, dir?, text?}) -> Promise<bool>   true once the player did it. ui.hint(null) takes it away
     ui.bark({who, text, mood?, time?})           small line, never blocks
     ui.toast('Checkpoint')
 
 TALKING
     ui.say({who, text, mood?:'calm'|'happy'|'worried'|'angry', auto?, name?, color?}) -> Promise
-        name and colour come from characters.js. auto: goes on by itself. Voss and his machines get the cold white box.
     ui.hush()       ends the line on screen now (its promise resolves): for skipping scenes
 
 CARDS
-    ui.title({big:'THE DOCKS', small?:'Pearl', color?:'#40f2cc' | [r,g,b] 0..1, time?}) -> Promise     never blocks
-    ui.done({title:'Hot bread', block:[1,7], name?:'Baker Row', lit?:12, car?:'barge', paint?:{name,color1,color2}}) -> Promise
-        without a reward it leaves by itself after 3.4 s and does not block; with one it waits for a key
-    ui.fail({reason:'They got you.', tip?}) -> Promise<'retry' | 'leave'>
+    ui.title({big, small?, color?, time?}) -> Promise         never blocks
+    ui.tally({title, rows: [[label, '+$300', tone?], ...], total})     what the job brought. Never blocks
+    ui.prize({small: 'New car', name, text?, car?, paint?, icon?}) -> Promise      waits for a key
+    ui.fail({reason, tip?, leave?: 'Leave the job' | false}) -> Promise<'retry' | 'leave'>
 
 SCREENS   ui.screen(name, data) -> Promise<action>
-    'title'     {save: bool}                     -> {type:'start' | 'continue' | 'new'}
-    'welcome'   {}                               -> {type:'start', language}          {again:true} = from the pause menu, 'close'
-    'pause'     {job: bool, map: bool}           -> {type:'resume' | 'map' | 'restart' | 'quit'}
-    'settings'  {}   'credits' {lines?:[['A game by', '...'], ...]} (pass who made it; the default names only tools and typefaces)   'newgame' {}    -> {type:'close'}, newgame 'new' | 'back'
-        title and pause open these four (and "How to play") by themselves; you only see their final answer
-    'map'       {blocks: [81] {state 0|1|2, name, role:'story'|'side', job?: title, reward?: 'The Barge'}, by index by*9+bx,
-                 here:[bx,by], next:[bx,by] | null, waypoint?:[bx,by]}      (an index works too)
-                                                 -> {type:'waypoint', block:[bx,by], index} | {type:'close'}
-    'garage'    {owned:['wren', ...], paints:[{id, name, color1:'#rrggbb', color2?}] (the ones you own), car, paint, from?:{kei:'Clockwork'}}
-                                                 -> {type:'drive', car, paint} | {type:'close'}
-        pictures: public/art/cars_big.{webp,json}, frames named by kind; a missing one shows a grey outline
-    ui.closeAll()   drops every screen; their promises resolve with {type:'close'}
+    'title' {save}  -> start | continue | new        'welcome' {}  -> start        'pause' {map, garage, restart, leave} -> resume | map | restart | leave | quit
+    'settings'  'credits'  'newgame'                 title and pause open these by themselves
+    'map'     {picture, here, places: [...], districts: [...], next, lines}    -> {type: 'waypoint', id} | {type: 'close'}
+    'garage'  {cars, owned, paints, car, paint, cash}                 -> {type: 'drive', car, paint} | {type: 'buy', car} | {type: 'shop'} | {type: 'close'}
+    'shop'    {items: [{id, icon, name, text, level, max, price}], cash, buy: (id) => {items, cash} | null}     -> {type: 'close'}
+    ui.closeAll()   drops every screen; their promises resolve with {type: 'close'}
 
 Text goes through t(): pass English everywhere.
 */
@@ -77,19 +69,18 @@ import './base.css';
 import './hud.css';
 import './screens.css';
 import { t, setLanguage, guessLanguage } from '../i18n.js';
-import { REGIONS } from '../content/regions.js';
-import VEHICLES from '../content/vehicles.json';
 import { h, control, icon, replay } from './dom.js';
-import { scale, mapScale, indexOf, cellOf, DEFAULTS } from './logic.js';
+import { scale, mapScale, DEFAULTS } from './logic.js';
 import { createInput, moveFocus } from './input.js';
 import { createHud } from './hud.js';
 import { createDialogue } from './dialogue.js';
 import { createTouch } from './touch.js';
 import * as menus from './screens/menus.js';
 import { map } from './screens/map.js';
-import { garage, drawCar } from './screens/garage.js';
+import { plans } from './screens/plans.js';
+import { garage, shop, drawCar } from './screens/garage.js';
 
-const SCREENS = { ...menus, map, garage };
+const SCREENS = { ...menus, map, garage, shop, plans };
 const css = (c) => (Array.isArray(c) ? `rgb(${c.map((v) => Math.round(v * 255)).join(',')})` : c);
 
 export function createUI(root, options = {}) {
@@ -145,6 +136,7 @@ export function createUI(root, options = {}) {
         if (key === 'language') {
             setLanguage(value);
             touch.relabel();
+            hud.relabel();
             for (const s of stack) if (s.view.rebuildOn === 'language') s.rebuild();
         }
         if (key === 'textSize') resize();
@@ -154,7 +146,7 @@ export function createUI(root, options = {}) {
 
     // ---------------------------------------------------------------- screens
     const stack = [];
-    let doneEnd = null; // takes the job-done card away; .waits when it holds a reward
+    let doneEnd = null; // takes the prize card away; .waits while it is up
     let resting = null; // what had the focus before a screen opened
 
     function steer() {
@@ -172,7 +164,7 @@ export function createUI(root, options = {}) {
         };
         input.onBack = (key) => {
             // M closes the map and nothing else
-            if ((key === 'KeyM' || key === 'y') && top.name !== 'map') return;
+            if ((key === 'KeyM' || key === 'y') && !['map', 'plans'].includes(top.name)) return;
             if (!top.view.back) return;
             sound('back');
             top.view.back();
@@ -259,40 +251,37 @@ export function createUI(root, options = {}) {
         });
     }
 
-    function done({ title: job, block, name, lit, of = 81, car, paint }) {
+    // What the job brought, counted up line by line
+    let tallyEnd = null;
+    function tally({ title: head, rows, total }) {
+        tallyEnd?.();
+        const el = h('div.tally', { role: 'status' }, h('h1', null, t(head)),
+            h('dl', null, rows.map(([label, value, tone], i) => h(`div${tone ? `.${tone}` : ''}`, { style: { '--d': `${250 + i * 220}ms` } }, h('dt', null, t(label)), h('dd', null, value)))),
+            h('strong', { style: { '--d': `${350 + rows.length * 220}ms` } }, total));
+        cards.append(el);
+        const leave = setTimeout(() => el.classList.add('leaving'), 4300), end = setTimeout(() => tallyEnd?.(), 4650);
+        tallyEnd = () => { tallyEnd = null; clearTimeout(leave); clearTimeout(end); el.remove(); };
+    }
+
+    // Something new is yours. Waits for a key
+    function prize({ small, name, text, car, paint, icon: ic }) {
         doneEnd?.();
-        const i = Math.max(0, indexOf(block));
-        const r = REGIONS.findIndex((q) => q.rx === Math.floor((i % 9) / 3) && q.ry === Math.floor(i / 27));
-        const prize = car || paint;
         let gift = null;
         if (car) {
-            const c = h('canvas.g-car', { 'data-kind': car, 'aria-hidden': 'true' });
-            drawCar(c, car, paint ?? { color1: '#e9a936', color2: '#f7f8fb' });
-            gift = h('div.gift', null, c, h('div', null, h('small', null, t('New car')), h('h2', null, t(VEHICLES[car]?.name ?? car)), h('p.dim', null, t('In the garage whenever you want it.'))));
-        } else if (paint) {
-            gift = h('div.gift', null, h('span.swatch.on', { style: { '--c1': paint.color1, '--c2': paint.color2 ?? paint.color1 } }, h('i')), h('div', null, h('small', null, t('New paint')), h('h2', null, t(paint.name ?? paint.id))));
-        }
-        const el = h(`div.done-card${prize ? '.prize' : ''}`, { role: 'status', style: { '--key': css(REGIONS[r].key) } },
-            h('div.done-win', null, h('i.glass.dark', { style: { '--r': r, '--c': 9 } }), h('i.glass.lit', { style: { '--r': r, '--c': cellOf(i) } })),
-            h('div.done-text', null, h('h1', null, t(name ?? job)), h('p', null, name ? t(job) : t('The lights are on.')),
-                lit !== undefined && h('p.dim', null, t('{n} of {of} blocks lit', { n: lit, of }))),
-            gift, prize && h('div.done-more', null, control('ok')));
+            gift = h('canvas.g-car', { 'data-kind': car, 'aria-hidden': 'true' });
+            drawCar(gift, car, paint ?? { color1: '#e9a936', color2: '#f7f8fb' });
+        } else if (paint) gift = h('span.swatch.on', { style: { '--c1': paint.color1, '--c2': paint.color2 ?? paint.color1 } }, h('i'));
+        else if (ic) gift = h('span.prize-icon', null, icon(ic));
+        const el = h('div.prize-card', { role: 'status' }, gift, h('div', null, h('small', null, t(small)), h('h1', null, t(name)), text && h('p.dim', null, t(text))), h('div.done-more', null, control('ok')));
         cards.append(el);
         sound('on');
         return new Promise((resolve) => {
-            const timer = prize ? 0 : setTimeout(() => doneEnd?.(), 3400);
             const since = performance.now();
-            doneEnd = () => {
-                doneEnd = null;
-                clearTimeout(timer);
-                el.remove();
-                steer();
-                resolve();
-            };
-            doneEnd.waits = !!prize;
+            doneEnd = () => { doneEnd = null; el.remove(); steer(); resolve(); };
+            doneEnd.waits = true;
             doneEnd.since = since;
             steer();
-            if (prize) el.addEventListener('click', () => doneEnd?.());
+            el.addEventListener('click', () => doneEnd?.());
         });
     }
 
@@ -343,13 +332,15 @@ export function createUI(root, options = {}) {
         blocking: { get: () => stack.length > 0 || talkBox.busy || !!doneEnd?.waits },
     });
     return Object.assign(ui, {
-        hud, touch, screen, title, done, toast, resize, set,
+        hud, touch, screen, title, tally, prize, toast, resize, set,
         minimap: hud.minimap,
         say: talkBox.say,
         hush: talkBox.hush,
         bark: talkBox.bark,
         hint: talkBox.hint,
         fail: (data = {}) => screen('fail', data).then((a) => (a === 'leave' ? 'leave' : 'retry')),
+        // Inside a building the thumbs mean something else
+        foot(on) { root.classList.toggle('on-foot', on); hud.set({ foot: on }); touch.reset(); touch.relabel(); },
         closeAll() {
             while (stack.length) {
                 const s = stack.pop();
@@ -363,6 +354,7 @@ export function createUI(root, options = {}) {
             talkBox.hush();
             talkBox.hint(null);
             titleEnd?.();
+            tallyEnd?.();
             doneEnd?.();
         },
         loading(p) {
@@ -373,7 +365,6 @@ export function createUI(root, options = {}) {
             const panes = el.querySelectorAll('i');
             panes.forEach((pane, i) => pane.classList.toggle('lit', i < Math.round(p * panes.length)));
         },
-        update() {},
         destroy() {
             cancelAnimationFrame(frame);
             input.destroy();

@@ -25,7 +25,7 @@
 .ui .dim { color: var(--ink6); }
 
 .icon { display: inline-block; flex: none; width: calc(var(--u) * 16); height: calc(var(--u) * 16);
-    background: url('/art/ui/icons.png') calc(var(--n) * var(--u) * -16) 0 / calc(var(--u) * 320) auto no-repeat; image-rendering: pixelated; }
+    background: url('/art/ui/icons.png') calc(var(--n) * var(--u) * -16) 0 / calc(var(--u) * 480) auto no-repeat; image-rendering: pixelated; }
 .logo { width: calc(var(--u) * 253); height: calc(var(--u) * 75); background: url('/art/ui/logo.png') 0 0 / 100% 100% no-repeat; image-rendering: pixelated; }
 
 /* A real key: light top, thick lip. Gold when it is the one to press. */
@@ -54,7 +54,7 @@
 @keyframes appear { from { opacity: 0; } to { opacity: 1; } }
 
 /* Text straight on the picture: a hard ink edge so it reads on snow and on asphalt */
-.hud, .lowplace, .title-card, .done-card, .toast, .title, .touch b {
+.hud, .lowplace, .title-card, .tally, .map-city, .toast, .title, .touch b {
     text-shadow: var(--edge) 0 var(--ink0), calc(var(--edge) * -1) 0 var(--ink0), 0 var(--edge) var(--ink0), 0 calc(var(--edge) * -1) var(--ink0),
         var(--edge) var(--edge) var(--ink0), calc(var(--edge) * -1) var(--edge) var(--ink0), var(--edge) calc(var(--edge) * -1) var(--ink0), calc(var(--edge) * -1) calc(var(--edge) * -1) var(--ink0),
         0 calc(var(--edge) * 2) var(--ink0), var(--edge) calc(var(--edge) * 2) var(--ink0), calc(var(--edge) * -1) calc(var(--edge) * 2) var(--ink0);

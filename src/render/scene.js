@@ -1,4 +1,4 @@
-import { GRID, WORLD, WORLD_TILES } from '../core/constants.js';
+import { TILE, GRID } from '../core/constants.js';
 import { REGIONS, regionOfBlock } from '../content/regions.js';
 import PROPS from '../content/props.json';
 import BUILDINGS from '../content/buildings.json';
@@ -8,14 +8,13 @@ import { headingOf } from './atlas.js';
 // The parts of the world that never move, sorted into squares so a frame only looks at
 // what is near the camera
 const CELL = 256;
-const CELLS = Math.ceil(WORLD / CELL) + 1;
 
 // Things with their own power that the world doesn't list as lamps
 const OWN_LIGHT = { vossbox: [0.72, 0.93, 1], statue_voss: [0.72, 0.93, 1], breaker: [1, 0.35, 0.15] };
 
-const cellOf = (v) => Math.max(0, Math.min(CELLS - 1, Math.floor(v / CELL)));
-
-function grid() {
+function grid(size) {
+    const CELLS = Math.ceil(size / CELL) + 1;
+    const cellOf = (v) => Math.max(0, Math.min(CELLS - 1, Math.floor(v / CELL)));
     const cells = Array.from({ length: CELLS * CELLS }, () => []);
     return {
         add(x, y, item) { cells[cellOf(y) * CELLS + cellOf(x)].push(item); },
@@ -29,7 +28,8 @@ function grid() {
 export const regionKey = (block) => REGIONS[regionOfBlock(block % GRID, Math.floor(block / GRID))]?.key ?? [1, 0.8, 0.5];
 
 export function buildScene(world, atlas) {
-    const things = grid(), lamps = grid();
+    const size = world.tiles * TILE;
+    const things = grid(size), lamps = grid(size);
     const seedOf = (i) => (i * 0.61803398875) % 1;
 
     world.buildings.forEach((b, i) => {
@@ -62,8 +62,7 @@ export function buildScene(world, atlas) {
     world.lamps.forEach((l, i) => lamps.add(l.x, l.y, { ...l, color: l.color ?? regionKey(l.block), radius: l.radius ?? 120, intensity: l.intensity ?? 1, mains: l.mains !== false, seed: seedOf(i + 3), prop: l.prop !== undefined ? world.props[l.prop] : null }));
 
     const gates = (world.gates || []).map((g, i) => {
-        const region = regionOfBlock(g.b % GRID, Math.floor(g.b / GRID));
-        const voss = REGIONS[region]?.id === 'garden' || REGIONS[region]?.id === 'downtown';
+        const voss = g.region === 'downtown';
         const kind = `${voss ? 'voss_' : ''}barrier${g.vertical ? '_side' : ''}`;
         const step = g.vertical ? 30 : 34, n = Math.max(1, Math.round(g.width / step)), gap = g.width / n;
         const posts = [];
@@ -93,4 +92,4 @@ export function vehicleBox(frame, flip) {
 }
 
 // Heights per tile as a texture source
-export const heightBytes = (world) => (world.height?.length === WORLD_TILES * WORLD_TILES ? world.height : new Uint8Array(WORLD_TILES * WORLD_TILES));
+export const heightBytes = (world) => (world.height?.length === world.tiles ** 2 ? world.height : new Uint8Array(world.tiles ** 2));

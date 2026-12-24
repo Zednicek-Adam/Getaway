@@ -1,18 +1,17 @@
-// The director: plays the scripts of src/content/story and lends the game its camera while it does.
+// The director: plays the scripts of src/content/story/films.js and lends the game its camera while it does.
 //
 //   const d = createDirector({root, ui, audio, world, base, camera, get sim(), setWeather(kind|null), setSun(0..1|null)})
 //   await d.play('intro' | script, params)    unknown id: resolves at once. A second play waits for the first to end
 //   d.active     a script is running, or about to (hide the interface, keep hands off the wheel)
 //   d.covers     an illustrated scene hides the city completely: no need to draw it
 //   d.view       null, or {cam, bars, fade, flash} for the renderer. Stays a moment after the end, while the camera glides home
-//   d.update(dt) once a frame    d.skip()    d.has(id)    d.attach({sim, missions})
+//   d.update(dt) once a frame    d.skip()    d.has(id)    d.attach() stops whatever is on    d.extras: cars a script put on the street
 //   d.backdrop({lit}) / d.backdrop(null)      the city across the water, behind the title page
 //
 // The steps a script can use are listed in steps.js. Everything runs on the frame clock, nothing on timers, so a scene
 // cannot get stuck and can be left at any moment.
-import { STORY } from '../content/story/index.js';
-import { findPlace } from '../core/missions/places.js';
-import { blockAt } from '../core/constants.js';
+import { FILMS as STORY } from '../content/story/films.js';
+import { centre } from '../core/constants.js';
 import { clamp, smooth } from './kit.js';
 import { createLens } from './lens.js';
 import { createSkip } from './skip.js';
@@ -64,13 +63,10 @@ export function createDirector(o) {
         if (at === 'player') return o.sim?.player ?? null;
         const actor = typeof at === 'string' && run?.x.actors.get(at);
         if (actor) return actor;
-        if (at?.see) {
-            // The middle of a building as it stands on the screen, not the road in front of it
-            const b = world?.buildings?.[world.landmarks?.[at.see]?.building];
-            return b ? { x: b.x + b.w / 2, y: b.y - (b.d + b.h) / 2 + 8, a: 0 } : null;
-        }
-        const p = o.sim?.player;
-        try { return world ? findPlace(world, at, p ? blockAt(p.x, p.y) : 0) : null; } catch { return null; }
+        // The middle of a building as it stands on the screen, not the road in front of it
+        const place = world?.places?.[at?.see ?? at];
+        if (place) return at?.see && place.b ? { x: place.b.x + place.b.w / 2, y: place.b.y - 70, a: 0 } : { x: centre(place.x), y: centre(place.y), a: -Math.PI / 2 };
+        return typeof at?.x === 'number' ? { x: at.x, y: at.y, a: at.a ?? 0 } : null;
     }
     function aim(at, { dx = 0, dy = 0, ahead = 0 } = {}) {
         const p = find(at);
@@ -82,10 +78,10 @@ export function createDirector(o) {
     function world_(params, sim) {
         const x = {
             stage, lens, look, ui, audio, params, find, aim,
-            actors: new Map(), dark: [], loose: [], after: [], talking: false, tuned: false, paged: false, sunNow: 0, dressed: { weather: false, sun: false },
+            actors: new Map(), loose: [], talking: false, tuned: false, paged: false, sunNow: 0, dressed: { weather: false, sun: false },
             sim: () => sim,
             actor: (name) => (name === 'player' ? sim?.player : x.actors.get(name)),
-            dismiss(name) { const car = x.actors.get(name); x.actors.delete(name); if (car && !car.gone) sim?.remove?.(car); },
+            dismiss(name) { x.actors.delete(name); },
             slow: () => (ui.settings?.textSize === 'large' ? 1.35 : 1),
             gentle: () => !!ui.settings?.reducedFlash,
             weather(kind) { x.dressed.weather = kind !== null; o.setWeather?.(kind); },
@@ -100,7 +96,7 @@ export function createDirector(o) {
 
     function finish({ skipped = false } = {}) {
         if (!run) return;
-        const { x, sim, wasHeld, resolve } = run;
+        const { x, resolve } = run;
         run = null;
         skip.end();
         root?.classList?.remove('film');
@@ -108,14 +104,10 @@ export function createDirector(o) {
         audio.duck?.(0);
         if (x.tuned && !x.keepMusic) audio.music?.track?.(null);
         stage.quiet();
-        for (const w of x.dark) w.r = 0;
-        for (const name of [...x.actors.keys()]) x.dismiss(name);
-        for (const f of x.after) f();
-        if (sim?.player?.ai?.type === 'script') sim.player.ai = null;
+        x.actors.clear();
         if (x.dressed.weather) o.setWeather?.(null);
         if (x.dressed.sun) o.setSun?.(null);
         lens.calm();
-        sim?.hold?.(wasHeld);
 
         // The way home. Behind a picture the camera can simply go; otherwise it glides, or blinks if it is far
         const time = skipped ? 0.35 : 0.6;
@@ -137,13 +129,11 @@ export function createDirector(o) {
         if (leaving) { if (leaving.from) lens.put(glide); leaving = null; look.fade.set(0); }
         const sim = o.sim ?? null;
         const x = world_(params, sim);
-        const wasHeld = !!sim?.held;
-        sim?.hold?.(true);
         ui.hint?.(null);
         ui.hush?.();
         stage.preload?.(script);
         look.color = INK;
-        run = { id, x, sim, wasHeld, resolve, tick: null };
+        run = { id, x, resolve, tick: null };
         run.tick = sequence(script, x);
         skip.begin();
         root?.classList?.add('film');
@@ -169,6 +159,7 @@ export function createDirector(o) {
         get active() { return !!run || (queue.length > 0 && !backdrop); },
         get covers() { return stage.opaque; },
         get script() { return run?.id ?? null; },
+        get extras() { return run ? [...run.x.actors.values()] : []; },
         get stage() { return stage; },
         has: (id) => Object.hasOwn(STORY, id),
         get view() {
@@ -204,8 +195,6 @@ export function createDirector(o) {
             if (!run && !backdrop && queue.length) begin(queue.shift());
             if (run) {
                 const now = run;
-                // The simulation moves its waves on every tick; the ones being held go back to the start
-                for (const w of now.x.dark) w.r = -400;
                 if (!now.x.paged) skip.update(dt);
                 if (run === now) {
                     now.x.loose = now.x.loose.filter((f) => !f(dt));

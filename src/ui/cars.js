@@ -1,4 +1,4 @@
-// One line about each car, and where the story cars come from.
+// One line about each car, and how the big picture of it is painted.
 export const CAR_LINES = {
     wren: 'You only get one first car.',
     barge: 'Slow to anger. Slow in general.',
@@ -8,7 +8,7 @@ export const CAR_LINES = {
     sundae: 'Never in a hurry. Always on time.',
     coyote: 'Roads are a suggestion.',
     orchid: 'You will not hear it leave.',
-    blackout: 'The dark is on your side now.',
+    blackout: 'Nobody sees it twice.',
     hotrod: 'All engine. Some brakes.',
     kei: 'Small. Do not tell it.',
     scoops: 'One scoop of speed, two of panic.',
@@ -19,24 +19,9 @@ export const CAR_LINES = {
     delta: 'Arrives before it leaves.',
     bathtub: 'Clean getaway.',
     tuktuk: 'Three wheels, no fear.',
+    bus: 'Number 9. All stops.',
     interceptor: 'It knows all their tricks.',
 };
-export const CAR_FROM = {
-    barge: 'THE DOCKS', husky: 'FROSTHILL', anvil: 'THE FOUNDRY', flamingo: 'NEON STRIP', sundae: 'SUNSET BEACH',
-    coyote: 'DUSTBOWL', orchid: 'THE GARDENS', blackout: 'DOWNTOWN',
-};
-
-// Three bars, 1..10, measured against the best and worst car you can own
-export function bars(spec, all) {
-    const of = (k, lo = 1, hi = 10) => {
-        const vs = all.map((s) => s[k]);
-        const a = Math.min(...vs);
-        const b = Math.max(...vs);
-        return Math.round(lo + ((spec[k] - a) / (b - a || 1)) * (hi - lo));
-    };
-    return { speed: of('speed', 3), grip: of('grip', 3), strength: of('health', 2) };
-}
-
 // Paint keys to paint. Pure magenta takes the first colour, pure cyan the
 // second; the channel's value is the shade (170 is the plain colour).
 export function repaint(px, one, two) {

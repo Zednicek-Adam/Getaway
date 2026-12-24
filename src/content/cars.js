@@ -1,0 +1,21 @@
+// How you come by each car. `gift`: the story hands it over. `price`: Moss finds you one, once its district is open.
+export const GARAGE = {
+    wren: { gift: true },
+    barge: { price: 1800, region: 'docks' },
+    kei: { price: 1200, region: 'old' },
+    husky: { price: 2600, region: 'frost' },
+    hotrod: { price: 4200, region: 'foundry' },
+    flamingo: { price: 5200, region: 'neon' },
+    scoops: { price: 2200, region: 'beach' },
+    sundae: { price: 3200, region: 'beach' },
+    coyote: { price: 3600, region: 'desert' },
+    hearse: { price: 2900, region: 'garden' },
+    orchid: { price: 6000, region: 'garden' },
+    anvil: { price: 4800, region: 'foundry' },
+    monster: { price: 7500, region: 'desert' },
+    limo: { price: 5500, region: 'downtown' },
+    racer: { price: 9000, region: 'neon' },
+    bus: { gift: true },
+    interceptor: { gift: true },
+    blackout: { gift: true },
+};

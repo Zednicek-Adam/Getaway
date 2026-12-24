@@ -1,9 +1,9 @@
-import { WORLD_TILES } from '../core/constants.js';
 import { compile, use, texture, framebuffer, instances } from './gl.js';
 import { loadAtlases } from './atlas.js';
 import { createFx } from './fx.js';
 import { buildScene, vehicleBox, heightBytes, regionKey } from './scene.js';
 import { placeholderGround } from './placeholders.js';
+import { roomGround, buildRoomScene } from './room.js';
 import * as SH from './shaders.js';
 
 // Written by the ground artist; until it exists the tiles are plain
@@ -76,7 +76,7 @@ export function createRenderer(canvas, { quality = 'high', auto = true, float = 
     const stats = { ms: 0, gpu: 0, cpu: 0, sprites: 0, lights: 0, draws: 0, particles: 0, quality: level };
     let atlas = null, world = null, scene = null, worldTex = null;
     let targets = null, occTarget = null;
-    let dpr = 1, baseScale = 3;
+    let dpr = 1, baseScale = 3, want = 500;
     let tl = { x: 0, y: 0 }, artScale = 3;
     const cuts = new Map();
     let lastTime = null, lastFrame = 0, slow = 0, frames = 0;
@@ -88,14 +88,10 @@ export function createRenderer(canvas, { quality = 'high', auto = true, float = 
         dpr = window.devicePixelRatio || 1;
         const w = Math.max(1, Math.round((box.width || window.innerWidth) * dpr)), h = Math.max(1, Math.round((box.height || window.innerHeight) * dpr));
         if (canvas.width !== w || canvas.height !== h) { canvas.width = w; canvas.height = h; }
-        // The whole number that puts the picture's height closest to 370 art pixels,
-        // but never so big that a tall phone sees only a strip of road
-        let best = 1, bestOff = Infinity;
-        for (let s = 1; s <= 12; s++) {
-            const ah = h / s, aw = w / s;
-            const off = Math.abs(Math.log(ah / 370)) + (aw < 300 ? Math.log(300 / aw) * 2 : 0);
-            if (off < bestOff) { bestOff = off; best = s; }
-        }
+        // About `want` art pixels fit the height. Half steps are allowed: the last pass keeps
+        // the edges of the pixels sharp at any scale.
+        const goal = Math.max(1, Math.min(h / want, w / (want * 0.62)));
+        const best = Math.max(1, Math.round(goal * 2) / 2);
         baseScale = best;
         view.scale = best; view.w = Math.ceil(w / best); view.h = Math.ceil(h / best);
     }
@@ -138,23 +134,36 @@ export function createRenderer(canvas, { quality = 'high', auto = true, float = 
         if (world) setWorld(world);
     }
 
+    // The city stays ready while you are inside; rooms are made again each time
+    let city = null;
+    const free = (tex) => { for (const k in tex) if (k !== 'page') gl.deleteTexture(tex[k]); };
     function setWorld(next) {
+        const had = worldTex && scene ? { world, scene, worldTex } : null;
         world = next;
         if (!atlas) return;
-        scene = buildScene(world, atlas);
-        const { frames: tiles, page, placeholder } = atlas.ground;
-        let idx;
-        try { idx = placeholder || !groundTiles ? placeholderGround(world, tiles) : groundTiles.buildGroundIndices(world, tiles); } catch (e) {
-            console.warn('ground: could not pick tiles', e);
-            idx = { base: new Uint16Array(WORLD_TILES * WORLD_TILES), over: new Uint16Array(WORLD_TILES * WORLD_TILES) };
+        if (had && had.world !== next) { if (had.world.kind === 'room') free(had.worldTex); else { if (city && city.world !== had.world) free(city.worldTex); city = had; } }
+        cuts.clear();
+        if (city?.world === next) { ({ scene, worldTex } = city); return; }
+        const inside = world.kind === 'room';
+        let tiles, page, idx;
+        if (inside) {
+            scene = buildRoomScene(world, atlas);
+            ({ tiles, page, idx } = roomGround(world, atlas));
+        } else {
+            scene = buildScene(world, atlas);
+            const plain = atlas.ground.placeholder;
+            ({ frames: tiles, page } = atlas.ground);
+            try { idx = plain || !groundTiles ? placeholderGround(world, tiles) : groundTiles.buildGroundIndices(world, tiles); } catch (e) {
+                console.warn('ground: could not pick tiles', e);
+                idx = { base: new Uint16Array(world.tiles ** 2), over: new Uint16Array(world.tiles ** 2) };
+            }
         }
-        const both = new Uint16Array(WORLD_TILES * WORLD_TILES * 2);
+        const both = new Uint16Array(world.tiles ** 2 * 2);
         for (let i = 0; i < idx.base.length; i++) { both[i * 2] = idx.base[i]; both[i * 2 + 1] = idx.over[i]; }
         const list = Object.values(tiles), rows = Math.ceil(list.length / 256);
         const at = new Uint16Array(256 * rows * 2);
         list.forEach((f, i) => { at[i * 2] = f[0]; at[i * 2 + 1] = f[1]; });
-        if (worldTex) for (const k in worldTex) if (k !== 'page') gl.deleteTexture(worldTex[k]);
-        const n = WORLD_TILES;
+        const n = world.tiles;
         worldTex = {
             page,
             idx: texture(gl, { w: n, h: n, internal: gl.RG16UI, format: gl.RG_INTEGER, type: gl.UNSIGNED_SHORT, data: both }),
@@ -162,7 +171,6 @@ export function createRenderer(canvas, { quality = 'high', auto = true, float = 
             kind: texture(gl, { w: n, h: n, internal: gl.R8UI, format: gl.RED_INTEGER, type: gl.UNSIGNED_BYTE, data: world.ground }),
             heights: texture(gl, { w: n, h: n, internal: gl.R8, format: gl.RED, type: gl.UNSIGNED_BYTE, data: heightBytes(world) }),
         };
-        cuts.clear();
     }
 
     // ---- gathering
@@ -299,11 +307,13 @@ export function createRenderer(canvas, { quality = 'high', auto = true, float = 
         // Night is moonlight from the north-west; dawn is a low golden sun from the south-east
         const moonK = 1 - smooth(0, 0.3, sun), sunK = smooth(0.12, 1, sun);
         // However bright a region's mood is, a blackout has to read as one
-        const calm = Math.min(1, 0.115 / (base[0] * 0.3 + base[1] * 0.5 + base[2] * 0.2)) ** 0.75;
+        const inside = world.kind === 'room';
+        const calm = inside ? 1 : Math.min(1, 0.115 / (base[0] * 0.3 + base[1] * 0.5 + base[2] * 0.2)) ** 0.75;
         for (let i = 0; i < 3; i++) base[i] *= calm;
         const amb = mix3([base[0] * 1.12 + 0.012, base[1] * 1.12 + 0.012, base[2] * 1.12 + 0.02], [0.25, 0.22, 0.4], smooth(0, 1, sun));
         const sunDir = sun > 0.2 ? unit([0.8, 0.42, 0.16 + 0.32 * sun]) : MOON;
-        const moonCol = [base[0] * 0.95 + 0.03, base[1] * 1.05 + 0.045, base[2] * 1.1 + 0.07];
+        // Under a roof there is no moon, only a little light to shape things by
+        const moonCol = inside ? base.map((c) => c * 0.55) : [base[0] * 0.95 + 0.03, base[1] * 1.05 + 0.045, base[2] * 1.1 + 0.07];
         const sunCol = sun > 0.2 ? [3.7 * sunK, (1.35 + 0.7 * sun) * sunK, (0.3 + 0.5 * sun) * sunK] : moonCol.map((c) => c * moonK);
 
         const waves = new Float32Array(16).fill(-1);
@@ -311,7 +321,7 @@ export function createRenderer(canvas, { quality = 'high', auto = true, float = 
         const rings = new Float32Array(16);
         fx.rings.forEach((r, i) => { const k = r.t / r.life; rings.set([r.x, r.y, r.max * (1 - (1 - k) * (1 - k)), 1 - k], i * 4); });
 
-        const common = { uOrg: org, uRes: res, uTime: time % 1000, uPower: power, uWave: waves, uKey: key.map((c) => c * c), uAmb: amb, uNoise: noise, uOccOrg: occOrg, uOccSize: occSize, uOcc: occTarget.t };
+        const common = { uTiles0: world.tiles, uBlock: world.blockSize, uOrg: org, uRes: res, uTime: time % 1000, uPower: power, uWave: waves, uKey: key.map((c) => c * c), uAmb: amb, uNoise: noise, uOccOrg: occOrg, uOccSize: occSize, uOcc: occTarget.t };
 
         // -- gather
         for (const b of batches.values()) b.length = 0;
@@ -343,7 +353,7 @@ export function createRenderer(canvas, { quality = 'high', auto = true, float = 
             if (s.shadow && !s.ref?.broken) blob(s.x + 1, s.y, s.shadow, s.shadow * 0.55, 0.42);
             // Cut away what hides the focus: only things in front of it and over it
             let cut = cuts.get(s.cutKey) || 0;
-            const hides = focus && s.y > focus.y + 2 && h > 26 && fsx > left - 6 && fsx < left + w + 6 && fsy > top - 4 && fsy < top + h - 4;
+            const hides = focus && !inside && s.y > focus.y + 2 && h > 26 && fsx > left - 6 && fsx < left + w + 6 && fsy > top - 4 && fsy < top + h - 4;
             if (hides || cut) {
                 cut = clamp(cut + (hides ? dt * 7 : -dt * 5), 0, 1);
                 if (cut > 0) cuts.set(s.cutKey, cut); else cuts.delete(s.cutKey);
@@ -372,6 +382,7 @@ export function createRenderer(canvas, { quality = 'high', auto = true, float = 
             const z = s.z || 0;
             const vb = s.atlas.startsWith('vehicles') ? vehicleBox(s.frame, !!s.flip) : null;
             if (vb && z < 12) box(s.x, s.y, vb.l, vb.w, vb.a, vb.h + z);
+            else if (s.box) box(s.x, s.y + (s.box.y ?? 0), s.box.l, s.box.w, 0, s.box.h);
             else if (s.atlas === 'people') box(s.x, s.y, 3, 3, 0, 14);
             const [, , w, h, ax, ay] = hit.r;
             if (s.x - ax - 2 > B.x1 || s.x + w < B.x0 || s.y - z - ay > B.y1 || s.y - z - ay + h < B.y0 - z) continue;
@@ -380,9 +391,9 @@ export function createRenderer(canvas, { quality = 'high', auto = true, float = 
                 if (vb) blob(s.x, s.y + 1, (vb.l * 2 + 12) * (0.7 + 0.3 * up), (vb.w * 2 + 10) * (0.7 + 0.3 * up), 0.6 * up, vb.a);
                 else blob(s.x, s.y, s.shadow.w * (0.7 + 0.3 * up), s.shadow.h * (0.7 + 0.3 * up), 0.5 * up);
             }
-            const rec = { hit, x: s.x, y: s.y, z, sort: s.y + (s.sort || 0), flip: s.flip, p1: s.p1, p2: s.p2, tint: s.tint, glow: s.glow ?? 1, mains: s.mains ?? 1, seed: 0.5, order: 0.5 };
+            const rec = { hit, x: s.x, y: s.y, z, sort: s.y + (s.sort || 0), flip: s.flip, p1: s.p1, p2: s.p2, tint: s.tint, glow: s.glow ?? 1, mains: s.mains ?? 1, seed: 0.5, order: 0.5, block: s.block };
             batch(hit.page).push(rec);
-            if (focus && vb && Math.abs(s.x - focus.x) < 5 && Math.abs(s.y - focus.y) < 5) outlined = rec;
+            if (focus && (vb || s.mine) && Math.abs(s.x - focus.x) < 5 && Math.abs(s.y - focus.y) < 5) outlined = rec;
         }
 
         // -- lights
@@ -407,6 +418,7 @@ export function createRenderer(canvas, { quality = 'high', auto = true, float = 
             const c = GOAL_COLORS[g.kind] || GOAL_COLORS.go;
             addLight(g.x, g.y, 12, c, g.r * 2.4 + 30, 0.7 + 0.15 * Math.sin(time * 3.2), { shadow: false, halo: 8 }, B);
         }
+        for (const t of v.turns || []) addLight(t.x, t.y, 10, [0.45, 0.8, 1], 62, 0.8, { shadow: false, halo: 6 }, B);
         const trail = trailMesh(v.trail);
         if (trail) {
             let next = 30;
@@ -445,6 +457,10 @@ export function createRenderer(canvas, { quality = 'high', auto = true, float = 
             if (g.x < B.x0 - g.r - 10 || g.x > B.x1 + g.r + 10 || g.y < B.y0 - g.r - 10 || g.y > B.y1 + g.r + 180) continue;
             const c = GOAL_COLORS[g.kind] || GOAL_COLORS.go;
             goals.data.set([Math.floor(g.x) + 0.5, Math.floor(g.y) + 0.5, g.r, g.t > 0 && g.t < 1 ? g.t : 0, c[0], c[1], c[2], g.kind === 'smash' ? 1 : 0], goals.push());
+        }
+        for (const t of v.turns || []) {
+            if (t.x < B.x0 - 30 || t.x > B.x1 + 30 || t.y < B.y0 - 30 || t.y > B.y1 + 30) continue;
+            goals.data.set([Math.floor(t.x) + 0.5, Math.floor(t.y) + 0.5, 16, 0, 0.55, 0.9, 1, 2 + t.d], goals.push());
         }
 
         // Sprites of one atlas page sit together in the buffer
@@ -528,7 +544,7 @@ export function createRenderer(canvas, { quality = 'high', auto = true, float = 
         gl.clearColor(0, 0, 0, 0); gl.clear(gl.COLOR_BUFFER_BIT);
         if (lights.n) {
             gl.enable(gl.BLEND); gl.blendFunc(gl.ONE, gl.ONE);
-            use(gl, P.light, { ...common, uG0: T.g0, uG1: T.g1, uSteps: L.shadowSteps, uLampShadows: L.lampShadows });
+            use(gl, P.light, { ...common, uG0: T.g0, uG1: T.g1, uSteps: L.shadowSteps, uLampShadows: inside && level !== 'low' ? 1 : L.lampShadows });
             inst(lights);
             gl.disable(gl.BLEND);
         }
@@ -538,13 +554,13 @@ export function createRenderer(canvas, { quality = 'high', auto = true, float = 
         const fog = amount('fog'), dust = amount('dust'), flash = amount('lightning');
         gl.bindFramebuffer(gl.FRAMEBUFFER, T.sceneF);
         use(gl, P.scene, {
-            ...common, uG0: T.g0, uG1: T.g1, uG2: T.g2, uL0: T.l0, uL1: T.l1, uSunDir: sunDir, uSunCol: sunCol, uSunSteps: L.sunSteps,
+            ...common, uG0: T.g0, uG1: T.g1, uG2: T.g2, uL0: T.l0, uL1: T.l1, uSunDir: sunDir, uSunCol: sunCol, uSunSteps: inside ? 0 : L.sunSteps,
             uAurora: amount('aurora'), uFlash: flash * 0.9, uAir: 0.13 + fog * 0.42 + amount('rain') * 0.16 + dust * 0.2 + amount('snow') * 0.1, uBands: 6, uDark: dark, uDarkMore: darkMore,
         });
         quad();
 
         gl.enable(gl.BLEND);
-        if (goals.n) {
+        if (goals.n && !v.flat) {
             gl.enable(gl.DEPTH_TEST); gl.depthMask(false); gl.depthFunc(gl.LEQUAL); gl.blendFunc(gl.ONE, gl.ONE);
             use(gl, P.goal, { ...common, uColumn: 1 });
             inst(goals);
@@ -649,6 +665,9 @@ export function createRenderer(canvas, { quality = 'high', auto = true, float = 
         get quality() { return level; },
         setQuality(q) { if (LEVELS[q]) { level = q; slow = frames = 0; } },
         regionKey,
+        // How much of the world fits the height of the screen, in art pixels
+        set height(v) { if (v !== want) { want = v; resize(); } },
+        get height() { return want; },
         toScreen(x, y, z = 0) { return [(x - tl.x) * artScale / dpr, (y - z - tl.y) * artScale / dpr]; },
         toWorld(cssX, cssY) { return { x: cssX * dpr / artScale + tl.x, y: cssY * dpr / artScale + tl.y }; },
     };

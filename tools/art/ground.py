@@ -391,8 +391,8 @@ def surfaces():
     lawn = lambda r, v: grass(r, v, 'leaf', 2, 12, flowers=('sand', 5, 1))
     deck = lambda r, v: planks(r, v, 'wood', 3)
     s['old'] = dict(
-        road=lambda r, v: asphalt(r, v, 'asphalt', 3, .12, 2, 1, 1),
-        street=lambda r, v: cobbles(r, v, 'stone', 2, moss=1),
+        road=lambda r, v: asphalt(r, v, 'asphalt', 2, .12, 2, 1, 1),
+        street=lambda r, v: cobbles(r, v, 'stone', 1, moss=1),
         sidewalk=lambda r, v: slabs(r, v, 'stone', 4, 16, 16, 8, .15, .2, 1),
         lot=lambda r, v: cobbles(r, v, 'stone', 3, 16, (12, 20), .12, moss=1, odd=.12),
         plaza=plaza_old,
@@ -403,7 +403,7 @@ def surfaces():
         bridge=lambda r, v: cobbles(r, v, 'stone', 3, 8, (10, 14), .25))
     s['docks'] = dict(
         road=lambda r, v: asphalt(r, v, 'asphalt', 2, .4, 2, 1, 1),
-        street=lambda r, v: slabs(r, v, 'concrete', 2, 32, 32, 0, .4, .12, 1, -1, 1),
+        street=lambda r, v: slabs(r, v, 'concrete', 1, 32, 32, 0, .4, .12, 1, -1, 1),
         sidewalk=lambda r, v: slabs(r, v, 'concrete', 3, 32, 16, 16, .3, .25, 1),
         lot=lambda r, v: slabs(r, v, 'concrete', 2, 32, 32, 0, .35, .2, 1, -1, 2),
         plaza=lambda r, v: slabs(r, v, 'concrete', 3, 16, 16, 0, .1, .3, 0, alt=('teal', 3, .16)),
@@ -414,8 +414,8 @@ def surfaces():
         sand=lambda r, v: sand(r, v, 'sand', 1),
         bridge=lambda r, v: steel(r, v, 'navy', 2, 32))
     s['frost'] = dict(
-        road=lambda r, v: snowed(asphalt(r, v, 'asphalt', 3, .25), v, 1),
-        street=lambda r, v: ploughed(r, v),
+        road=lambda r, v: snowed(asphalt(r, v, 'asphalt', 2, .25), v, 1),
+        street=lambda r, v: snowed(asphalt(r, v, 'asphalt', 2, .2), v, 2),
         sidewalk=lambda r, v: snowed(slabs(r, v, 'stone', 4, 16, 16, 8, .1, .2, 0), v, 6),
         lot=lambda r, v: snow(r, v, 4, 2, 0, 1),
         plaza=lambda r, v: snowed(cobbles(r, v, 'stone', 3, 8, (8, 12), .2), v, 4),
@@ -449,8 +449,8 @@ def surfaces():
         wood=deck, sand=lambda r, v: sand(r, v, 'sand', 2),
         bridge=lambda r, v: steel(r, v, 'purple', 2))
     s['beach'] = dict(
-        road=lambda r, v: sanded(asphalt(r, v, 'stone', 2, 0, 2, 1, 1), v, 1),
-        street=lambda r, v: sanded(asphalt(r, v, 'stone', 3, 0, 2, 0, 1), v, 2),
+        road=lambda r, v: sanded(asphalt(r, v, 'asphalt', 2, 0, 2, 1, 1), v, 1),
+        street=lambda r, v: sanded(asphalt(r, v, 'asphalt', 3, 0, 2, 0, 1), v, 1),
         sidewalk=lambda r, v: slabs(r, v, 'sand', 4, 16, 16, 0, .05, 0, 0, alt=('coral', 4, .3)),
         lot=lambda r, v: sand(r, v, 'sand', 3),
         plaza=plaza_beach,
@@ -461,8 +461,8 @@ def surfaces():
         sand=lambda r, v: sand(r, v, 'sand', 4),
         bridge=lambda r, v: planks(r, v, 'wood', 3))
     s['desert'] = dict(
-        road=lambda r, v: sanded(asphalt(r, v, 'asphalt', 4, 0, 3, 1, 3), v, 2, 'rust', 3),
-        street=lambda r, v: gravel(r, v, 'rust', 2, 20, ('sand', 2)),
+        road=lambda r, v: sanded(asphalt(r, v, 'asphalt', 2, 0, 3, 1, 3), v, 1, 'rust', 2),
+        street=lambda r, v: sanded(asphalt(r, v, 'asphalt', 3, 0, 2, 1, 1), v, 2, 'rust', 2),
         sidewalk=lambda r, v: slabs(r, v, 'sand', 2, 16, 16, 8, 0, .25, 2),
         lot=lambda r, v: sand(r, v, 'rust', 3, 7, 2),
         plaza=lambda r, v: slabs(r, v, 'brick', 4, 16, 16, 0, 0, .3, 1),
@@ -473,7 +473,7 @@ def surfaces():
         sand=lambda r, v: sand(r, v, 'rust', 4, 10, 1),
         bridge=lambda r, v: planks(r, v, 'wood', 2, vertical=True))
     s['garden'] = dict(
-        road=lambda r, v: asphalt(r, v, 'asphalt', 3, .15, 2, 0, 0),
+        road=lambda r, v: asphalt(r, v, 'asphalt', 2, .15, 2, 0, 0),
         street=lambda r, v: gravel(r, v, 'sand', 2, 24, patchy=1),
         sidewalk=lambda r, v: slabs(r, v, 'stone', 5, 16, 16, 8, .1, .15, 0),
         lot=lambda r, v: grass(r, v, 'leaf', 3, 10),

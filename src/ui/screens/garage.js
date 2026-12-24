@@ -2,11 +2,8 @@
 import { t } from '../../i18n.js';
 import VEHICLES from '../../content/vehicles.json';
 import { ART, h, control, icon, picture, setText, replay } from '../dom.js';
-import { CAR_LINES, CAR_FROM, bars, repaint, hex } from '../cars.js';
-
-const KINDS = Object.keys(VEHICLES).filter((k) => ['hero', 'reward'].includes(VEHICLES[k].role));
-const SPECS = KINDS.map((k) => VEHICLES[k]);
-const sentence = (s) => s.toLowerCase().replace(/(^|\s)(?!of\b)\S/g, (c) => c.toUpperCase());
+import { CAR_LINES, repaint, hex } from '../cars.js';
+import { money } from '../hud.js';
 
 let atlas = null;
 function loadAtlas() {
@@ -52,11 +49,11 @@ export async function drawCar(canvas, kind, paint) {
     ctx.putImageData(img, 0, 0);
 }
 
+// data.cars: [{id, name, note, price | null (a gift of the story), open: is its district open, owned, engine 0..1, hearts, tank 0..1}]
 export function garage(data, ctx) {
-    const owned = new Set(data.owned ?? ['wren']);
-    const kinds = [...KINDS.filter((k) => owned.has(k)), ...KINDS.filter((k) => !owned.has(k))];
+    const cars = [...data.cars.filter((c) => c.owned), ...data.cars.filter((c) => !c.owned)];
     const paints = data.paints?.length ? data.paints : [{ id: 'red', name: 'Red', color1: '#c23a3f', color2: '#f7f8fb' }];
-    let car = Math.max(0, kinds.indexOf(data.car ?? 'wren'));
+    let car = Math.max(0, cars.findIndex((c) => c.id === data.car));
     let paint = Math.max(0, paints.findIndex((p) => p.id === data.paint));
 
     const canvas = h('canvas.g-car', { 'aria-hidden': 'true' });
@@ -66,44 +63,42 @@ export function garage(data, ctx) {
         const bar = h('span.stat-bar', null, Array.from({ length: 10 }, () => h('i.pane')));
         return { bar, el: h('div.stat', null, h('span', null, t(label)), bar) };
     };
-    const speed = stat('Speed');
-    const grip = stat('Grip');
-    const strength = stat('Strength');
+    const stats = [stat('Speed'), stat('Hearts'), stat('Nitro')];
     const stage = h('button.g-stage', { type: 'button', 'data-nav': true, 'data-first': true }, h('i.arrow.arrow-l'), canvas, h('i.arrow.arrow-r'));
-    const dots = h('div.g-dots', { 'aria-hidden': 'true' }, kinds.map((k) => h(`i${owned.has(k) ? '.own' : ''}`)));
+    const dots = h('div.g-dots', { 'aria-hidden': 'true' }, cars.map((c) => h(`i${c.owned ? '.own' : ''}`)));
     const swatches = h('div.g-paints', { role: 'group', 'aria-label': t('Paint') }, paints.map((p, i) => h('button.swatch', {
         type: 'button', 'data-nav': true, 'aria-label': t(p.name ?? p.id), style: { '--c1': p.color1, '--c2': p.color2 ?? p.color1 },
         onclick: () => { paint = i; ctx.sound('select'); show(); },
     }, h('i'))));
-    const go = h('button.big', { type: 'button', 'data-nav': true, onclick: () => take() }, t('Drive it'));
-    const locked = h('p.g-locked', null, icon('lock'), h('span'));
+    const go = h('button.big', { type: 'button', 'data-nav': true, onclick: () => take() });
+    const upgrades = h('button.big.plain', { type: 'button', 'data-nav': true, onclick: () => { ctx.sound('select'); ctx.close({ type: 'shop' }); } }, t('Upgrades'));
+    const purse = h('div.g-purse', null, icon('cash'), h('span', null, money(data.cash)));
 
+    const can = () => { const c = cars[car]; return c.owned || (c.price && c.open && data.cash >= c.price); };
     const take = () => {
-        if (!owned.has(kinds[car])) { ctx.sound('no'); return; }
+        const c = cars[car];
+        if (!can()) { ctx.sound('no'); return; }
         ctx.sound('select');
-        ctx.close({ type: 'drive', car: kinds[car], paint: paints[paint].id });
+        ctx.close(c.owned ? { type: 'drive', car: c.id, paint: paints[paint].id } : { type: 'buy', car: c.id });
     };
     function show(turned) {
-        const kind = kinds[car];
-        const spec = VEHICLES[kind];
-        const own = owned.has(kind);
-        canvas.dataset.kind = kind;
-        drawCar(canvas, kind, own ? paints[paint] : null);
+        const c = cars[car], known = c.owned || (c.price && c.open);
+        canvas.dataset.kind = c.id;
+        drawCar(canvas, c.id, c.owned ? paints[paint] : known ? { color1: c.color1 ?? '#8893b3', color2: c.color2 ?? '#d9dfeb' } : null);
         if (turned) replay(canvas, turned > 0 ? 'in-r' : 'in-l');
-        setText(name, own ? t(spec.name) : '? ? ?');
-        const from = data.from?.[kind] ?? CAR_FROM[kind];
-        setText(line, own ? t(CAR_LINES[kind] ?? '') : '');
-        setText(locked.lastChild, from ? t('Win it in {place}', { place: sentence(t(from)) }) : t('Win it in a side job'));
-        el.classList.toggle('is-locked', !own);
-        const b = bars(spec, SPECS);
-        for (const [s, v] of [[speed, b.speed], [grip, b.grip], [strength, b.strength]]) [...s.bar.children].forEach((p, i) => p.classList.toggle('lit', own && i < v));
+        setText(name, known ? t(c.name) : '? ? ?');
+        setText(line, known ? t(CAR_LINES[c.id] ?? '') : c.price ? t('Moss will find one once the police leave its district.') : t('Somebody in the story owes you this one.'));
+        el.classList.toggle('is-locked', !c.owned);
+        const v = [c.engine, c.hearts, c.tank];
+        stats.forEach((s, k) => [...s.bar.children].forEach((p, i) => p.classList.toggle('lit', !!known && i < Math.round(v[k] * 10))));
         [...dots.children].forEach((d, i) => d.classList.toggle('on', i === car));
         [...swatches.children].forEach((s, i) => s.classList.toggle('on', i === paint));
-        go.disabled = !own;
-        stage.setAttribute('aria-label', own ? t(spec.name) : t('Locked'));
+        setText(go, c.owned ? t('Drive it') : known ? t('Buy for {n}', { n: money(c.price) }) : t('Locked'));
+        go.disabled = !can();
+        stage.setAttribute('aria-label', known ? t(c.name) : t('Locked'));
     }
     stage.adjust = (step) => {
-        car = (car + step + kinds.length) % kinds.length;
+        car = (car + step + cars.length) % cars.length;
         ctx.sound('move');
         show(step);
     };
@@ -114,12 +109,50 @@ export function garage(data, ctx) {
     });
 
     const el = h('div.screen.garage', { 'aria-label': t('Garage') },
-        h('div.g-head', null, name, line, locked),
+        h('div.g-head', null, name, line), purse,
         stage, dots,
-        h('div.g-low', null, h('div.g-stats', null, speed.el, grip.el, strength.el), h('div.g-side', null, swatches, go)),
+        h('div.g-low', null, h('div.g-stats', null, stats.map((s) => s.el)), h('div.g-side', null, swatches, h('div.g-go', null, upgrades, go))),
         h('button.foot.g-close', { type: 'button', tabindex: '-1', onclick: () => ctx.close({ type: 'close' }) }, control('back', { touch: 'arrow' }), h('span', null, t('Close'))));
     show();
     // Not on the page yet on the first draw: size it once it is
     requestAnimationFrame(() => show());
     return { el, back: () => ctx.close({ type: 'close' }) };
+}
+
+// What money buys, one line each. Stays open so you can buy several
+export function shop(data, ctx) {
+    const purse = h('span');
+    const row = (it) => {
+        const pips = h('span.shop-pips'), price = h('span.shop-price'), el2 = h('button.shop-row', { type: 'button', 'data-nav': true }, icon(it.icon), h('span.shop-text', null, h('strong', null, t(it.name)), h('small', null, t(it.text))), pips, price);
+        const show = (q) => {
+            pips.replaceChildren(...Array.from({ length: q.max }, (_, i) => h(`i.pane${i < q.level ? '.lit' : ''}`)));
+            setText(price, q.price === null ? t('Done') : money(q.price));
+            el2.classList.toggle('poor', q.price !== null && q.price > cash);
+            el2.classList.toggle('full', q.price === null);
+        };
+        el2.addEventListener('click', () => {
+            const now = data.buy(it.id);
+            if (!now) { ctx.sound('no'); replay(el2, 'shake'); return; }
+            ctx.sound('learnt');
+            cash = now.cash;
+            setText(purse, money(cash));
+            rows.forEach((r, i) => r.show(now.items[i]));
+            replay(el2, 'bought');
+        });
+        return { el: el2, show };
+    };
+    let { cash } = data;
+    setText(purse, money(cash));
+    const rows = data.items.map(row);
+    rows.forEach((r, i) => r.show(data.items[i]));
+    const half = (on) => rows.filter((_, i) => data.items[i].on === on).map((r) => r.el);
+    const close = () => ctx.close({ type: 'close' });
+    return {
+        el: h('div.screen.shade.shop', { 'aria-label': t('Upgrades') },
+            h('div.shop-in', null,
+                h('header', null, h('h1', null, t('Upgrades')), h('div.g-purse', null, icon('cash'), purse)),
+                h('div.shop-cols', null, h('section', null, h('h2', null, t('The car')), half('car')), h('section', null, h('h2', null, t('You')), half('foot'))),
+                h('button.foot', { type: 'button', 'data-nav': true, onclick: close }, control('back', { touch: 'arrow' }), h('span', null, t('Back'))))),
+        back: close,
+    };
 }

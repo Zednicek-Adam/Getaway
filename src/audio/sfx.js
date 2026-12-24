@@ -7,6 +7,7 @@
 //   reach   px to silence (default 700)                 gap   seconds before the same name may sound again
 // Bright noise is kept short and quiet: 2 to 5 kHz is where a game starts to hurt after an hour.
 import { buf, debris, drive, filter, finish, modes, noise, note, rng, tone, vox } from './dsp.js';
+import { INSIDE } from './sfx_inside.js';
 
 // --- things that ring -------------------------------------------------------------------------
 // A felt hammer on a wooden bar: the sound of menus and small rewards
@@ -235,17 +236,18 @@ export const SFX = {
     whoosh: { len: 0.9, n: 2, db: -19, wet: 0.2, make(b, r) { return noise(b, r, { dur: 0.8, amp: 0.8, a: 0.28, f: 320, to: 1300, q: 0.9 }); } },
     roar: { len: 1.9, n: 3, db: -17, gap: 0.3, make(b, r) { noise(b, r, { dur: 1.8, amp: 0.9, a: 0.7, hold: 0.2, type: 'lp', f: 260, to: 170 }); noise(b, r, { dur: 1.7, amp: 0.25, a: 0.8, f: 520, to: 380, q: 0.7 }); return tone(b, { dur: 1.7, f: 41, to: 36, amp: 0.4, a: 0.6 }); } },
     boom: { len: 2.2, db: -11, wet: 0.5, make(b, r) { thump(b, 0, 34, 1.5, 1.1); noise(b, r, { dur: 1.2, amp: 0.7, type: 'lp', f: 900, to: 70 }); return drive(b, 1.4); } },
+    ...INSIDE,
 };
 
 // Other names people may reach for
-export const ALIAS = { ring: 'phone', call: 'phone', click: 'switch', zap: 'pulse', explosion: 'wreck', lightning: 'thunder', beep: 'count', bell: 'checkpoint', rumble: 'boom', honk: 'horn', powerup: 'power_hum', smash: 'smash_wood', crash: 'crash_m', ui_learn: 'learnt', ui_learnt: 'learnt', open: 'ui_open', select: 'ui_select' };
+export const ALIAS = { ring: 'phone', call: 'phone', zap: 'pulse', explosion: 'wreck', lightning: 'thunder', rumble: 'boom', honk: 'horn', powerup: 'power_hum', smash: 'smash_wood', crash: 'crash_l', tyre: 'skid', ui_learn: 'learnt', ui_learnt: 'learnt', open: 'ui_open', select: 'ui_select' };
 
 // Paint one variant: always [mono] or [left, right], finished to its loudness
 export function render(name, variant = 0) {
     const s = SFX[name];
     let seed = 7 + variant * 101;
     for (let i = 0; i < name.length; i++) seed = (seed * 31 + name.charCodeAt(i)) | 0;
-    const made = s.make(buf(s.len), rng(seed), variant);
+    const blank = buf(s.len), made = s.make(blank, rng(seed), variant) ?? blank;
     const channels = Array.isArray(made) ? made : [made];
     for (const b of channels) filter(b, 'hp', 26, 0.7); // nothing below hearing eats the headroom
     return finish(channels, s.db, 0.95);

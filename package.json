@@ -1,9 +1,9 @@
 {
   "name": "the-getaway",
   "private": true,
-  "version": "3.0.0",
+  "version": "4.0.0",
   "type": "module",
-  "description": "The Getaway: Blackout. Switch a city's lights back on, one block at a time.",
+  "description": "Getaway: Dead Broke. A top-down heist game: drive the streets, sneak the vaults, break out of prison.",
   "scripts": {
     "dev": "vite",
     "build": "vite build",

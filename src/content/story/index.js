@@ -1,8 +1,6 @@
-// Every film in the game, by the id that jobs and the app ask for. Written as data: see src/cinema/steps.js.
-import * as intro from './intro.js';
-import * as regions from './regions.js';
-import * as calls from './calls.js';
-import * as finale from './finale.js';
+// The whole story, in order. Every chapter is a list of steps; src/story/campaign.js says what a step can be.
+import { ACT1 } from './act1.js';
+import { ACT2 } from './act2.js';
+import { ACT3 } from './act3.js';
 
-export const STORY = { ...intro, ...regions, ...calls, ...finale };
-export default STORY;
+export const CHAPTERS = [...ACT1, ...ACT2, ...ACT3];

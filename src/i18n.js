@@ -1,11 +1,9 @@
 // Text in other languages. The English line itself is the key, so code reads
 // like the game and a missing translation shows English instead of a code name.
 import { es as pages } from './i18n/es.js';
-import { es as west } from './i18n/es_west.js';
-import { es as east } from './i18n/es_east.js';
 import { es as story } from './i18n/es_story.js';
 
-const BOOKS = { en: null, es: { ...west, ...east, ...story, ...pages } };
+const BOOKS = { en: null, es: { ...story, ...pages } };
 let language = 'en';
 
 export const LANGUAGES = [['en', 'English'], ['es', 'Español']];

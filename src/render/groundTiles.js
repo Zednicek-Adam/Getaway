@@ -235,7 +235,7 @@ export function buildGroundIndices(world, frames) {
     // Big decals: a few tries per 8 x 8 tile cell, only where all their tiles are free
     for (let cy = 0; cy < size >> 3; cy++) {
         for (let cx = 0; cx < size >> 3; cx++) {
-            const t = tables[regionAt[(cy >> 3) * blocks + (cx >> 3)]];
+            const t = tables[regionAt[Math.floor(cy * 8 / BLOCK_TILES) * blocks + Math.floor(cx * 8 / BLOCK_TILES)]];
             for (let b = 0; b < t.big.length; b++) {
                 const { w, h, on, chance } = t.big[b];
                 if (hash2(cx, cy, 100 + b) > chance) continue;
@@ -254,7 +254,7 @@ export function buildGroundIndices(world, frames) {
             if (h > 0.62) continue;
             const x = cx * 4 + Math.floor(hash2(cx, cy, 52) * 4), y = cy * 4 + Math.floor(hash2(cx, cy, 53) * 4);
             const kind = ground[y * size + x];
-            const list = tables[regionAt[(cy >> 4) * blocks + (cx >> 4)]].spots[kind];
+            const list = tables[regionAt[Math.floor(cy * 4 / BLOCK_TILES) * blocks + Math.floor(cx * 4 / BLOCK_TILES)]].spots[kind];
             if (list.length) place(x, y, list[Math.floor((h / 0.62) * list.length)], kind);
         }
     }

@@ -12,7 +12,7 @@ from atlas import ROOT, preview, save_atlas
 from props_draw import Can
 from props_kit import DRAWN
 
-for _m in ('props_light', 'props_nature', 'props_street', 'props_big'):
+for _m in ('props_light', 'props_nature', 'props_street', 'props_big', 'props_loot'):
     if os.path.exists(os.path.join(os.path.dirname(os.path.abspath(__file__)), _m + '.py')):
         __import__(_m)
 

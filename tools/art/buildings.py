@@ -17,7 +17,7 @@ from atlas import OUT, ROOT, preview, save_atlas  # noqa: E402
 from bld_kit import B  # noqa: E402
 import bld_basic  # noqa: E402
 
-MODULES = ['old', 'docks', 'frost', 'foundry', 'neon', 'beach', 'desert', 'garden', 'downtown', 'grid']
+MODULES = ['old', 'docks', 'frost', 'foundry', 'neon', 'beach', 'desert', 'garden', 'downtown', 'grid', 'story']
 SPEC = json.load(open(os.path.join(ROOT, 'src', 'content', 'buildings.json'), encoding='utf-8'))
 # whole regions share a page, in the order the story visits them
 PAGES = [['old', 'docks'], ['frost', 'foundry'], ['neon', 'beach'], ['desert', 'garden'], ['downtown']]

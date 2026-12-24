@@ -1,47 +1,44 @@
 // The city in small: one pixel per tile, drawn once, then only moved about.
-import { WORLD_TILES as N, GRID, SEALED, LIT } from '../core/constants.js';
+import { CELLS, CELL_TILES, CELL, DISTRICT, WORLD_TILES as N, cellIndex, centre } from '../core/constants.js';
+import { C, RAIL_ROW } from '../core/city/plan.js';
 import { G } from '../core/world/types.js';
-import { REGIONS, regionOfBlock } from '../content/regions.js';
+import { REGIONS } from '../content/regions.js';
 
-const SCALE = 1 / 12;     // minimap pixels per world pixel
+const SCALE = 1 / 13;     // minimap pixels per world pixel
+const COLORS = { [C.ROAD]: [112, 124, 160], [C.AVENUE]: [150, 162, 196], [C.ALLEY]: [66, 74, 110], [C.BAY]: [112, 124, 160], [C.CROSSING]: [150, 162, 196], [C.TUNNEL]: [66, 74, 110], [C.RAIL]: [92, 70, 58] };
 
 export function cityPicture(world) {
     const c = document.createElement('canvas');
     c.width = c.height = N;
-    const ctx = c.getContext('2d');
-    const img = ctx.createImageData(N, N);
-    const d = img.data;
-    for (let i = 0; i < N * N; i++) {
-        const g = world.ground[i], h = world.height[i];
-        let col = [35, 40, 69];
-        if (g === G.ROAD || g === G.STREET || g === G.BRIDGE) col = [118, 130, 166];
-        else if (g === G.WATER) col = [19, 32, 66];
-        else if (g === G.SLAG) col = [130, 52, 30];
-        else if (g === G.PATH || g === G.ICE || g === G.WOOD || g === G.PARKING || g === G.PLAZA) col = [74, 83, 121];
-        if (h > 20) col = [23, 26, 48];
+    const ctx = c.getContext('2d'), img = ctx.createImageData(N, N), d = img.data;
+    for (let y = 0; y < N; y++) for (let x = 0; x < N; x++) {
+        const i = y * N + x, cx = (x / CELL_TILES) | 0, cy = (y / CELL_TILES) | 0, k = world.plan.cells[cellIndex(cx, cy)];
+        const r = REGIONS.find((q) => q.rx === Math.min(2, (cx / DISTRICT) | 0) && q.ry === Math.min(2, (cy / DISTRICT) | 0));
+        const g = world.ground[i];
+        let col = COLORS[k];
+        // A road is drawn a little narrower than it is, so the streets read as lines
+        if (col) {
+            const at = (dx, dy) => { const q = world.plan.cells[cellIndex(Math.max(0, Math.min(CELLS - 1, cx + dx)), Math.max(0, Math.min(CELLS - 1, cy + dy)))]; return q !== C.LOT && q !== C.RAIL; };
+            const mx = x % CELL_TILES, my = y % CELL_TILES, edge = (mx === 0 && !at(-1, 0)) || (mx === 3 && !at(1, 0)) || (my === 0 && !at(0, -1)) || (my === 3 && !at(0, 1));
+            if (edge && k !== C.CROSSING) col = null;
+        }
+        if (!col) col = g === G.WATER ? [18, 34, 70] : cy === RAIL_ROW ? [40, 34, 44] : r.key.map((v) => Math.round(18 + v * (world.height[i] > 20 ? 14 : 26)));
         d[i * 4] = col[0]; d[i * 4 + 1] = col[1]; d[i * 4 + 2] = col[2]; d[i * 4 + 3] = 255;
     }
     ctx.putImageData(img, 0, 0);
     return c;
 }
 
-export function drawMinimap(ctx, r, { picture, sim, missions, waypoint, time }) {
+// goals: [{x, y, color}] in world pixels, shown on the rim when they are far
+export function drawMinimap(ctx, r, { picture, sim, goals = [], spots = [], time }) {
     const p = sim.player;
     ctx.imageSmoothingEnabled = false;
-    const k = SCALE * 16; // minimap px per tile
+    const k = SCALE * 16;
     ctx.drawImage(picture, -p.x * SCALE, -p.y * SCALE, N * k, N * k);
-    // Blocks: closed ones go dark, lit ones glow in their region's colour
-    const size = 1024 * SCALE;
-    for (let i = 0; i < GRID * GRID; i++) {
-        const bx = i % GRID, by = Math.floor(i / GRID);
-        const x = (bx * 1024 - p.x) * SCALE, y = (by * 1024 - p.y) * SCALE;
-        if (x > r || y > r || x + size < -r || y + size < -r) continue;
-        const s = sim.blocks[i];
-        if (s === LIT) {
-            const key = REGIONS[regionOfBlock(bx, by)].key;
-            ctx.fillStyle = `rgba(${key.map((v) => Math.round(v * 255)).join(',')},.28)`;
-        } else ctx.fillStyle = s === SEALED ? 'rgba(6,8,18,.72)' : 'rgba(6,8,18,.12)';
-        ctx.fillRect(Math.round(x), Math.round(y), Math.ceil(size), Math.ceil(size));
+    const side = DISTRICT * CELL * SCALE;
+    for (const q of REGIONS) if (sim.closed.has(q.id)) {
+        ctx.fillStyle = 'rgba(6,8,18,.78)';
+        ctx.fillRect(Math.round((q.rx * DISTRICT + 2) * CELL * SCALE - p.x * SCALE), Math.round((q.ry * DISTRICT + 2) * CELL * SCALE - p.y * SCALE), Math.ceil(side - CELL * SCALE * 3), Math.ceil(side - CELL * SCALE * 3));
     }
     const dot = (o, color, big = 3) => {
         let x = (o.x - p.x) * SCALE, y = (o.y - p.y) * SCALE;
@@ -53,20 +50,19 @@ export function drawMinimap(ctx, r, { picture, sim, missions, waypoint, time }) 
         ctx.fillRect(Math.round(x - big / 2), Math.round(y - big / 2), big, big);
     };
     const inside = (o) => Math.hypot(o.x - p.x, o.y - p.y) * SCALE < r - 2;
-    const trail = missions.trail;
-    if (trail?.length > 1 && !waypoint) {
-        ctx.strokeStyle = 'rgba(255,205,92,.75)';
+    if (sim.trail.length > 1) {
+        ctx.strokeStyle = 'rgba(255,205,92,.85)';
         ctx.lineWidth = 1.5;
         ctx.beginPath();
-        trail.forEach((q, i) => ctx[i ? 'lineTo' : 'moveTo']((q.x - p.x) * SCALE, (q.y - p.y) * SCALE));
+        ctx.moveTo(0, 0);
+        for (const c of sim.trail) ctx.lineTo((centre(c.x) - p.x) * SCALE, (centre(c.y) - p.y) * SCALE);
         ctx.stroke();
     }
-    for (const g of missions.goals) {
-        if (g.kind === 'side') { if (inside(g)) dot(g, '#7ba1d1', 3); } else dot(g, g.kind === 'smash' ? '#e65a4d' : '#ffcd5c', 4);
-    }
-    if (waypoint) dot(waypoint, '#f7f8fb', 4);
-    for (const c of sim.cars) if ((c.team === 'police' || c.cone && c.ai?.type === 'guard') && !c.dead && inside(c)) dot(c, Math.floor(time * 5) % 2 && c.siren ? '#547ab4' : '#e65a4d', 2);
-    // You
+    for (const it of sim.items) if (it.kind !== 'cash' && inside(it)) dot(it, { bars: '#8fe0ff', heart: '#ff7a8c', bomb: '#ff9a4d', nitro: '#7fc4ff' }[it.kind] ?? '#ffcd5c', 2);
+    for (const s of spots) if (inside(s)) dot(s, s.color, 3);
+    for (const g of goals) dot(g, g.color ?? '#ffcd5c', 4);
+    for (const v of sim.vans) if (!v.dead) dot(v, '#ffcd5c', 3);
+    for (const c of sim.cops) if (!c.dead && inside(c)) dot(c, Math.floor(time * 5) % 2 && c.siren ? '#6f9ff0' : '#e65a4d', 2);
     ctx.save();
     ctx.rotate(p.a);
     ctx.fillStyle = '#0d0f1e';

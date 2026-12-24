@@ -3,6 +3,8 @@
 One small figure is drawn from a wardrobe entry (hair, hat, coat, trousers, things
 carried) in three directions and five frames, then outlined. Big heads, few pixels.
 Frames: <who>_<dir><frame>, dir s n e, frame 0 stands, 1..4 walk.
+Some also have <who>_aim_<dir><frame> (gun out), <who>_hit_<dir>0 (a punch), <who>_down_0 (out cold)
+and <who>_cower_<dir>0 (on the floor, hands on the head).
 """
 import os
 import sys
@@ -97,7 +99,8 @@ def person(d, f, **over):
     top, legs, skin, hair, shoes = o['top'], o['legs'], o['skin'], o['hair'], o['shoes']
     sleeve = o['sleeve'] or top
     ex, kind = o['extra'], o['kind']
-    leg = 3 + o['tall']
+    pose = o.get('pose')
+    leg = 3 + o['tall'] if pose != 'cower' else 0
     step = {0: 0, 1: 1, 2: 0, 3: -1, 4: 0}[f]
     bob = 1 if f in (2, 4) else 0
     wide = o['wide']
@@ -196,7 +199,12 @@ def person(d, f, **over):
 
     # ------------------------------------------------ arms
     hand = o.get('glove') or skin
-    if d in 'sn':
+    if pose == 'cower':
+        pass
+    elif pose and d == 'e':
+        g.row(-1, 1, t - 2, dk(sleeve))
+        g.row(2, 4, t - 2, sleeve); g.px(5, t - 2, hand)
+    elif d in 'sn':
         for side, x in ((-1, x0 - 1), (1, x1 + 1)):
             up = 1 if step == side else 0
             for y in range(b + up + 1, t):
@@ -371,6 +379,20 @@ def person(d, f, **over):
         g.row(-5, 5, h + 5, hc); g.row(-6, 6, h + 4, dk(hc)) if d != 's' else g.row(-5, 5, h + 5, dk(hc)); g.row(-3, 3, h + 6, o.get('band', ('red', 3))); g.row(-3, 3, h + 7, hc); g.row(-2, 2, h + 8, lt(hc))
         if d == 'e':
             g.row(1, 3, h + 4, skin)
+    if hat == 'bala':        # a ski mask: all you see is the eyes
+        g.rect(-3, 3, h, h + 5, hc); g.row(-2, 2, h + 6, hc); g.row(-1, 1, h + 7, lt(hc))
+        if d == 's':
+            g.row(-2, 2, h + 3, skin); g.px(-1, h + 3, ('ink', 9)); g.px(1, h + 3, ('ink', 9)); g.px(0, h + 1, dk(hc))
+        elif d == 'e':
+            g.row(0, 3, h + 3, skin); g.px(2, h + 3, ('ink', 9)); g.px(4, h + 2, hc)
+    if hat == 'visor':       # riot helmet
+        g.rect(-4, 4, h + 4, h + 7, hc, gloss=.5); g.row(-3, 3, h + 8, lt(hc), gloss=.5)
+        if d == 's':
+            g.rect(-3, 3, h + 1, h + 4, ('navy', 4), gloss=.9); g.row(-2, 0, h + 3, ('ice', 5), gloss=.9)
+        elif d == 'e':
+            g.rect(0, 4, h + 1, h + 4, ('navy', 4), gloss=.9); g.px(3, h + 3, ('ice', 5), gloss=.9)
+        else:
+            g.rect(-3, 3, h + 1, h + 4, hc, gloss=.4)
     if hat == 'baker':
         g.rect(-3, 3, h + 5, h + 6, ('ink', 7)); g.rect(-4, 4, h + 7, h + 9, ('ink', 8)); g.row(-3, 3, h + 10, ('ink', 9)); g.px(-1, h + 8, ('ink', 7)); g.px(2, h + 8, ('ink', 7))
     if hat == 'top':
@@ -427,6 +449,28 @@ def person(d, f, **over):
 
     # things in the hand
     hx = (x1 + 1) if d == 's' else (x0 - 1 if d == 'n' else 2)
+    if pose == 'cower':
+        if d == 'e':
+            g.rect(-3, 0, h + 5, h + 6, sleeve); g.px(1, h + 6, hand)
+        else:
+            g.rect(-4, -3, h + 3, h + 6, sleeve); g.rect(3, 4, h + 3, h + 6, sleeve); g.row(-2, -1, h + 6, hand); g.row(1, 2, h + 6, hand)
+        return g.sprite()
+    if pose in ('aim', 'hit'):
+        gun = pose == 'aim'
+        if d == 's':
+            g.rect(-1, 1, t - 4, t - 3, hand)
+            if gun:
+                g.rect(0, 0, t - 6, t - 4, ('ink', 6), gloss=.7); g.px(0, t - 6, ('ink', 8), gloss=.7)
+            else:
+                g.rect(-1, 1, t - 6, t - 4, hand)
+        elif d == 'e':
+            if gun:
+                g.row(6, 9, t - 1, ('ink', 6), gloss=.7); g.px(6, t - 2, ('ink', 4)); g.px(9, t - 1, ('ink', 8), gloss=.7)
+            else:
+                g.rect(5, 6, t - 2, t - 1, hand)
+        elif gun:
+            g.px(3, t, ('ink', 6), gloss=.7); g.px(3, t + 1, ('ink', 7), gloss=.7)
+        ex = tuple(q for q in ex if q != 'torch')
     if 'torch' in ex:
         if d == 's':
             g.px(hx, b + 1, INK); g.px(hx, b, ('ice', 6), glow=(220, 245, 255)); g.px(hx, b - 1, ('ice', 6), glow=(190, 225, 240))
@@ -558,6 +602,21 @@ PEOPLE = {
     'moss': who(kind='boiler', top=('teal', 3), legs=('teal', 3), style='bun', hair=('stone', 5), extra=('goggles', 'spanner'), gogglec=('gold', 4), shoes=('wood', 2), shirt=('sand', 5)),
     'june': who(kind='jacket', top=('rust', 5), legs=('navy', 2), style='fringe', hair=('ink', 2), extra=('headlamp',), shoes=('ink', 3), shirt=('ink', 8)),
     'voss': who(kind='suit', top=('ink', 8), legs=('ink', 8), tall=2, hair=('stone', 6), tie=('cyan', 3), shirt=('ink', 9), shoes=('ink', 7), skin=('skin', 6)),
+    'watch': who(kind='shirt', top=('navy', 4), legs=('ink', 2), hat='peaked', hatc=('navy', 3), extra=('badge', 'belt', 'torch', 'sleeves'), hair=('wood', 2), shoes=('ink', 1)),
+    'heavy': who(kind='jacket', top=('ink', 3), legs=('ink', 2), hat='visor', hatc=('ink', 4), extra=('closed', 'belt', 'eye'), wide=1, tall=1, glove=('ink', 1), shoes=('ink', 1)),
+    'warden': who(kind='shirt', top=('sand', 4), legs=('olive', 2), hat='peaked', hatc=('olive', 2), extra=('badge', 'belt', 'torch', 'sleeves'), hair=('ink', 2), shoes=('ink', 1)),
+    # Ray, four ways
+    'ray': who(kind='jacket', top=('red', 3), legs=('navy', 3), hair=('wood', 2), style='short', shirt=('ink', 8), extra=('beard',), beardc=('skin', 3), shoes=('ink', 2)),
+    'ray_mask': who(kind='jacket', top=('red', 3), legs=('navy', 3), hat='bala', hatc=('ink', 2), glove=('ink', 2), shirt=('ink', 8), shoes=('ink', 1)),
+    'ray_prison': who(kind='boiler', top=('coral', 4), legs=('coral', 3), hair=('wood', 2), shirt=('ink', 9), extra=('beard', 'number', 'sleeves'), beardc=('skin', 3), shoes=('ink', 7)),
+    'ray_guard': who(kind='shirt', top=('sand', 4), legs=('olive', 2), hat='peaked', hatc=('olive', 2), extra=('badge', 'belt', 'sleeves', 'beard'), beardc=('skin', 3), hair=('wood', 2), shoes=('ink', 1)),
+    'inmate_0': who(kind='boiler', top=('coral', 4), legs=('coral', 3), style='bald', hair=('ink', 2), shirt=('ink', 9), extra=('number', 'bigbeard', 'sleeves'), beardc=('ink', 2), wide=1, shoes=('ink', 7), skin=('skin', 4)),
+    'inmate_1': who(kind='boiler', top=('coral', 4), legs=('coral', 3), style='curly', hair=('ink', 2), shirt=('ink', 9), extra=('number', 'sleeves'), shoes=('ink', 7), skin=('skin', 2)),
+    'inmate_2': who(kind='boiler', top=('coral', 4), legs=('coral', 3), style='mohawk', hair=('leaf', 3), shirt=('ink', 9), extra=('number', 'sleeves'), shoes=('ink', 7)),
+    'inmate_3': who(kind='boiler', top=('coral', 4), legs=('coral', 3), hat='beanie', hatc=('ink', 4), hair=('stone', 5), shirt=('ink', 9), extra=('number', 'glasses', 'sleeves'), tall=-1, shoes=('ink', 7), skin=('skin', 4)),
+    'teller_0': who(kind='suit', top=('ink', 4), legs=('ink', 3), hair=('wood', 1), style='short', tie=('teal', 4), extra=('glasses',)),
+    'teller_1': who(kind='jacket', top=('teal', 3), legs=('ink', 3), style='bun', hair=('rust', 3), shirt=('ink', 9), skin=('skin', 4)),
+    'teller_2': who(kind='suit', top=('stone', 3), legs=('ink', 3), style='bald', hair=('stone', 5), tie=('red', 3), extra=('tache',), skin=('skin', 5)),
     'rook': who(kind='long', top=('ink', 3), legs=('ink', 2), style='crew', hair=('stone', 5), tall=1, wide=1, extra=('badge', 'belt'), shirt=('navy', 5), skin=('skin', 4)),
     'pearl': who(kind='rain', top=('gold', 4), hat='hood', hatc=('gold', 4), legs=('ink', 3), shoes=('teal', 3), hair=('stone', 6), style='fringe', skin=('skin', 3)),
     'otto': who(kind='long', top=('red', 3), hat='fur', hatc=('wood', 3), extra=('bigbeard',), hair=('stone', 6), beardc=('stone', 6), wide=1, legs=('wood', 2), glove=('wood', 2)),
@@ -629,8 +688,37 @@ def sheep(f):
     return g.sprite()
 
 
+AIM = ('guard', 'watch', 'heavy', 'warden', 'cop', 'rook', 'ray', 'ray_mask', 'ray_prison', 'ray_guard')
+COWER = ('teller_', 'frost_', 'old_', 'neon_', 'ray', 'inmate_')
+
+
+def lying(s):
+    """the same person on their back"""
+    h, w = s.w, s.h
+    o = Sprite(w, h, w // 2, h - 2)
+    for k in ('color', 'gloss', 'glow', 'mains'):
+        getattr(o, k)[...] = np.rot90(getattr(s, k), 1)
+    n = np.rot90(s.normal, 1)
+    o.normal[..., 0], o.normal[..., 1], o.normal[..., 2] = n[..., 1] * -.3, n[..., 0] * .6, .8
+    o.z[...] = 4
+    return trim(o)
+
+
 def build():
     out = {}
+    for name in PEOPLE:
+        if name in AIM or name.startswith(('guard',)):
+            for d in 'sne':
+                for f in range(5):
+                    out[f'{name}_aim_{d}{f}'] = person(d, f, **{**PEOPLE[name], 'pose': 'aim'})
+                out[f'{name}_hit_{d}0'] = person(d, 1, **{**PEOPLE[name], 'pose': 'hit'})
+            quiet = {**PEOPLE[name], 'extra': tuple(q for q in PEOPLE[name].get('extra', ()) if q != 'torch')}
+            out[f'{name}_down_0'] = lying(person('s', 0, **quiet))
+        if name.startswith(COWER):
+            for d in 'se':
+                out[f'{name}_cower_{d}0'] = person(d, 0, **{**PEOPLE[name], 'pose': 'cower'})
+            if name not in AIM:
+                out[f'{name}_down_0'] = lying(person('s', 0, **PEOPLE[name]))
     for name, spec in PEOPLE.items():
         for d in 'sne':
             for f in range(5):

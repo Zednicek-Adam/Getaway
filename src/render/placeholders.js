@@ -126,6 +126,6 @@ export function drawPlaceholders(families, ground) {
 export const placeholderGround = (world, frames) => {
     const names = Object.keys(frames);
     const base = new Uint16Array(world.ground.length), over = new Uint16Array(world.ground.length);
-    for (let i = 0; i < base.length; i++) base[i] = names.indexOf(`k${world.ground[i] & 15}_${(i * 7 + (i / 576 | 0) * 3) & 3}`) + 1;
+    for (let i = 0; i < base.length; i++) base[i] = names.indexOf(`k${world.ground[i] & 15}_${(i * 7 + (i / world.tiles | 0) * 3) & 3}`) + 1;
     return { base, over };
 };
