@@ -20,12 +20,12 @@ export const ENGINES = {
     coil: { hz: [44, 176], gears: 1, hum: [1, 0.6, 0.45, 0.2, 0.22, 0.08], rough: 0.08, beat: [1, 0.9], body: [[120, 1, 4], [340, 1.2, 4], [760, 1.4, 2]], cut: [480, 1400], vol: 1.1 },
 };
 const FAMILY = {
-    four: 'husky coyote scoops hatch van taxi sedan wagon jeep minibus golf',
-    v8: 'anvil hotrod blackout monster pursuit rook',
+    four: 'estate wren husky coyote scoops hatch van taxi sedan wagon jeep minibus golf',
+    v8: 'muscle anvil hotrod blackout monster pursuit rook',
     cruiser: 'barge sundae limo hearse oldtimer',
-    tight: 'flamingo racer',
+    tight: 'sport flamingo racer',
     putter: 'kei tuktuk bathtub mower',
-    diesel: 'bus boxtruck vosstruck tanker bigrig flatbed firetruck ambulance plough garbage tourbus tractor riot vossuv loco',
+    diesel: 'bus pickup offroad boxtruck vosstruck tanker bigrig flatbed firetruck ambulance plough garbage tourbus tractor riot vossuv loco',
     ship: 'tugboat ferry',
     soft: 'orchid golfcart forklift dodgem metro vossedan vosslimo drone',
     coil: 'delta',

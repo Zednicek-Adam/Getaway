@@ -71,10 +71,10 @@ describe('Stonegate', () => {
         expect(sim.done).toBeTruthy();
     });
 
-    it('sends a cake on the second morning, with something hard in it', () => {
+    it('sends a parcel on the second morning, with something hard in it', () => {
         const h = visit(prison, { memory: {} });
         h.wait(day + 1);
-        h.go(h.thing('cake')).use('cake');
+        h.go(h.thing('parcel')).use('parcel');
         expect(h.sim.pack).toContain('file');
         h.until(night, 250).go([2, 4]).use('saw');
         expect(h.sim.memory.sawn).toBe(true);

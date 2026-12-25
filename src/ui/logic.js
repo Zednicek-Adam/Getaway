@@ -1,33 +1,12 @@
 // The thinking parts of the interface, without a page, so they can be tested.
 
-// How big things are drawn.
-//   u  one interface pixel in css px (borders, icons, spacing)
-//   k  one pixel of the text face, Jersey 15 (27 of them make an em)
-//   j  one pixel of the display face, Jersey 10 (18.67 make an em)
-// Everything is a whole number of device pixels, so nothing is ever blurred.
-// `art` is the scale of the game picture, set by the app as --px.
-export function scale({ w, h, dpr = 1, art = 0, large = false }) {
-    const snap = (v) => Math.max(1, Math.round(v * dpr)) / dpr;
-    const small = Math.min(w, h);
-    const phone = small < 500;
-    const portrait = h > w;
-    let u = phone ? snap(4 / 3) : art || Math.max(2, Math.floor(small / 340));
-    if (!phone && w / u < 420) u = Math.max(1, u - 1);
-    let k = phone ? snap(2 / 3) : snap(Math.max(1, u / 3));
-    let j = phone ? snap(4 / 3) : k * 2;
-    if (large) {
-        k *= 4 / 3;
-        j *= 7 / 6;
-    }
-    return { u, k, j, phone, portrait };
+// The size of the letters, in css pixels. Everything else in the interface is measured in it
+export function fontSize({ w, h, large = false }) {
+    const f = Math.max(14, Math.min(26, Math.min(h * 0.021, w * 0.0135)));
+    return Math.round((Math.min(w, h) < 500 ? 15 : f) * (large ? 1.22 : 1) * 2) / 2;
 }
 
-// Pixel size for the map (252 of them each way) in the room there is
-export function mapScale({ w, h, dpr = 1, portrait }) {
-    const roomW = portrait ? w * 0.94 : w * 0.6;
-    const roomH = portrait ? h * 0.56 : h * 0.94;
-    return Math.max(1, Math.floor(Math.min(roomW, roomH) / 252 * dpr * 2)) / dpr / 2;
-}
+export const money = (n) => `$${Math.round(n).toString().replace(/\B(?=(\d{3})+$)/g, ',')}`;
 
 export function clock(seconds) {
     const s = Math.max(0, Math.ceil(seconds - 1e-6));
@@ -74,25 +53,17 @@ export function stick(dx, dy, radius) {
     return { mx: dx * v, my: dy * v };
 }
 
-// Seconds to wait after a letter while a line types out. People breathe at
-// commas and stop at full stops.
-export function typeDelay(ch, next) {
-    if ('.!?…'.includes(ch) && (next === ' ' || next === undefined)) return next === undefined ? 0 : 0.26;
-    if (',;:'.includes(ch)) return 0.12;
-    return 1 / 48;
-}
-
-// How long an unattended line stays: long enough to read it twice as slowly as most do
-export const readingTime = (text) => 1.1 + text.length * 0.045;
+// How long a line stays under the picture: long enough to read it at your ease
+export const readingTime = (text) => Math.max(1.8, 1.1 + text.split(/\s+/).length * 0.38);
 
 // What each lesson listens for. `codes` are KeyboardEvent.code values.
 export const LESSONS = {
     drive: { text: 'Turn', codes: ['KeyW', 'KeyA', 'KeyS', 'KeyD', 'ArrowUp', 'ArrowLeft', 'ArrowDown', 'ArrowRight'], pad: 'stick', hold: 0 },
     walk: { text: 'Walk', codes: ['KeyW', 'KeyA', 'KeyS', 'KeyD', 'ArrowUp', 'ArrowLeft', 'ArrowDown', 'ArrowRight'], pad: 'stick', hold: 0.3 },
-    fast: { text: 'Nitro', codes: ['Space', 'ShiftLeft', 'ShiftRight'], pad: 'a', hold: 0.12 },
-    run: { text: 'Run', codes: ['Space', 'ShiftLeft', 'ShiftRight'], pad: 'a', hold: 0.12 },
+    fast: { text: 'Hold for nitro', codes: ['Space', 'ShiftLeft', 'ShiftRight'], pad: 'a', hold: 0.12 },
+    run: { text: 'Hold to run', codes: ['Space', 'ShiftLeft', 'ShiftRight'], pad: 'a', hold: 0.12 },
     act: { text: 'Do it', codes: ['KeyE', 'Enter'], pad: 'x', hold: 0 },
-    bomb: { text: 'Drop a bomb', codes: ['KeyQ', 'KeyF'], pad: 'b', hold: 0 },
+    bomb: { text: 'Drop nails behind you', codes: ['KeyQ', 'KeyF'], pad: 'b', hold: 0 },
     gun: { text: 'Shoot', codes: ['KeyQ', 'KeyF'], pad: 'b', hold: 0 },
     map: { text: 'Map', codes: ['KeyM', 'Tab'], pad: 'y', hold: 0 },
     pause: { text: 'Pause', codes: ['Escape'], pad: 'start', hold: 0 },

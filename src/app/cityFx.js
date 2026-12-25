@@ -1,6 +1,5 @@
 // What happens on the streets, turned into sound, sparks and a shaking camera.
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
-const LADDER = [0, 2, 4, 7, 9, 12, 14, 16, 19, 21, 24];     // coins picked up soon after each other climb this scale
 
 export function createCityFx({ fx, audio, camera, controls, pop }) {
     let sim = null, boostT = 0, smokeT = 0;
@@ -12,13 +11,13 @@ export function createCityFx({ fx, audio, camera, controls, pop }) {
         fx.emit('ring', e.x, e.y, { r: big ? 90 : 60, life: 0.4 });
     };
     const on = {
-        coin(e) { audio.play('coin', { rate: 2 ** (LADDER[Math.min(e.n, LADDER.length - 1)] / 12), vol: 0.8 }); fx.emit('mote', e.x, e.y, { n: 3, z: 6 }); },
+        coin(e) { audio.play('rustle', { vol: 0.8 }); fx.emit('paper', e.x, e.y, { n: 3, z: 6 }); },
         item(e) {
             const { kind } = e.item;
             audio.play({ bars: 'bars', heart: 'heal', bomb: 'item', nitro: 'boost_full', cash: 'cash' }[kind] ?? 'item');
-            fx.emit(kind === 'heart' ? 'heart' : 'mote', p().x, p().y, { n: 8, z: 8 });
+            fx.emit(kind === 'heart' ? 'spark' : 'mote', p().x, p().y, { n: 6, z: 8 });
             if (kind === 'cash') pop(p().x, p().y, `+$${e.item.value ?? 200}`, 'gold');
-            if (kind === 'bars') { camera.punch(1); pop(p().x, p().y, 'RAM THEM!', 'ice'); }
+            if (kind === 'bars') { camera.punch(1); pop(p().x, p().y, 'Bull bar', 'ice'); }
         },
         stars(e) { audio.play('spotted'); if (e.n > 1) camera.kick(0.12); },
         cooler() { audio.play('lost', { vol: 0.5 }); },
@@ -35,15 +34,15 @@ export function createCityFx({ fx, audio, camera, controls, pop }) {
         lay() { audio.play('lay'); },
         empty() { audio.play('ui_no', { vol: 0.6 }); },
         boost() { audio.play('boost'); camera.kick(0.1); controls.rumble(0.35, 120); },
-        clean(e) { audio.play('clean'); fx.emit('spark', e.x, e.y, { n: 5, z: 3, color: [0.6, 0.9, 1] }); pop(e.x, e.y, 'NICE!', 'ice'); },
+        clean(e) { audio.play('clean'); fx.emit('spark', e.x, e.y, { n: 3, z: 3 }); },
         uturn(e) { audio.play('skid', { vol: 0.7 }); fx.emit('smoke', e.x, e.y, { n: 6 }); },
         bay() { audio.play('door'); },
         leave() { audio.play('door', { vol: 0.5 }); },
         tunnel() { audio.play('jump'); },
         train() { audio.play('train', { vol: 0.8 }); },
         barsoff() { audio.play('powerdown'); },
-        ramvan(e) { audio.play('crash_l', e); fx.emit('spark', e.x, e.y, { power: 1.5, n: 14, z: 8 }); fx.emit('paper', e.x, e.y, { n: 6, z: 10, color: [0.5, 0.85, 0.5] }); camera.kick(0.5); controls.rumble(0.8, 180); },
-        vandown(e) { blast(e, true); fx.emit('paper', e.x, e.y, { n: 26, z: 14, color: [0.5, 0.85, 0.5] }); audio.play('wreck', e); audio.play('cash'); camera.kick(0.7); camera.punch(1); },
+        ramvan(e) { audio.play('crash_l', e); fx.emit('spark', e.x, e.y, { power: 1.5, n: 14, z: 8 }); fx.emit('paper', e.x, e.y, { n: 6, z: 10 }); camera.kick(0.5); controls.rumble(0.8, 180); },
+        vandown(e) { blast(e, true); fx.emit('paper', e.x, e.y, { n: 26, z: 14 }); audio.play('wreck', e); audio.play('cash'); camera.kick(0.7); camera.punch(1); },
     };
     let rail = 0;
     return {

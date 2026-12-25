@@ -1,31 +1,30 @@
 // The story as a machine: chapters are lists of steps, and this walks through them. It knows nothing of pictures or pages;
-// whoever runs it (the game, or a test) hands it a `host` that can speak, show films and open doors.
+// whoever runs it (the game, or a test) hands it a `host` that can show films and open doors.
 //
-// chapter  {id, title, act, start: place, hook: 'what the free city says', call?: [who, text], steps: [...], reward?: {car, paint}}
+// chapter  {id, title, start: place, hook: 'what the free city says', steps: [...]}. No title, no card
 //
 // Steps that take no time
 //   {open: ['docks']}  {close: [...]}  {car: 'bus' | null}  {stars: 2, floor?}  {pay: 300, to}  {earn: 500}  {give: {...}}  {place: 'garage'}
-//   {power: {neon: 0}}  light in a district, 0..1
-//   {weather: kind | null}  {bark: [who, text, mood]}  {toast: text}  {flag: name}  {calm: bool}  {quiet: bool}
+//   {weather: kind | null}  {sun: 0..1 | null}  {pace: 0.7}  {music: track | null}  {bark: [who, text]}  {toast: text}  {flag: name}  {quiet: bool}
 // Steps you wait for
-//   {say: [[who, text, mood?], ...]}  {film: id, params?}  {title: big, small?}  {prize: {small, name, text, car}}
+//   {film: id, params?}     a scene from content/story/scenes.js
 // Steps you play (each one is a place to start again from when it goes wrong)
+//   any of them: {say: [who, text]} is heard as it begins, {talk: [[seconds, who, text], ...]} while it goes on
 //   {drive: place, text, timer?, clean?, tip?}     stop there. clean: not while the police are after you
 //   {tour: [place, ...], text, timer?}             pass by all of them, in order
 //   {lose: 2, text?}                               two stars (or what you have); get rid of them
 //   {collect: 12, what: 'coin' | 'cash', text, timer?}
-//   {ram: 1, van: {...spawn options}, text, timer?}     stop money trucks, or somebody who runs
+//   {ram: 1, van: {...spawn options}, text, timer?}     stop cash vans, or somebody who runs
 //   {survive: 40, stars: 4, text}
 //   {heist: room, text?, stars?}                   go in; comes back when it is done
 import { centre } from '../core/constants.js';
 
 const near = (a, b, r) => Math.hypot(a.x - b.x, a.y - b.y) < r;
-export const LINE = 3;      // most turns of phrase in one go; tests check it
 
 export function createCampaign({ chapters, host, at = 0, step = 0, done = [] }) {
     let token = 0, live = null, tries = 0;
     const c = {
-        state: 'free',              // 'free' | 'busy' (talking, films, inside) | 'play'
+        state: 'free',              // 'free' | 'busy' (films, inside) | 'play'
         index: at, step, done: new Set(done), hud: {}, goals: [], target: null,
         get chapter() { return chapters[c.index] ?? null; },
         get next() { return c.state === 'free' ? chapters[c.index] ?? null : null; },
@@ -114,12 +113,12 @@ export function createCampaign({ chapters, host, at = 0, step = 0, done = [] }) 
     const NOW = {
         open: (s) => host.open(s.open), close: (s) => host.close(s.close), car: (s) => host.car(s.car), pay: (s) => host.pay(s.pay, s.to), earn: (s) => host.earn(s.earn), give: (s) => host.give(s.give),
         stars: (s) => { sim().floor = s.floor ?? 0; sim().setStars(s.stars); }, place: (s) => host.place(s.place), weather: (s) => host.weather(s.weather), bark: (s) => host.bark(...s.bark), toast: (s) => host.toast(s.toast),
-        flag: (s) => host.flag?.(s.flag), calm: (s) => { sim().calm = s.calm; }, quiet: (s) => { sim().noPatrols = s.quiet; }, music: (s) => host.music?.(s.music), power: (s) => host.power(s.power),
+        flag: (s) => host.flag?.(s.flag), quiet: (s) => { sim().noPatrols = s.quiet; }, music: (s) => host.music?.(s.music), sun: (s) => host.sun?.(s.sun), pace: (s) => host.pace?.(s.pace),
     };
     const WAIT = {
-        say: (s) => host.say(s.say), film: (s) => host.film(s.film, s.params), title: (s) => host.title(s), heist: (s) => host.heist(s), prize: (s) => host.prize(s.prize),
+        film: (s) => host.film(s.film, s.params), heist: (s) => host.heist(s),
     };
-    const kindOf = (s) => { for (const k in s) if (k in PLAY || k in NOW || k in WAIT) return k; throw new Error(`a step nobody knows: ${Object.keys(s)}`); };
+    const kindOf = (s) => { for (const k in s) if ((k in PLAY || k in NOW || k in WAIT) && (k !== 'stars' || !s.survive)) return k; throw new Error(`a step nobody knows: ${Object.keys(s)}`); };
 
     function begin(i) {
         const mine = ++token, ch = chapters[c.index];
@@ -144,10 +143,19 @@ export function createCampaign({ chapters, host, at = 0, step = 0, done = [] }) 
         c.state = 'play';
         c.hud.objective = s.text ?? (kind === 'lose' ? 'Lose the police' : '');
         live = PLAY[kind](s);
-        live.spec = s;
+        live.spec = s; live.age = 0; live.talk = [...(s.talk ?? [])];
         host.goal(live.goal ?? null);
         c.target = live;
         host.stage?.(s, kind);
+    }
+    // Weather, music and the like last from their step on. Picking up in the middle of a chapter puts them back
+    const LASTING = { quiet: false, weather: null, sun: null, pace: 1, music: null };
+    function settle(i) {
+        for (const k in LASTING) {
+            let v = LASTING[k];
+            for (const s of chapters[c.index]?.steps.slice(0, i) ?? []) if (k in s) v = s[k];
+            NOW[k]({ [k]: v });
+        }
     }
     function finish() {
         const ch = chapters[c.index];
@@ -184,8 +192,8 @@ export function createCampaign({ chapters, host, at = 0, step = 0, done = [] }) 
     return Object.assign(c, {
         fail, aim,
         // Go again from the last thing you had to do
-        retry() { begin(c.step); },
-        resume() { if (c.step > 0) begin(c.step); else aim(); },
+        retry() { settle(c.step); begin(c.step); },
+        resume() { settle(c.step); if (c.step > 0) begin(c.step); else aim(); },
         event(e) {
             live?.event?.(e);
             if (c.state !== 'free' || e.type !== 'bay') return false;
@@ -196,12 +204,14 @@ export function createCampaign({ chapters, host, at = 0, step = 0, done = [] }) 
         tick(dt) {
             if (!live) return;
             const mine = token, was = c.step;
+            live.age += dt;
+            if (live.talk[0]?.[0] <= live.age) host.bark(...live.talk.shift().slice(1));
             if (live.tick(dt) && mine === token) { host.event?.('step'); begin(was + 1); }
         },
         // Give up for now: the chapter waits where it began
-        abandon() { token++; live = null; tries = 0; c.state = 'free'; c.step = 0; c.hud = {}; c.target = null; sim().floor = 0; aim(); },
+        abandon() { token++; live = null; tries = 0; c.state = 'free'; c.step = 0; c.hud = {}; c.target = null; sim().floor = 0; settle(0); aim(); },
         // For tests and the curious
-        jump(index, stepAt = 0) { token++; c.index = index; c.step = stepAt; c.state = 'free'; live = null; if (stepAt) begin(stepAt); else aim(); },
+        jump(index, stepAt = 0) { token++; c.index = index; c.step = stepAt; c.state = 'free'; live = null; settle(stepAt); if (stepAt) begin(stepAt); else aim(); },
         begin: () => start(),
     });
 }

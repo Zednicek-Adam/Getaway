@@ -13,7 +13,7 @@ describe('every building you can walk into', () => {
             expect(r.done, `stuck at "${r.goal}"`).toBeTruthy();
         });
     }
-    it('every bank on the map has an inside', () => { for (const s of Object.values(SIDE)) expect(ROOMS[s.room], s.room).toBeTruthy(); });
+    it('every bank on the map has an inside', () => { for (const s of Object.values(SIDE)) for (const id of s.rooms) expect(ROOMS[id], id).toBeTruthy(); });
 });
 
 describe('guards', () => {

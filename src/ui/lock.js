@@ -4,9 +4,9 @@ import { h, icon, keycap, toggle, replay } from './dom.js';
 import { t } from '../i18n.js';
 import { onLine } from '../core/foot/lock.js';
 
-const INK = ['#0d0f1e', '#171a30', '#232845', '#343b5e', '#4a5379', '#667195', '#8893b3', '#b0b9d0', '#d9dfeb', '#f7f8fb'];
-const GOLD = ['#5b3220', '#8d5020', '#c27d27', '#e9a936', '#ffcd5c', '#ffe79c'];
-const GREEN = ['#1d5b3c', '#3fae5c', '#8ff08a'], RED = '#e8463c';
+const INK = ['#0b0c0e', '#17191c', '#22262a', '#33383d', '#474d52', '#62686c', '#848886', '#a9a99f', '#cfcabb', '#e8e2d2'];
+const GOLD = ['#3a2c1a', '#5f4726', '#8a6832', '#a98242', '#c79f58', '#dcbd80'];
+const GREEN = ['#3b4d33', '#6d8a52', '#a9c77f'], RED = '#d8432e';
 const TRAVEL = 24, TOP = 6, LINE = TOP + 21, FLOOR = LINE + 27, STEP = 16, LEFT = 15, WIDE = 11;
 export const lockSize = (pins) => ({ w: LEFT + pins * STEP + 7, h: FLOOR + 7 });
 

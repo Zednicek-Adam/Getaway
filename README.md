@@ -1,43 +1,53 @@
 # Getaway: Dead Broke
 
-A top-down pixel game that runs in the browser. Ray drives the number nine bus
-and cannot pay the rent. So he robs the bank that sent the letter.
+A top-down pixel game that runs in the browser. Dan Marsh spent twenty-two years
+welding vault doors. The foundry closed in October, he has not told his wife, and
+he remembers which hinge was bad.
 
 **Play it:** https://zednicek-adam.github.io/Getaway/
 
-![In the camera room of the first bank, behind the operator's back](docs/screenshots/bank.webp)
+![Title](docs/screenshots/title.webp)
 
 | | |
 | --- | --- |
-| ![Title](docs/screenshots/title.webp) | ![Old Town](docs/screenshots/old-town.webp) |
-| ![Picking the lock of the safe room](docs/screenshots/lock.webp) | ![The alarm is on](docs/screenshots/alarm.webp) |
-| ![After Vince past the City Bank](docs/screenshots/chase.webp) | ![Beating the clock round the Neon Strip](docs/screenshots/neon.webp) |
-| ![Roll call in Stonegate Prison](docs/screenshots/prison.webp) | ![Voss Tower](docs/screenshots/tower.webp) |
-| ![The map](docs/screenshots/map.webp) | |
+| ![Supper, and not enough of it](docs/screenshots/supper.webp) | ![Losing the police at the Docks](docs/screenshots/chase.webp) |
+| ![Beams in the Foundry bank](docs/screenshots/foundry.webp) | ![Picking a lock](docs/screenshots/lock.webp) |
+| ![Roll call in Stonegate Prison](docs/screenshots/prison.webp) | ![The casino floor](docs/screenshots/casino.webp) |
+| ![The last train north](docs/screenshots/platform.webp) | ![Moss's garage](docs/screenshots/garage.webp) |
+| ![Classic mode](docs/screenshots/classic.webp) | ![The map](docs/screenshots/map.webp) |
 
-The whole city by day, which you never see in the game:
+On a phone, upright or on its side:
 
-![All nine districts from above](docs/screenshots/city.webp)
+![Four phone screens](docs/screenshots/phone.webp)
+
+## Two ways to play
+
+**Story.** Eleven chapters about what Dan does to keep his family fed, and what it
+costs them. Between the driving and the robberies there are short films. People
+eat, wait, lie and leave in them, with the words as subtitles below the picture. A
+tap goes to the next line, holding Esc leaves the scene.
+
+**Classic.** The first version of Getaway, on these streets. One car, one tank of
+petrol, three lives. Pick up money, and every note makes the police angrier. Only
+what you bring home counts. There are pumps, armour, dynamite, rockets, nitro, a
+diamond courier, upgrades that last for one run, and a table of your five best
+runs.
 
 ## How it plays
 
 **In the car** you steer like in Pac-Man. The car keeps to the middle of the
-street and turns at the next corner you ask for. Stop money trucks, and shake off
-the police by turning corners until they lose sight of you. Up to five stars.
-
-**Money, bombs and repairs lie all over the city**, one here and one there, in a
-different place every time. Take one and another turns up later in some other
-street, out of your sight.
-
-**Each district has its own plan.** Old Town has a market square and a canal, the
-Docks have basins and a container yard, Frosthill has a frozen lake with chalets
-round it, and Downtown has the tower at the end of its park. Houses stand wall to
-wall along the streets, with back yards behind them, and you will not see the same
-front twice in one street.
+street and turns at the next corner you ask for. Shake off the police by turning
+corners until they lose sight of you. Up to five stars.
 
 **The city is dark, and your headlights bring the colours back.** You can always
 make out the streets and the houses, but what colour they are you find out by
-driving past. Street lamps are small and far apart.
+driving past. Street lamps are small. They stand at every junction and at equal
+steps along the longer streets.
+
+**Nine districts, drawn by hand.** Old Town has a market square and a canal, the
+Docks have basins and a container yard, Frosthill has a frozen lake, Downtown has
+the tower at the end of its park. Money and tools lie all over them, in a
+different place every time.
 
 **Stop in front of a bank and you go in on foot.** Now you can walk anywhere.
 Guards have ears and a yellow cone of sight, and what you see of it is exactly
@@ -46,24 +56,18 @@ shoot, which everybody hears. When the alarm goes off you have until the police
 arrive.
 
 **Doors and safes have locks, and you pick them.** Hold up to push a pin, press E
-when its gap stands on the line. Three pins for a door, four for a safe, one more
-in the rich banks. Miss and the pin falls back with a click that guards can hear.
-Pins you have set stay set, so you can leave and come back. A keycard opens a door
-at once, and better lock picks give you more room.
+when its gap stands on the line. Miss and the pin falls back with a click that
+guards can hear. Pins you have set stay set. A keycard opens a door at once.
 
-**Cameras have blue cones** and call the police by themselves. Some banks
-have a camera room where somebody watches the screens. Get in, knock them out and
-switch the cameras off, or cut the power at the fuse box for half a minute.
+**Cameras have blue cones** and call the police by themselves. Some banks have a
+room where somebody watches the screens. Get in, knock them out and switch the
+cameras off, or cut the power at the fuse box for half a minute.
 
-**Half way through, it goes wrong**, and Ray wakes up in Stonegate. There is a
-timetable, there are searches, and there are three ways out. You need to find
-and swap for the things each of them takes.
+**Half way through, it goes wrong**, and Dan wakes up in Stonegate. There is a
+timetable, there are searches, and there are three ways out.
 
-The story has 13 chapters. Each of the nine districts has a bank you can rob
-again and again, and the money buys cars, paint and upgrades for the car and for
-Ray. The districts open as the story goes on.
-
-The game explains one key at a time, when you first need it.
+Each district has a bank you can rob again and again. The money buys cars, paint
+and upgrades. The game explains one key at a time, when you first need it.
 
 ## Controls
 
@@ -73,12 +77,14 @@ The game explains one key at a time, when you first need it.
 | Nitro, run | Space | A or right trigger | the big button |
 | Do it: stop, open, take, knock out | E | X | the hand button |
 | Pick a lock | hold W or up, then E | stick up, then X | push up, then the hand button |
-| Bomb in the car, gun on foot | Q or F | B | the bomb or gun button |
+| Nails in the car, mask and gun on foot | Q | B | the button above |
 | Map, or the ways out in prison | M or Tab | Y | tap the small map |
 | Pause | Esc or P | Menu | pause button |
 
+Classic has a few keys of its own. "How to play" in the menu lists them.
+
 The settings have text size, reduced flashing, screen shake, light quality and
-the language (English or Spanish). The browser saves your progress at every
+the language (English or Spanish). The browser saves the story at every
 checkpoint.
 
 ## Running it
@@ -90,39 +96,43 @@ npm test         # a few seconds: a robot plays the whole story without a browse
 npm run build
 ```
 
-Two addresses save time while you work on something:
+Three addresses save time while you work on something:
 
-- `/Getaway/?chapter=docks&step=2` starts a chapter, at a step if you like. The
+- `/Getaway/?chapter=harbour&step=2` starts a chapter, at a step if you like. The
   ids are in `src/content/story/`.
-- `/Getaway/?room=bank_old&gun=1` starts inside a room. The ids are in
+- `/Getaway/?room=bank_old&gun` starts inside a room. The ids are in
   `src/content/rooms/`.
+- `/Getaway/?classic` starts a classic run.
 
-The pages in `dev/` show the renderer, the interface, the films and the sound on
-their own (`/Getaway/dev/render.html` and so on). The build leaves them out.
+The pages in `dev/` show one part at a time: the city (`night.html`), a room
+(`inside.html`), the films (`film.html`) and the sound (`audio.html`). The build
+leaves them out.
 
 ## How it is built
 
 There is no engine and no framework, only JavaScript modules, WebGL 2 and Vite.
+There are no picture files either. Code draws every house, car and person when the
+game starts.
 
 ```text
 src/
-├── core/city/   # streets, grid steering, traffic, police. No pictures
-├── core/foot/   # rooms, guards, doors, bags, prison. No pictures
-├── content/     # chapters, films, rooms, places, cars, upgrades
-├── story/       # walks through the chapters one step at a time
-├── render/      # WebGL 2: flat colour, hard steps of light, black outlines, and every pixel snapped to the palette
-├── cinema/      # plays the films
-├── ui/          # HUD, dialogue, menus, map, garage, touch controls
-├── audio/       # engine, sirens and effects made in the browser; music in layers
-├── i18n/        # Spanish
-└── app/         # puts it all together, one frame at a time
+├── core/city/     # streets, grid steering, traffic, police. No pictures
+├── core/foot/     # rooms, guards, doors, bags, prison. No pictures
+├── core/classic/  # the rules of a classic run
+├── content/       # chapters, films, rooms, places, cars, upgrades
+├── story/         # walks through the chapters one step at a time
+├── gfx/           # draws the sprites, builds the town, lights it in WebGL 2
+├── film/          # sets, actors and a small software painter for the films
+├── ui/            # HUD, subtitles, menus, map, garage, touch controls
+├── audio/         # engine, sirens and effects made in the browser; music in layers
+├── i18n/          # Spanish
+└── app/           # puts it all together, one frame at a time
 tools/
-├── art/         # Python that draws every sprite, portrait and scene into public/art
-├── music/       # Python that writes and renders the soundtrack
+├── music/         # Python that writes and renders the soundtrack
 └── check_rooms.mjs   # is every room whole, and can a robot get through it?
 ```
 
-Neither half of `core` touches the page, so the tests can play every room and the whole
+Nothing in `core` touches the page, so the tests can play every room and the whole
 story without a browser.
 
 ### Adding a room
@@ -139,33 +149,21 @@ It tells you which row is too short, what stands in a wall and what nobody can
 reach. Then it sends in a robot ten times. The letters are listed at the top of
 `src/core/foot/map.js`.
 
-### Changing the streets
+### Changing the streets and houses
 
 The districts are pictures made of letters too, in `src/core/city/districts.js`.
-One letter is a square of four by four tiles, a piece of street or a piece of a
-block. What stands on it (a terrace, a market, a container yard) is in `zones.js`
-next to it, and `build.js` sets out the lamps, benches and parked cars. `npm test`
-tells you when a street leads nowhere, a house stands in the road, two equal fronts
-stand close together or a junction has no lamp.
+One letter is a piece of street or a piece of a block. What stands on it, a
+terrace, a market or a container yard, is in `src/gfx/model.js`, together with the
+walls, roofs and lamps of each district. `npm test` tells you when a street leads
+nowhere, a house stands in the road or a junction has no lamp.
 
-### Adding a house
+### Adding a chapter or a film
 
-The ordinary houses are one line each in `tools/art/rows_a.py` and `rows_b.py`: how
-wide, how many floors, which wall, which roof, what is on the ground floor. Add a
-line, run `python tools/art/buildings.py`, and the house turns up in its district.
-
-### Adding a chapter
-
-A chapter is a list of steps such as `{ drive: 'bakery' }`, `{ say: [...] }` or
-`{ heist: 'bank_old' }`. All of them are listed at the top of
-`src/story/campaign.js`.
-
-### Drawing the art again
-
-```bash
-pip install numpy pillow
-python tools/art/inside.py    # also ground, buildings, props, vehicles, people, portraits, scenes, ui
-```
+A chapter is a list of steps such as `{ drive: 'bakery' }`, `{ film: 'supper' }`
+or `{ heist: 'bank_old' }`. All of them are listed at the top of
+`src/story/campaign.js`. A film is a short script in
+`src/content/story/scenes.js`: who walks where, who says what, where the camera
+is.
 
 The soundtrack has [its own page](tools/music/README.md).
 

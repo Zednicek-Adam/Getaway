@@ -3,7 +3,7 @@ import { createAudio } from '../src/audio/index.js';
 import { ENGINES, familyOf } from '../src/audio/engine.js';
 import { CHARACTERS } from '../src/content/characters.js';
 import { REGIONS } from '../src/content/regions.js';
-import VEHICLES from '../src/content/vehicles.json';
+import { CARS } from '../src/content/cars.js';
 
 const audio = createAudio({ base: `${import.meta.env.BASE_URL}audio/` });
 const app = document.getElementById('app');
@@ -38,7 +38,7 @@ toggle(eng, 'running', (v) => { s.engine.on = v; });
 for (const k of ['speed', 'load', 'skid']) slider(eng, k, (v) => { s.engine[k] = v; });
 toggle(eng, 'boost', (v) => { s.engine.boost = v; });
 eng.append(document.createElement('br'));
-for (const k in VEHICLES) button(eng, `${k} (${familyOf(k)})`, () => { s.engine.kind = k; });
+for (const k in CARS) button(eng, `${k} (${familyOf(k)})`, () => { s.engine.kind = k; });
 
 const amb = section('City');
 for (const r of REGIONS) button(amb, r.id, () => { s.weatherRegion = r.id; });

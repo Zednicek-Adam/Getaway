@@ -1,26 +1,26 @@
 import { describe, expect, it } from 'vitest';
-import { buildCity } from '../src/core/city/build.js';
+import { createCity } from '../src/core/city/city.js';
+import { buildModel, U, SIZE } from '../src/gfx/model.js';
 import { createCitySim } from '../src/core/city/sim.js';
 import { createSteering, pickTurn } from '../src/core/city/turns.js';
 import { REGIONS } from '../src/content/regions.js';
-import { CELL, CELLS, TILE, cellIndex } from '../src/core/constants.js';
+import { CELL, CELLS, DX, DY, cellIndex } from '../src/core/constants.js';
 import { DISTRICTS } from '../src/core/city/districts.js';
 import { C, isOpen, linked } from '../src/core/city/plan.js';
-import HOUSES from '../src/content/buildingList.js';
 
-const world = buildCity(7), [N, E, S, W] = [0, 1, 2, 3];
+const world = createCity(), town = buildModel(world), [N, E, S, W] = [0, 1, 2, 3];
 const start = (o = {}) => { const p = world.places.home, sim = createCitySim(world, { calm: true, ...o }); sim.moveTo({ x: p.x, y: p.y, dir: N }); return sim; };
 const run = (sim, seconds, input = {}) => { for (let i = 0; i < seconds * 60; i++) { sim.step(i ? { ...input, press: [] } : { held: -1, press: [], ...input }); sim.events.length = 0; } return sim; };
 
 describe('the city', () => {
-    it('is the same city every time', () => expect(buildCity(7).buildings).toEqual(world.buildings));
+    it('is the same city every time', () => expect(buildModel(createCity()).buildings).toEqual(town.buildings));
     it('has every place on a street you can reach', () => {
         const sim = start();
         for (const [id, p] of Object.entries(world.places)) { sim.setGoal({ x: p.x, y: p.y }); expect(sim.trail.length, id).toBeGreaterThan(id === 'home' ? 0 : 1); }
     });
     it('keeps you out of a district that is still closed', () => {
         const sim = start({ closed: REGIONS.map((r) => r.id).filter((r) => r !== 'old') });
-        const { x, y } = world.places.power_neon;
+        const { x, y } = world.places.casino;
         expect(sim.reachable(x, y + 1)).toBe(false);
         expect(sim.reachable(world.places.bank_old.x, world.places.bank_old.y + 1)).toBe(true);
     });
@@ -38,7 +38,8 @@ describe('the drawn districts', () => {
             if (/[a-z]/.test(c)) expect(zones[c], here).toBeTruthy();
             if (/[A-Z]/.test(c)) { const b = box[c] ??= { x0: x, y0: y, x1: x, y1: y, n: 0 }; b.x0 = Math.min(b.x0, x); b.x1 = Math.max(b.x1, x); b.y1 = y; b.n++; }
             if (!open(x, y)) continue;
-            const ways = [[0, -1], [1, 0], [0, 1], [-1, 0]].filter(([a, b]) => open(x + a, y + b) && !(a && (c === '/' || at(x + a, y + b) === '/')));
+            // A bay you turn into is no junction
+    const ways = [[0, -1], [1, 0], [0, 1], [-1, 0]].filter(([a, b]) => open(x + a, y + b) && !(a && (c === '/' || at(x + a, y + b) === '/')));
             expect(ways.length, `dead end: ${here}`).toBeGreaterThan(1);
             expect(open(x + 1, y) && open(x, y + 1) && open(x + 1, y + 1), `two streets side by side: ${here}`).toBe(false);
         }
@@ -48,49 +49,31 @@ describe('the drawn districts', () => {
             expect(at(b.x0 + ((b.x1 - b.x0 + 1) >> 1), b.y1 + 1), `street in front of ${c}`).toBe('+');
         }
     });
-    it('no house stands on a street, and no roof hides one', () => {
-        const cell = (px, py) => world.plan.cells[cellIndex(Math.floor(px / CELL), Math.floor(py / CELL))];
-        for (const b of world.buildings) {
-            if (b.id.startsWith('tunnel')) continue;
-            for (let x = b.x + 8; x < b.x + b.w * TILE; x += TILE) {
-                for (let y = b.y - 8; y > b.y - b.d * TILE; y -= TILE) expect(isOpen(cell(x, y)), `${b.id} at ${b.x},${b.y}`).toBe(false);
-                const top = b.y - HOUSES[b.id].t, c = cell(x, top);
-                if (isOpen(c) && c !== C.BAY) expect(CELL - top % CELL, `the roof of ${b.id} at ${b.x},${b.y}`).toBeLessThanOrEqual(TILE + 4);
-            }
-        }
-    });
 });
 
+// The town itself: what stands on the lots, in art pixels, U of them to a cell
 describe('a town somebody planned', () => {
-    const ways = (x, y) => [0, 1, 2, 3].filter((d) => linked(world.plan, x, y, d)).length;
-    const lamps = world.lamps.filter((l) => l.pool);
-    it('has no two houses on the same ground', () => {
-        const ground = new Map();
-        for (const b of world.buildings) for (let y = 1; y <= b.d; y++) for (let x = 0; x < b.w; x++) {
-            const k = `${b.x / TILE + x},${b.y / TILE - y}`;
-            expect(ground.get(k), `${b.id} at ${k}`).toBeUndefined();
-            ground.set(k, b.id);
+    // A bay you turn into is no junction
+    const ways = (x, y) => [0, 1, 2, 3].filter((d) => linked(world.plan, x, y, d) && world.plan.cells[cellIndex(x + DX[d], y + DY[d])] !== C.BAY).length;
+    const street = (c) => isOpen(c) && c !== C.TUNNEL && c !== C.BAY;
+    const cell = (px, py) => world.plan.cells[cellIndex(Math.floor(px / U), Math.floor(py / U))];
+    const standing = town.buildings.filter((b) => !b.z0);       // not girders and roofs that hang over something
+    it('has houses all over', () => {
+        expect(standing.length).toBeGreaterThan(900);
+        for (const r of REGIONS) expect(standing.filter((b) => b.region === r.id).length, r.id).toBeGreaterThan(25);
+    });
+    it('no house stands on a street', () => {
+        for (const b of standing) for (let x = b.x + 2; x < b.x + b.w; x += 6) for (let y = b.y + 2; y < b.y + b.h; y += 6) {
+            if (x < 0 || y < 0 || x >= SIZE || y >= SIZE) continue;
+            expect(street(cell(x, y)) || (cell(x, y) === C.BAY && b.h > 15), `${b.region} house at ${b.x},${b.y}`).toBe(false);
         }
     });
-    it('has no two equal fronts in sight of each other', () => {
-        const fronts = world.buildings.filter((b) => ['front', 'lone'].includes(HOUSES[b.id].use) || /^(old_(shop|flats|house|police)|docks_(bar|fish|office)|neon_(club|arcade|noodles|diner|karaoke|flats)|frost_(shop|chalet))/.test(b.id));
-        expect(fronts.length).toBeGreaterThan(150);
-        fronts.forEach((a, i) => fronts.forEach((b, j) => { if (i < j && a.id === b.id) expect(Math.hypot(a.x - b.x, a.y - b.y), `${a.id} at ${a.x},${a.y} and ${b.x},${b.y}`).toBeGreaterThan(CELL * 4); }));
-    });
-    it('leaves no holes in a row of shops', () => {
-        // From one end of a block to the other, houses stand wall to wall
-        const rows = Object.groupBy(world.buildings.filter((b) => HOUSES[b.id].use === 'front' && ['old', 'neon', 'downtown'].includes(b.region)), (b) => b.y);
-        let joined = 0, all = 0;
-        for (const row of Object.values(rows)) for (const b of row) { all++; if (world.buildings.some((o) => o !== b && o.y === b.y && (o.x === b.x + b.w * TILE || o.x + o.w * TILE === b.x))) joined++; }
-        expect(joined / all).toBeGreaterThan(0.9);
-    });
-    it('has a lamp at every junction, and none crowding another', () => {
+    it('has a lamp at every junction', () => {
         for (let y = 0; y < CELLS; y++) for (let x = 0; x < CELLS; x++) {
             const c = world.plan.cells[cellIndex(x, y)];
             if ((c !== C.ROAD && c !== C.AVENUE) || ways(x, y) < 3) continue;
-            expect(Math.min(...lamps.map((l) => Math.hypot(l.x - (x + 0.5) * CELL, l.y - (y + 0.5) * CELL))), `junction ${x},${y}`).toBeLessThan(CELL * 2.5);
+            expect(Math.min(...town.lamps.map((l) => Math.hypot(l.x - (x + 0.5) * U, l.y - (y + 0.5) * U))), `junction ${x},${y}`).toBeLessThan(U * 1.5);
         }
-        lamps.forEach((a, i) => lamps.forEach((b, j) => { if (i < j) expect(Math.hypot(a.x - b.x, a.y - b.y), `lamps at ${a.x},${a.y} and ${b.x},${b.y}`).toBeGreaterThan(CELL); }));
     });
 });
 

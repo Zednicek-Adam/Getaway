@@ -1,6 +1,6 @@
 // The harbour branch: a camera on the hall and a man behind it, two more on their rounds, a real vault and more money than fits in one hand.
 export const bank_docks = {
-    id: 'bank_docks', name: 'Voss Bank, Harbour', region: 'docks', walls: 'brickw', floors: ['lino', 'carpet2', 'steel', 'concrete', 'pave'], police: 38, drillTime: 17,
+    id: 'bank_docks', name: 'Savings Bank, Harbour', region: 'docks', walls: 'brickw', floors: ['lino', 'carpet2', 'steel', 'concrete', 'pave'], police: 38, drillTime: 17,
     plan: [
         '##################################',
         '#,,,,,,,#::::::::::#;;;;;;;;;;;;;#',

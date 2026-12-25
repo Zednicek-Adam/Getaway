@@ -22,7 +22,7 @@ export function autoplay(game, { calm = false, fast = false, knock = true, brave
         if (game.city !== city) { city = game.city; drive = createDriver(city); }
         city.calm = calm;
         const camp = game.campaign;
-        wander(city, camp, Object.values(game.world.places).filter((p) => game.me.open.includes(p.region)), n);
+        wander(city, camp, Object.values(game.city0.places).filter((p) => game.me.open.includes(p.region)), n);
         const out = drive();
         if (camp.target?.chase) out.boost = city.nitro > 0.1;
         return out;

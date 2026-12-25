@@ -1,5 +1,5 @@
 // Plays the story without pictures: the real streets, the real campaign, a robot at the wheel, and every heist taken as done.
-import { buildCity } from '../src/core/city/build.js';
+import { createCity } from '../src/core/city/city.js';
 import { createCitySim } from '../src/core/city/sim.js';
 import { createDriver } from '../src/core/city/bot.js';
 import { createCampaign } from '../src/story/campaign.js';
@@ -7,7 +7,7 @@ import { REGIONS } from '../src/content/regions.js';
 import { wander } from '../dev/autoplay.js';
 
 export async function playStory({ chapters, from = 0, to = chapters.length, seed = 7, calm = true, minutes = 60, log = () => {} }) {
-    const world = buildCity(7), open = new Set(['old']);
+    const world = createCity(), open = new Set(['old']);
     // Everything the chapters before have opened
     for (const c of chapters.slice(0, from)) for (const s of c.steps) (s.open ?? []).forEach((r) => open.add(r));
     const shut = () => REGIONS.map((r) => r.id).filter((id) => !open.has(id));
@@ -16,12 +16,12 @@ export async function playStory({ chapters, from = 0, to = chapters.length, seed
     sim.calm = calm;
     const drive = createDriver(sim), told = [], done = [], left = [], fails = [];
     let camp = null;
-    const now = () => Promise.resolve(true);
+    const now = () => Promise.resolve(true), films = [];
     const host = {
         get sim() { return sim; },
         goal(g) { sim.setGoal(g ? { x: g.x, y: g.y } : null); },
-        checkpoint() {}, bark: (...a) => told.push(a), toast: (t) => told.push(['toast', t]), stage(s) { if (s.say) told.push(s.say); }, music() {}, event() {}, flag() {}, power() {}, weather() {}, pay() {}, earn() {}, give() {}, car() {},
-        say: (l) => { told.push(...l); return now(); }, film: now, title: now, prize: now, chapter: now,
+        checkpoint() {}, bark: (...a) => told.push(a), toast: (t) => told.push(['toast', t]), stage(s) { if (s.say) told.push(s.say); }, music() {}, event() {}, flag() {}, weather() {}, sun() {}, pay() {}, earn() {}, give() {}, car() {},
+        pace(v) { sim.slow = v; }, film(id) { films.push(id); return now(); }, chapter: now,
         heist(s) { done.push(s.heist); if (s.stars) sim.setStars(s.stars); return now(); },
         open(l) { l.forEach((r) => open.add(r)); sim.setClosed(shut()); }, close(l) { l.forEach((r) => open.delete(r)); sim.setClosed(shut()); },
         place(id) { const p = world.places[id]; sim.moveTo({ x: p.x, y: p.y, dir: 0 }); },
@@ -51,5 +51,5 @@ export async function playStory({ chapters, from = 0, to = chapters.length, seed
         }
         if (i % 60 === 0 || camp.state === 'busy') await null;
     }
-    return { sim, camp, told, heists: done, left, fails };
+    return { sim, camp, told, films, heists: done, left, fails };
 }

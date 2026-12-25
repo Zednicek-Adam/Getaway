@@ -36,12 +36,16 @@ const KINDS = [['bars', 4], ['bomb', 4], ['cash', 4], ['nitro', 3], ['heart', 3]
 const HIDDEN = 9;         // cells from you before anything new may appear
 const near = (a, b, r) => Math.abs(a.x - b.x) < r && Math.abs(a.y - b.y) < r && Math.hypot(a.x - b.x, a.y - b.y) < r;
 
-export function createCitySim(city, { seed = 1, closed = [], start = { x: 21, y: 50, dir: N }, car = 'wren', perks = {}, calm = false } = {}) {
+export function createCitySim(city, { seed = 1, closed = [], start = { x: 21, y: 50, dir: N }, car = 'estate', perks = {}, calm = false, mode = null } = {}) {
     const { plan } = city, { cells, links } = plan;
     const rng = makeRng(seed);
     const shut = new Uint8Array(CELLS * CELLS);             // cells behind a barrier
     const steering = createSteering();
     const maxHearts = 3 + (perks.hearts || 0);
+    // Another game on the same streets (core/classic) brings its own police, things to find and what a hit means:
+    //   response, kinds, stock    in place of the ones above        take(item) -> false to leave it there
+    //   hurt(k, why) -> bool      laid(dt)                          the rest is as here
+    const response = mode?.response ?? RESPONSE, kinds = mode?.kinds ?? KINDS, stock = mode?.stock ?? STOCK;
 
     const sim = {
         city, time: 0, events: [], steering, closed: new Set(closed),
@@ -50,7 +54,7 @@ export function createCitySim(city, { seed = 1, closed = [], start = { x: 21, y:
         bombs: perks.bombs ?? 1, maxBombs: 3 + (perks.bombs || 0), cash: 0, chain: 0, chainAt: -9,
         stars: 0, hidden: 0, seen: false, last: null, cooled: 0, limit: 5, floor: 0,
         cops: [], vans: [], items: [], coins: [], laid: [], blocks: [], heli: null,
-        train: null, parked: null, goal: null, trail: [], power: new Float32Array(81).fill(1),
+        train: null, parked: null, goal: null, trail: [],
         gates: new Uint8Array(city.gates.length), stopped: true, calm, busted: false, quiet: false,
         crossings: [],
     };
@@ -109,8 +113,8 @@ export function createCitySim(city, { seed = 1, closed = [], start = { x: 21, y:
             }
             return false;
         };
-        const item = () => drop(sim.items.filter((o) => !o.own), STOCK.item, (x, y) => addItem(rng.weighted(KINDS), x, y));
-        const coin = () => drop(sim.coins, STOCK.coin, (x, y) => sim.coins.push({ cx: x, cy: y, x: centre(x), y: centre(y) }));
+        const item = () => drop(sim.items.filter((o) => !o.own), stock.item, (x, y) => addItem(rng.weighted(kinds), x, y));
+        const coin = () => !!stock.coin && drop(sim.coins, stock.coin, (x, y) => sim.coins.push({ cx: x, cy: y, x: centre(x), y: centre(y) }));
         if (!fresh) { coin(); item(); return; }
         // Streets have opened or closed: leave nothing where you can't get to, and fill the rest at once
         const open = new Set(list), kept = (o) => o.own || open.has(cellIndex(o.cx, o.cy));
@@ -120,7 +124,9 @@ export function createCitySim(city, { seed = 1, closed = [], start = { x: 21, y:
         while (coin());
     }
     function take(it) {
+        if (mode && mode.take(it) === false) return;
         sim.items.splice(sim.items.indexOf(it), 1);
+        if (mode) { emit('item', { item: it }); return; }
         if (it.kind === 'bars') sim.bars = RULES.bars;
         else if (it.kind === 'heart') sim.hearts = Math.min(sim.maxHearts, sim.hearts + 1);
         else if (it.kind === 'bomb') sim.bombs = Math.min(sim.maxBombs, sim.bombs + 1);
@@ -136,8 +142,7 @@ export function createCitySim(city, { seed = 1, closed = [], start = { x: 21, y:
         const p = sim.player;
         if (c.dead || c.stun > 0 || sim.quiet) return false;
         const d = gap(c.cx, c.cy, p.cx, p.cy);
-        const dark = sim.power[Math.floor(p.y / city.blockSize) * 9 + Math.floor(p.x / city.blockSize)] < 0.5;
-        const reach = inAlley() ? 1 : dark ? RULES.sight * 0.5 : RULES.sight;
+        const reach = inAlley() ? 1 : RULES.sight;
         if (d > reach) return false;
         if (d <= 1) return true;
         if (c.cx !== p.cx && c.cy !== p.cy) return false;
@@ -247,6 +252,7 @@ export function createCitySim(city, { seed = 1, closed = [], start = { x: 21, y:
     }
     function hurt(k, why, x, y) {
         if (sim.safe > 0 || sim.busted || sim.calm) return false;
+        if (mode) return mode.hurt(k, why, x, y);
         sim.hearts -= k;
         sim.safe = RULES.safe;
         emit('hit', { why, x, y });
@@ -255,7 +261,7 @@ export function createCitySim(city, { seed = 1, closed = [], start = { x: 21, y:
     }
 
     function police(dt) {
-        const r = RESPONSE[sim.stars], p = sim.player;
+        const r = response[sim.stars], p = sim.player;
         sim.cops = sim.cops.filter((c) => !c.dead);
         sim.seen = false;
         for (const c of sim.cops) if ((sim.stars > 0 || c.keen) && sees(c)) { sim.seen = true; c.spots = sim.time; }
@@ -263,7 +269,7 @@ export function createCitySim(city, { seed = 1, closed = [], start = { x: 21, y:
         if (sim.stars > 0) {
             if (sim.seen) { sim.last = { x: p.cx, y: p.cy }; if (sim.hidden > 0.6) emit('spotted', {}); sim.hidden = 0; sim.cooled = Math.max(0, sim.cooled - dt * 2); } else {
                 sim.hidden += dt;
-                if (sim.hidden > 1.2 && sim.stars > sim.floor) {
+                if (sim.hidden > 1.2 && sim.stars > sim.floor && !mode) {
                     sim.cooled += dt / RULES.cool;
                     if (sim.cooled >= 1) setStars(sim.stars - 1);
                 }
@@ -294,8 +300,8 @@ export function createCitySim(city, { seed = 1, closed = [], start = { x: 21, y:
             // Standing in a bay is no hiding place: whoever drives past gets you
             if (near(c, p, sim.stopped ? (sim.stars > 0 && sim.still > 1.2 ? 74 : 0) : 27)) {
                 if (sim.bars > 0) { c.hp = 0; wreck(c, 'bars'); sim.cash += 100; emit('bounty', { x: c.x, y: c.y, value: 100 }); if (sim.stars < 1) setStars(1, 'ram'); } else if (sim.stars > 0 || c.keen) {
-                    if (hurt(1, 'ram', (c.x + p.x) / 2, (c.y + p.y) / 2)) { c.stun = 1.9; if (sim.stars < 1) setStars(1, 'ram'); }
-                } else if (sim.safe <= 0) { // you drove into a patrol that wanted nothing from you
+                    if (hurt(1, 'ram', (c.x + p.x) / 2, (c.y + p.y) / 2)) { c.stun = 1.9; if (sim.stars < 1 && !mode) setStars(1, 'ram'); }
+                } else if (sim.safe <= 0 && !mode) { // you drove into a patrol that wanted nothing from you
                     setStars(1, 'ram');
                     c.stun = 1.2; sim.safe = 1;
                     emit('bump', { x: c.x, y: c.y });
@@ -313,12 +319,12 @@ export function createCitySim(city, { seed = 1, closed = [], start = { x: 21, y:
             return !b.broken;
         });
         for (const b of sim.blocks) if (near(b, p, 34) && !b.broken) {
-            if (sim.bars > 0 || sim.boosting) { b.broken = true; emit('smash', { x: b.x, y: b.y }); if (!sim.bars) sim.nitro = Math.max(0, sim.nitro - 0.3); } else if (hurt(1, 'block', b.x, b.y)) { b.broken = true; emit('smash', { x: b.x, y: b.y }); }
+            if (sim.bars > 0 || (sim.boosting && !mode)) { b.broken = true; emit('smash', { x: b.x, y: b.y }); if (!sim.bars) sim.nitro = Math.max(0, sim.nitro - 0.3); } else if (hurt(1, 'block', b.x, b.y)) { b.broken = true; emit('smash', { x: b.x, y: b.y }); }
         }
         if (!r.blocks || sim.noBlocks) return;
         sim.blockAt = (sim.blockAt ?? 4) - dt;
         if (sim.blockAt > 0 || sim.blocks.length >= 2 || !sim.seen) return;
-        sim.blockAt = 7;
+        sim.blockAt = r.every ?? 7;
         // Across the road ahead of you, with at least one junction before it so there is a way out
         let { cx: x, cy: y } = p, junction = false;
         const d = p.dir;
@@ -342,8 +348,8 @@ export function createCitySim(city, { seed = 1, closed = [], start = { x: 21, y:
         if (away && Math.hypot(h.x - p.x, h.y - p.y) > 1000) sim.heli = null;
     }
 
-    // ---------------------------------------------------------------- Voss's money trucks, and anyone else you hunt
-    function spawnVan({ kind = 'vosstruck', x, y, hp = 3, speed = 0.66, flee = true, drops = 6, value = 250, tag } = {}) {
+    // ---------------------------------------------------------------- Cash vans, and anyone else you hunt
+    function spawnVan({ kind = 'cashvan', x, y, hp = 3, speed = 0.66, flee = true, drops = 6, value = 250, tag } = {}) {
         if (x === undefined) {
             const list = streets().filter((i) => cells[i] !== C.ALLEY && gap(i % CELLS, (i / CELLS) | 0, sim.player.cx, sim.player.cy) > 8);
             const i = rng.pick(list.length ? list : streets());
@@ -546,7 +552,7 @@ export function createCitySim(city, { seed = 1, closed = [], start = { x: 21, y:
             sim.still = sim.stopped ? (sim.still ?? 0) + dt : 0;
             if (sim.bars > 0) { sim.bars = Math.max(0, sim.bars - dt); if (!sim.bars) emit('barsoff'); }
 
-            const burning = !!input.boost && sim.nitro > (sim.boosting ? 0 : 0.08) && !sim.stopped && p.moving;
+            const burning = !!input.boost && (!!mode || sim.nitro > (sim.boosting ? 0 : 0.08)) && !sim.stopped && p.moving;
             if (burning && !sim.boosting) emit('boost', {});
             sim.boosting = burning;
             sim.nitro = burning ? Math.max(0, sim.nitro - RULES.burn / (perks.tank ?? 1) * dt) : Math.min(1, sim.nitro + RULES.refill * dt);
@@ -558,7 +564,8 @@ export function createCitySim(city, { seed = 1, closed = [], start = { x: 21, y:
             if (input.item && !sim.stopped) {
                 if (sim.bombs > 0) { sim.bombs--; sim.laid.push({ x: p.x - Math.cos(p.a) * 22, y: p.y - Math.sin(p.a) * 22, born: sim.time }); emit('lay', { x: p.x, y: p.y }); } else emit('empty', {});
             }
-            sim.laid = sim.laid.filter((b) => {
+            if (mode) mode.laid(dt);
+            else sim.laid = sim.laid.filter((b) => {
                 const live = sim.time - b.born > 0.25, hit = live && [...sim.cops, ...sim.vans].find((c) => !c.dead && near(c, b, 30));
                 if (hit) {
                     emit('boom', { x: b.x, y: b.y });

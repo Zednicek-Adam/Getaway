@@ -1,7 +1,6 @@
-// Voss Tower, bottom to top. No power in the city, so it runs on its own.
-const cold = { color: [0.7, 0.85, 1] };
+// The head office of the savings bank, bottom to top. A side job for people who have nothing left to prove.
 export const tower_1 = {
-    id: 'tower_1', name: 'Voss Tower', sub: 'Ground floor', region: 'downtown', walls: 'voss', floors: ['marble2', 'carpet', 'steel', 'lino', 'pave'], police: 60, noPolice: true, music: 'downtown', leave: 'Take the lift', noTally: true,
+    id: 'tower_1', name: 'Meridian House', sub: 'Ground floor', region: 'downtown', walls: 'bank', floors: ['marble2', 'carpet', 'steel', 'lino', 'pave'], police: 60, noPolice: true, music: 'downtown', leave: 'Take the lift', noTally: true,
     plan: [
         '##############################',
         '#,,,,,,,,#;;;;;;;;;;#,,,,,,,,#',
@@ -46,7 +45,7 @@ export const tower_1 = {
     tip: 'Round the outside, behind the columns.',
 };
 export const tower_2 = {
-    id: 'tower_2', name: 'Voss Tower', sub: '31st floor', region: 'downtown', walls: 'office', floors: ['carpet', 'lino', 'steel', 'tile', 'pave'], police: 60, noPolice: true, music: 'downtown', lasers: { on: 1.5, off: 1.5, shift: 0.75 }, leave: 'Up the stairs', noTally: true,
+    id: 'tower_2', name: 'Meridian House', sub: '31st floor', region: 'downtown', walls: 'office', floors: ['carpet', 'lino', 'steel', 'tile', 'pave'], police: 60, noPolice: true, music: 'downtown', lasers: { on: 1.5, off: 1.5, shift: 0.75 }, leave: 'Up the stairs', noTally: true,
     plan: [
         '################################',
         '#;;;;;;;#..............#,,,,,,,#',
@@ -91,7 +90,7 @@ export const tower_2 = {
     tip: 'Go round through the archive on the right. The beams are only in the big office.',
 };
 export const tower_3 = {
-    id: 'tower_3', name: 'Voss Tower', sub: 'The top', region: 'downtown', walls: 'mansion', floors: ['parquet', 'carpet', 'marble', 'steel', 'pave'], noPolice: true, police: 90, music: 'downtown', tone: [1, 0.76, 0.5], leave: 'Down, fast', noTally: true, drillTime: 22,
+    id: 'tower_3', name: 'Meridian House', sub: 'The top', region: 'downtown', walls: 'mansion', floors: ['parquet', 'carpet', 'marble', 'steel', 'pave'], noPolice: true, police: 90, music: 'downtown', tone: [1, 0.76, 0.5], leave: 'Down, fast', drillTime: 22,
     plan: [
         '##############################',
         '#;;;;;;;;;;;;;;;;;;;;;;;;;;;;#',
@@ -132,19 +131,19 @@ export const tower_3 = {
         '',
         '',
     ],
-    key: { 1: { kind: 'bed', solid: true }, 4: { kind: 'piano', solid: true }, 5: { kind: 'statue', frame: 'statue_in', solid: true, tall: true }, 6: { kind: 'fire', frame: 'fire_in', solid: true, light: { color: [1, 0.55, 0.2], radius: 110, k: 0.9, own: true } }, 7: { kind: 'tv', solid: true, light: { color: [0.5, 0.8, 1], radius: 90, k: 0.8 } }, z: { kind: 'deeds', use: 'take', item: 'deeds', name: 'THE DEEDS', text: 'Take every deed in the city' } },
+    key: { 1: { kind: 'bed', solid: true }, 4: { kind: 'piano', solid: true }, 5: { kind: 'statue', frame: 'statue_in', solid: true, tall: true }, 6: { kind: 'fire', frame: 'fire_in', solid: true, light: { color: [1, 0.55, 0.2], radius: 110, k: 0.9, own: true } }, 7: { kind: 'tv', solid: true, light: { color: [0.5, 0.8, 1], radius: 90, k: 0.8 } }, z: { kind: 'deeds', use: 'take', item: 'deeds', name: 'Bearer bonds', cash: 12000, text: 'Take the bonds' } },
     guards: [{ path: 'c:1.5 a:1.5', kind: 'heavy' }, { path: 'd:1.5 b:1.5' }, { path: 'e:2 f:2' }],
-    civs: [{ at: 'v', who: 'voss', face: Math.PI / 2, boss: true }],
+    civs: [{ at: 'v', who: 'owner', face: Math.PI / 2, boss: true }],
     offers(sim, offer) {
         const v = sim.civs.find((c) => c.boss);
-        if (!sim.met) offer({ x: v.x, y: v.y + 20 }, 34, { what: 'voss', text: 'Good evening', x: v.x, y: v.y, goal: true }, -40);
+        if (!sim.met) offer({ x: v.x, y: v.y + 20 }, 34, { what: 'owner', text: 'Good evening', x: v.x, y: v.y, goal: true }, -40);
     },
     perform(sim, u, emit) {
-        if (u.what !== 'voss') return;
+        if (u.what !== 'owner') return;
         sim.met = true;
         emit('say', {
-            lines: [['voss', 'The bus driver.'], ['ray', 'Number nine.'], ['voss', 'You cannot rob me. I own the police, the power and the street you parked in.', 'angry'], ['ray', 'It says so on paper. Where is the paper?'], ['voss', 'Behind forty centimetres of steel.', 'happy'], ['ray', 'I brought a drill.', 'happy']],
-            then: () => { sim.raise('voss'); emit('bark', { who: 'voss', text: 'Shoot him! Mind the piano!', mood: 'angry' }); },
+            lines: [['owner', 'Do I know you?'], ['dan', 'I made your door.'], ['owner', 'Then you know it can\'t be opened.'], ['dan', 'I know how long it takes.']],
+            then: () => { sim.raise('owner'); emit('bark', { who: 'owner', text: 'Why is he still standing? What am I paying you for?' }); },
         });
     },
     step(sim) {
@@ -157,10 +156,10 @@ export const tower_3 = {
         for (const k of ['e', 'f']) { const m = sim.mark(k), g = sim.crew.add({ kind: 'guard', x: m.x, y: m.y }); sim.crew.alert(g, true); }
     },
     goals: [
-        { text: 'Meet Mr Voss', until: (s) => s.met, go: (s) => { const v = s.civs.find((c) => c.boss); return { on: 'spot', o: v, x: v.x, y: v.y + 34 }; } },
+        { text: 'Meet the chairman', until: (s) => s.met, go: (s) => { const v = s.civs.find((c) => c.boss); return { on: 'spot', o: v, x: v.x, y: v.y + 34 }; } },
         { text: 'Set the drill on the vault', until: (s) => s.doors.some((d) => d.kind === 'vault' && (d.drill || d.open > 0)), door: 'vault' },
         { text: 'Hold out until it is through', until: (s) => s.doors.some((d) => d.kind === 'vault' && d.open > 0.5), door: 'vault' },
-        { text: 'Take the deeds', until: (s) => s.has.has('deeds'), thing: 'deeds' },
+        { text: 'Take the bonds', until: (s) => s.has.has('deeds'), thing: 'deeds' },
         { text: 'Get out of there', leave: true, until: () => false, exit: true },
     ],
     tip: 'The bedroom has a medkit and bullets. Stay near the drill, it jams.',

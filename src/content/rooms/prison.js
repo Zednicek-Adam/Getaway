@@ -36,7 +36,7 @@ const put = [
     ...[33, 37, 41].flatMap((x) => [['4', x, 3], ['4', x + 1, 3], ['4', x, 6], ['4', x + 1, 6]]),
     ['6', 42, 1], ['6', 43, 1], ['3', 44, 1], ['7', 39, 4], ['7', 35, 7], ['d', 32, 8], ['e', 43, 8], ['f', 35, 4], ['g', 39, 7], ['h', 43, 4], ['V', 31, 1], ['H', 44, 8],
     // laundry
-    ['8', 2, 11], ['8', 3, 11], ['8', 4, 11], ['8', 8, 11], ['8', 9, 11], ['9', 1, 13], ['9', 1, 15], ['9', 10, 15], ['A', 11, 13], ['0', 11, 11], ['i', 6, 14], ['j', 4, 13], ['k', 9, 13], ['H', 11, 15],
+    ['8', 2, 11], ['8', 3, 11], ['8', 4, 11], ['8', 8, 11], ['8', 9, 11], ['9', 1, 13], ['9', 1, 15], ['9', 10, 15], ['A', 11, 13], ['i', 6, 14], ['j', 4, 13], ['k', 9, 13], ['H', 11, 15],
     // workshop
     ['T', 15, 13], ['T', 16, 13], ['T', 19, 13], ['B', 22, 12], ['R', 13, 11], ['R', 14, 11], ['N', 21, 15], ['N', 22, 15], ['C', 13, 15], ['l', 17, 15], ['m', 20, 14], ['H', 22, 11],
     // the way to the yard
@@ -53,18 +53,18 @@ for (const [ch, x, y] of put) things[y][x] = ch;
 
 const NIGHT = 'night';
 export const DAY = [
-    { id: 'roll', name: 'ROLL CALL', text: 'Roll call: stand in the hall', zone: 'hall', at: 'r', time: 20 },
-    { id: 'work', name: 'WORK', text: 'Work: laundry or workshop', zone: 'work', at: 'i', time: 40 },
-    { id: 'yard', name: 'YARD', text: 'Yard: an hour of sky', zone: 'yard', at: 'p', time: 38 },
-    { id: 'dinner', name: 'DINNER', text: 'Dinner: go to the canteen', zone: 'canteen', at: 'f', time: 36 },
-    { id: NIGHT, name: 'LIGHTS OUT', text: 'Lights out: be in your cell', zone: 'mine', at: 'y', time: 62 },
+    { id: 'roll', name: 'Roll call', text: 'Roll call: stand in the hall', zone: 'hall', at: 'r', time: 20 },
+    { id: 'work', name: 'Work', text: 'Work: laundry or workshop', zone: 'work', at: 'i', time: 40 },
+    { id: 'yard', name: 'Yard', text: 'Yard: one hour of sky', zone: 'yard', at: 'p', time: 38 },
+    { id: 'dinner', name: 'Dinner', text: 'Dinner: go to the canteen', zone: 'canteen', at: 'f', time: 36 },
+    { id: NIGHT, name: 'Lights out', text: 'Lights out: be in your cell', zone: 'mine', at: 'y', time: 62 },
 ];
 const SPOTS = { roll: 'rtuvc', work: 'ijklm', yard: 'pwzxz', dinner: 'fghed', night: 'oqsoq' };
 const SHIFTS = {
     day: ['a:3 b:3', 'd:4 b:2 a:2', 'j:4 n:2 c:2', 'l:4 n:3 u:2', 'x:4 z:4'],
     night: ['a:2 c:2 b:2', 'n:3 u:2', 'I:3 S:3', 'O:9', 'O2:9'],
 };
-const ITEMS = { spoon: 'SPOON', sheet: 'SHEET', hook: 'HOOK', rope: 'ROPE', file: 'FILE', duck: 'RUBBER DUCK' };
+const ITEMS = { spoon: 'Spoon', sheet: 'Sheet', hook: 'Hook', rope: 'Rope', file: 'File' };
 const GRACE = 13;           // seconds to get from one place to the next
 const DIG = 26;             // seconds with a spoon
 export const PLANS = [
@@ -73,16 +73,16 @@ export const PLANS = [
     { id: 'yard', name: 'Over the yard', text: 'Two sheets and a hook make a rope at the workbench. Over the wall at night, between the lights.' },
 ];
 const TALK = [
-    [['otto', 'First day? I am Otto. Safes, mostly.'], ['otto', 'There are three ways out of here. I have tried four.', 'happy'], ['otto', 'Behind your poster the wall is sand. All it takes is a spoon and no sleep.']],
-    [['otto', 'The laundry washes their uniforms too. Nobody counts them.'], ['otto', 'You would need a keycard. They keep those in their pockets, and they nap standing up.']],
+    [['otto', 'You asked how I got out, the last time.'], ['otto', 'There are three ways. Behind your poster the wall is sand. All it takes is a spoon and no sleep.']],
+    [['otto', 'The laundry washes their uniforms too. Nobody counts them.'], ['otto', 'You would need a keycard as well. They keep those in their pockets, and they sleep standing up.']],
     [['otto', 'Two sheets and a hook. The bench in the workshop does the rest.'], ['otto', 'The yard wall is lowest at the far left. Mind the lights.']],
-    [['otto', 'When you go, I go. I will hear it. I hear everything in here.', 'happy']],
+    [['dan', 'And you? Come with me.'], ['otto', 'Forty-one years, Dan. There is nobody at the door for me. Go to yours.']],
 ];
 const near = (a, b, r) => Math.hypot(a.x - b.x, a.y - b.y) < r;
 const inmate = (n) => `inmate_${n % 4}`;
 
 export const prison = {
-    id: 'prison', name: 'Stonegate Prison', region: 'desert', walls: 'prison', floors: ['concrete', 'lino', 'concrete', 'tile', 'dirt'], look: 'ray_prison', face: Math.PI / 2, height: 320, music: 'prison',
+    id: 'prison', name: 'Stonegate Prison', region: 'desert', walls: 'prison', floors: ['concrete', 'lino', 'concrete', 'tile', 'dirt'], look: 'dan_prison', face: Math.PI / 2, height: 320, music: 'prison',
     police: Infinity, noPolice: true, noPick: true, drill: false, innocent: true, remembers: true, noTally: true, noLeave: true, vehicle: 'bus', leave: 'Take the bus', plans: true,
     tone: [0.85, 0.92, 1], doorLook: { locked: 'gate' },
     plan, things: things.map((r) => r.join('').trimEnd()),
@@ -94,7 +94,7 @@ export const prison = {
         5: { kind: 'poster', use: 'dig', r: 26, frame: (s, t) => (s.memory.dug >= 1 || s.use?.what === 'dig' ? 'hole' : t.kind && 'poster_wall') },
         6: { kind: 'stove', solid: true }, 7: { kind: 'spoon', use: 'pocket', item: 'spoon', text: 'Take the spoon' },
         8: { kind: 'washer', solid: true, frame: (s) => (s.lights && s.phase?.id === 'work' ? 'washer_on' : 'washer') }, 9: { kind: 'sheet', frame: 'laundry_pile', use: 'pocket', item: 'sheet', text: 'Take a sheet', solid: true },
-        A: { kind: 'uniform', use: 'wear', look: 'ray_guard', text: "Put on a guard's uniform" }, 0: { kind: 'duck', use: 'pocket', item: 'duck', text: 'Take the rubber duck' },
+        A: { kind: 'uniform', use: 'wear', look: 'dan_guard', text: "Put on a guard's uniform" },
         B: { kind: 'hook', use: 'pocket', item: 'hook', text: 'Take the hook' }, C: { kind: 'bench', frame: 'table_v1', solid: true, use: 'tie', hold: 1.6, text: 'Tie a rope' },
         D: { kind: 'weights', solid: true, use: 'lift', hold: 2.2, text: 'Lift' }, E: { kind: 'hoop', solid: true }, F: { kind: 'wallspot', frame: 'mat', use: 'climb', hold: 1.8, text: 'Throw the rope', r: 30 },
         G: { kind: 'crate', solid: true }, Q: { kind: 'car', solid: true, wide: 2 },
@@ -131,8 +131,8 @@ export const prison = {
             if (open || !near(d, sim.player, 20)) d.unlocked = open; else d.shut = true;
         }
         if (n === 0) {
-            sim.things = sim.things.filter((t) => t.kind !== 'cake');
-            if (m.day >= 2 && !m.cake) sim.things.push({ kind: 'cake', id: 'cake', use: 'cake', text: "June's cake", x: 3.5 * 16, y: 4 * 16, tx: 3, ty: 3, need: () => true });
+            sim.things = sim.things.filter((t) => t.kind !== 'parcel');
+            if (m.day >= 2 && !m.parcel) sim.things.push({ kind: 'parcel', id: 'parcel', use: 'parcel', text: 'A parcel from Moss', x: 3.5 * 16, y: 4 * 16, tx: 3, ty: 3, need: () => true });
         }
         if (sim.time > 0.1) { emit('sfx', { name: 'bell' }); emit('toast', { text: sim.phase.name }); }
     },
@@ -140,7 +140,7 @@ export const prison = {
     morning(sim, emit, box) {
         const p = sim.player, m = sim.memory, y = sim.mark('y');
         m.day++;
-        if (box) { sim.pack = []; sim.keys.clear(); if (sim.disguise) { sim.disguise = false; p.look = 'ray_prison'; } prison.again(sim); }
+        if (box) { sim.pack = []; sim.keys.clear(); if (sim.disguise) { sim.disguise = false; p.look = 'dan_prison'; } prison.again(sim); }
         p.x = y.x; p.y = y.y; p.hidden = null; sim.carry = []; sim.use = null; sim.alarm = null; sim.lights = true;
         for (const g of sim.guards) { g.state = 'round'; g.sus = 0; g.route = null; g.radio = 0; g.carried = false; g.hp = 1; }
         prison.start(sim, emit, 0);
@@ -155,7 +155,7 @@ export const prison = {
     grabbed(sim, emit) {
         if (sim.boxed) return;
         sim.boxed = true;
-        emit('cut', { then: () => { sim.boxed = false; prison.morning(sim, emit, true); }, lines: [['rook', sim.memory.day > 2 ? 'You again. The box is still warm.' : 'Back in the box, Doyle. Empty your pockets.']] });
+        emit('cut', { then: () => { sim.boxed = false; prison.morning(sim, emit, true); }, lines: [['guard', sim.memory.day > 2 ? 'You again, Marsh. You know where the box is.' : 'A night in the box, Marsh. Empty your pockets.']] });
     },
     // Are you doing something they would run for?
     wrong(sim) {
@@ -195,7 +195,7 @@ export const prison = {
         } else if (u.what === 'pocket') {
             if (sim.pack.length >= POCKETS) { emit('no', {}); emit('toast', { text: 'Your pockets are full' }); return; }
             const g = seen();
-            if (g) { sim.crew.alert(g); emit('bark', { who: 'dispatch', text: 'Hey! Put that back!', mood: 'angry' }); return; }
+            if (g) { sim.crew.alert(g); emit('bark', { who: 'guard', text: 'Hey! Put that back!' }); return; }
             pocket(t.item);
             if (t.item !== 'sheet') sim.things.splice(sim.things.indexOf(t), 1); else { t.done = true; t.frame = 'mat'; }
         } else if (u.what === 'bed') {
@@ -206,11 +206,11 @@ export const prison = {
             if (!sim.pack.includes('spoon')) { emit('toast', { text: 'Sand. You could dig here, with something small.' }); return; }
             m.dug = 1;
             emit('dig', { x: t.x, y: t.y });
-            emit('bark', { who: 'ray', text: 'That is air. That is actual air.', mood: 'happy' });
-        } else if (u.what === 'cake') {
-            m.cake = true;
+            emit('bark', { who: 'dan', text: 'Air. That is cold air.' });
+        } else if (u.what === 'parcel') {
+            m.parcel = true;
             sim.things.splice(sim.things.indexOf(t), 1);
-            emit('say', { lines: [['june', '"Dear Ray. Nino baked it. Chew carefully. June"']], then: () => { if (sim.pack.length < POCKETS) pocket('file'); else m.stash.push('file'); emit('toast', { text: 'A file. It opens your cell at night.' }); } });
+            emit('say', { lines: [['moss', '"A book for the long evenings. It has a good spine. Moss"']], then: () => { if (sim.pack.length < POCKETS) pocket('file'); else m.stash.push('file'); emit('toast', { text: 'A file. It opens your cell at night.' }); } });
         } else if (u.what === 'saw') {
             m.sawn = true;
             sim.doors.find((d) => d.cell && d.tx === 2).unlocked = true;
@@ -230,8 +230,7 @@ export const prison = {
     free(sim, emit, how) {
         if (sim.free) return;
         sim.free = how; sim.memory.way = how;
-        if (sim.pack.includes('duck')) sim.has.add('duck');
-        emit('bark', { who: 'otto', text: 'I told you I would hear it. Is that a bus?', mood: 'happy' });
+        emit('bark', { who: 'otto', text: 'Go on, then. I did not hear a thing.' });
     },
     step(sim, dt, emit) {
         const p = sim.player, m = sim.memory;
@@ -259,7 +258,7 @@ export const prison = {
         sim.objective = sim.free ? 'Take the bus' : sim.alarm ? 'Get out of their sight' : ph.id === NIGHT && sim.clock >= GRACE ? 'Night. Nobody should see you' : ph.text;
         sim.sub = sim.free ? '' : { day: m.day };
         sim.meter = sim.free ? null : { value: left / ph.time, label: ph.name };
-        if (!sim.free && !home && wait < 5 && wait > 0 && !sim.warned) { sim.warned = true; emit('bark', { who: 'dispatch', text: 'Doyle! You are not where you should be!', mood: 'angry' }); }
+        if (!sim.free && !home && wait < 5 && wait > 0 && !sim.warned) { sim.warned = true; emit('bark', { who: 'guard', text: 'Marsh! You are not where you should be!' }); }
     },
     morning2(sim, emit) { emit('cut', { then: () => prison.morning(sim, emit, !sim.inZone('mine')) }); sim.boxed = true; sim.events.at(-1).then = ((f) => () => { sim.boxed = false; f(); })(sim.events.at(-1).then); },
     goals: [

@@ -5,17 +5,17 @@
 //   OLD TOWN    THE GARDENS   DUSTBOWL
 //
 // rx, ry   place in the 3 x 3 grid
-// key      signature light colour [r, g, b] 0..1; the look, the UI accent and the music hang off it
+// key      the colour it has on the map [r, g, b] 0..1
 export const REGIONS = [
-    { id: 'old', name: 'OLD TOWN', rx: 0, ry: 2, key: [1.0, 0.70, 0.30], ambient: [0.105, 0.105, 0.20], weather: 'drizzle' },
-    { id: 'docks', name: 'THE DOCKS', rx: 0, ry: 1, key: [0.25, 0.95, 0.80], ambient: [0.075, 0.12, 0.17], weather: 'fog' },
-    { id: 'frost', name: 'FROSTHILL', rx: 0, ry: 0, key: [0.45, 0.80, 1.0], ambient: [0.13, 0.17, 0.30], weather: 'snow' },
-    { id: 'foundry', name: 'THE FOUNDRY', rx: 1, ry: 0, key: [1.0, 0.36, 0.16], ambient: [0.13, 0.085, 0.12], weather: 'embers' },
-    { id: 'neon', name: 'NEON STRIP', rx: 2, ry: 0, key: [1.0, 0.25, 0.75], ambient: [0.10, 0.07, 0.19], weather: 'rain' },
-    { id: 'beach', name: 'SUNSET BEACH', rx: 2, ry: 1, key: [1.0, 0.52, 0.42], ambient: [0.21, 0.11, 0.22], weather: 'clear' },
-    { id: 'desert', name: 'DUSTBOWL', rx: 2, ry: 2, key: [1.0, 0.80, 0.35], ambient: [0.17, 0.12, 0.15], weather: 'dust' },
-    { id: 'garden', name: 'THE GARDENS', rx: 1, ry: 2, key: [0.55, 1.0, 0.40], ambient: [0.075, 0.13, 0.14], weather: 'fireflies' },
-    { id: 'downtown', name: 'DOWNTOWN', rx: 1, ry: 1, key: [0.80, 0.90, 1.0], ambient: [0.085, 0.10, 0.19], weather: 'storm' },
+    { id: 'old', name: 'Old Town', rx: 0, ry: 2, key: [0.78, 0.60, 0.38], weather: 'flurry' },
+    { id: 'docks', name: 'The Docks', rx: 0, ry: 1, key: [0.42, 0.62, 0.62], weather: 'clear' },
+    { id: 'frost', name: 'Frosthill', rx: 0, ry: 0, key: [0.62, 0.74, 0.84], weather: 'snow' },
+    { id: 'foundry', name: 'The Foundry', rx: 1, ry: 0, key: [0.74, 0.44, 0.32], weather: 'clear' },
+    { id: 'neon', name: 'Neon Strip', rx: 2, ry: 0, key: [0.70, 0.42, 0.58], weather: 'drizzle' },
+    { id: 'beach', name: 'Sunset Beach', rx: 2, ry: 1, key: [0.80, 0.58, 0.46], weather: 'clear' },
+    { id: 'desert', name: 'Dustbowl', rx: 2, ry: 2, key: [0.76, 0.66, 0.44], weather: 'clear' },
+    { id: 'garden', name: 'The Gardens', rx: 1, ry: 2, key: [0.52, 0.66, 0.42], weather: 'flurry' },
+    { id: 'downtown', name: 'Downtown', rx: 1, ry: 1, key: [0.68, 0.72, 0.76], weather: 'drizzle' },
 ];
 
 export const REGION = Object.fromEntries(REGIONS.map((r, i) => [r.id, { ...r, i }]));

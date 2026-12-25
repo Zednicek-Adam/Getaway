@@ -1,96 +1,77 @@
 /*
 THE INTERFACE
 
-    import { createUI } from './ui/index.js';
-    const ui = createUI(document.getElementById('ui'), options);
-
-options (all optional)
-    settings        saved settings, see DEFAULTS in logic.js
-    onSetting       (key, value, settings) => {}      after every change; ui.settings always holds the current ones
-    sound           (name) => {}                      'move' 'select' 'back' 'no' 'open' 'next' 'learnt' 'on'
-    talk            (who) => {}                       a blip, about 16 a second while a line types out
-    onPause, onMap  () => {}                          the touch buttons (keys and pad belong to the app)
-
-The page scale: set --px on document.documentElement (css px per art pixel, e.g. 3px). The interface follows it, and on phones
-picks its own readable size. It listens for resizes itself.
+    const ui = createUI(document.getElementById('ui'), {settings, onSetting(key, value, all), sound(name), onPause, onMap});
 
 ALWAYS THERE
-    ui.device       'keys' | 'pad' | 'touch', by last use. ui.onDevice = (device) => {}
-    ui.blocking     true while a screen or a waiting line is up: hold the simulation, ignore game keys
-    ui.touch        thumbs. ui.touch.take() -> {press: [0..3], held, mx, my, fast, act, acting, gun}: call it once per frame
-    ui.loading(p)   0..1 lights the windows of the loading page, null removes it, a string shows it as an error
+    ui.device       'keys' | 'pad' | 'touch', by last use
+    ui.blocking     a page or somebody's line is up: hold the simulation
+    ui.touch.take() -> {press, codes, held, mx, my, fast, act, acting, gun}: call it once per frame
+    ui.loading(p)   0..1, or null to take it away
+    ui.dark(0..1)   black over the game, under films, words and pages
+    ui.mode(name)   'drive' | 'foot' | 'classic': what the thumbs do and what the corner shows
 
 PLAYING
-    ui.hud.show(bool)
-    ui.hud.set({    any part of it, every frame if you like; the page is touched only on change
-        foot        bool                              inside a building: hides what belongs to the car
+    ui.hud.show(bool)      ui.hud.set({any part of it, every frame if you like; the page is touched only on change
         objective, sub      'Drive to the garage', '320 m'
-        timer       seconds left | null               (goes coral under 10)
-        progress    {n, of, label?} | {value 0..1, mark? 0..1, label?} | null     up to 10 = little windows, more = "12 / 30"
-        hearts, maxHearts, nitro 0..1, boosting bool
-        arm         {kind: 'bomb' | 'gun' | 'mask', n} | null       what Q does
-        bags        how many are in the car
-        cash, safe  the money on you, the money at home
-        heat        {stars, cool 0..1, seen} on the road | {police: seconds} inside | null
-        prompt      {text, x, y (css px), hold: 0..1 | null} | null       what E would do, over the thing itself
-        map, region the key by the minimap once M is taught; tints the ring
+        timer               seconds | null
+        progress            {n, of, label?} | {value 0..1, mark?, label?} | null
+        pips                [{icon, n, of, tone?}]         the state of the car, of you
+        gauge               {icon, value 0..1, hot, low} | null
+        kit                 [{icon, name, act, n | null}]  what you carry and the key for it
+        pack, pockets       what is in your pockets, in prison
+        bags, cash, safe    bags on your shoulder, money on you, money at home
+        heat                {stars, cool 0..1, seen} | {police: seconds} | null
+        prompt              {text, x, y, hold 0..1 | null} | null
+        lock                {lock, x, y, wide, time} | null
+        map                 whether the map key is taught
     })
-    ui.hud.pop(text, x, y, 'gold' | 'ice' | 'red')   a word that jumps up
-    ui.minimap((ctx, r) => {})   draws one frame now. Origin in the middle, 1 unit = 1 art pixel, r = radius (35), north up. Already cleared
-    ui.hint({id: a lesson in logic.js, dir?, text?}) -> Promise<bool>   true once the player did it. ui.hint(null) takes it away
-    ui.bark({who, text, mood?, time?})           small line, never blocks
-    ui.toast('Checkpoint')
-
-TALKING
-    ui.say({who, text, mood?:'calm'|'happy'|'worried'|'angry', auto?, name?, color?}) -> Promise
-    ui.hush()       ends the line on screen now (its promise resolves): for skipping scenes
+    ui.hud.pop(text, x, y, tone)    ui.minimap((ctx, w, h) => {})    ui.toast(text)
+    ui.hint({id, dir?, text?}) -> Promise<bool>      a lesson from logic.js; null takes it away
+    ui.bark({who, text})  ui.hushBark()              words that go by
+    ui.speak({who, text}) -> Promise                 words that hold the game
+    ui.subs                                          the words under a film, and the big card
 
 CARDS
-    ui.title({big, small?, color?, time?}) -> Promise         never blocks
-    ui.tally({title, rows: [[label, '+$300', tone?], ...], total})     what the job brought. Never blocks
-    ui.prize({small: 'New car', name, text?, car?, paint?, icon?}) -> Promise      waits for a key
-    ui.fail({reason, tip?, leave?: 'Leave the job' | false}) -> Promise<'retry' | 'leave'>
+    ui.title({big, small?, time?})      ui.tally({title, rows: [[label, value, tone?]], total})      never block
+    ui.fail({reason, tip?, leave?}) -> Promise<'retry' | 'leave'>
 
-SCREENS   ui.screen(name, data) -> Promise<action>
-    'title' {save}  -> start | continue | new        'welcome' {}  -> start        'pause' {map, garage, restart, leave} -> resume | map | restart | leave | quit
-    'settings'  'credits'  'newgame'                 title and pause open these by themselves
-    'map'     {picture, here, places: [...], districts: [...], next, lines}    -> {type: 'waypoint', id} | {type: 'close'}
-    'garage'  {cars, owned, paints, car, paint, cash}                 -> {type: 'drive', car, paint} | {type: 'buy', car} | {type: 'shop'} | {type: 'close'}
-    'shop'    {items: [{id, icon, name, text, level, max, price}], cash, buy: (id) => {items, cash} | null}     -> {type: 'close'}
-    ui.closeAll()   drops every screen; their promises resolve with {type: 'close'}
+SCREENS   ui.screen(name, data) -> Promise<action>       title pause settings credits controls newgame fail map plans garage shop
+          classic tuning results
+    ui.closeAll()   drops every page; their promises resolve with {type: 'close'}
 
 Text goes through t(): pass English everywhere.
 */
-import '@fontsource/jersey-10/latin-400.css';
-import '@fontsource/jersey-10/latin-ext-400.css';
-import '@fontsource/jersey-15/latin-400.css';
-import '@fontsource/jersey-15/latin-ext-400.css';
+import '@fontsource/barlow-condensed/latin-500.css';
+import '@fontsource/barlow-condensed/latin-ext-500.css';
+import '@fontsource/barlow-condensed/latin-600.css';
+import '@fontsource/barlow-condensed/latin-ext-600.css';
 import './base.css';
 import './hud.css';
 import './screens.css';
 import { t, setLanguage, guessLanguage } from '../i18n.js';
-import { h, control, icon, replay } from './dom.js';
-import { scale, mapScale, DEFAULTS } from './logic.js';
+import { h } from './dom.js';
+import { fontSize, DEFAULTS } from './logic.js';
 import { createInput, moveFocus } from './input.js';
 import { createHud } from './hud.js';
-import { createDialogue } from './dialogue.js';
+import { createSubs } from './subs.js';
+import { createTalk } from './dialogue.js';
 import { createTouch } from './touch.js';
+import { replay } from './dom.js';
 import * as menus from './screens/menus.js';
 import { map } from './screens/map.js';
 import { plans } from './screens/plans.js';
-import { garage, shop, drawCar } from './screens/garage.js';
+import { garage, shop } from './screens/garage.js';
+import * as runs from './screens/runs.js';
 
-const SCREENS = { ...menus, map, garage, shop, plans };
-const css = (c) => (Array.isArray(c) ? `rgb(${c.map((v) => Math.round(v * 255)).join(',')})` : c);
+const SCREENS = { ...menus, ...runs, map, garage, shop, plans };
 
 export function createUI(root, options = {}) {
     const settings = { ...DEFAULTS, language: guessLanguage(), ...options.settings };
     const sound = options.sound ?? (() => {});
-    const talk = options.talk ?? (() => {});
     root.classList.add('ui');
     setLanguage(settings.language);
 
-    let size = { u: 2, k: 1, j: 2 };
     const ui = { settings, onDevice: null };
     const input = createInput((device) => {
         root.dataset.device = device;
@@ -98,10 +79,13 @@ export function createUI(root, options = {}) {
         ui.onDevice?.(device);
     });
     root.dataset.device = input.device;
+    root.dataset.mode = 'drive';
 
     const hud = createHud(root);
-    const touch = createTouch(root, { unit: () => size.u, onPause: options.onPause, onMap: options.onMap, miniBox: hud.miniBox });
-    const talkBox = createDialogue(root, { input, sound, talk });
+    const touch = createTouch(root, { onPause: options.onPause, onMap: options.onMap, miniBox: hud.miniBox });
+    const darkEl = h('div.dark', { 'aria-hidden': 'true' });
+    root.append(darkEl);
+    const subs = createSubs(root), talkBox = createTalk(root, { input, sound, subs });
     const cards = h('div.cards');
     const stackEl = h('div.stack');
     const toastEl = h('div.toast', { role: 'status' });
@@ -109,24 +93,12 @@ export function createUI(root, options = {}) {
 
     // ---------------------------------------------------------------- size
     function resize() {
-        const w = innerWidth;
-        const hh = innerHeight;
-        const dpr = devicePixelRatio || 1;
-        const art = parseFloat(getComputedStyle(document.documentElement).getPropertyValue('--px')) || 0;
-        size = scale({ w, h: hh, dpr, art, large: settings.textSize === 'large' });
-        const m = mapScale({ w, h: hh, dpr, portrait: size.portrait });
-        for (const [k, v] of [['--u', size.u], ['--k', size.k], ['--j', size.j], ['--m', m]]) root.style.setProperty(k, `${v}px`);
-        root.classList.toggle('phone', size.phone);
-        root.classList.toggle('upright', size.portrait);
+        root.style.setProperty('--f', `${fontSize({ w: innerWidth, h: innerHeight, large: settings.textSize === 'large' })}px`);
+        root.classList.toggle('phone', Math.min(innerWidth, innerHeight) < 500);
+        root.classList.toggle('upright', innerHeight > innerWidth);
     }
     resize();
     addEventListener('resize', resize);
-    // The app sets --px when it picks its scale; follow it
-    const watcher = new MutationObserver(() => {
-        const v = document.documentElement.style.getPropertyValue('--px');
-        if (v !== watcher.last) { watcher.last = v; resize(); }
-    });
-    watcher.observe(document.documentElement, { attributes: true, attributeFilter: ['style'] });
     const calm = () => root.classList.toggle('calm', settings.reducedFlash || matchMedia('(prefers-reduced-motion: reduce)').matches);
     calm();
 
@@ -146,12 +118,11 @@ export function createUI(root, options = {}) {
 
     // ---------------------------------------------------------------- screens
     const stack = [];
-    let doneEnd = null; // takes the prize card away; .waits while it is up
     let resting = null; // what had the focus before a screen opened
 
     function steer() {
         const top = stack.at(-1);
-        root.classList.toggle('has-screen', !!top || !!doneEnd?.waits);
+        root.classList.toggle('has-screen', !!top);
         if (!top) {
             input.onDir = input.onOk = input.onBack = null;
             return;
@@ -230,24 +201,13 @@ export function createUI(root, options = {}) {
 
     // ---------------------------------------------------------------- cards
     let titleEnd = null;
-    function title({ big, small, color, time = 3.4 }) {
+    function title({ big, small, time = 3 }) {
         titleEnd?.();
-        const word = t(big);
-        const el = h('div.title-card', { role: 'status', 'aria-label': word, style: { '--key': css(color) ?? '#ffcd5c' } },
-            h('div.title-big', { 'aria-hidden': 'true' }, word.split(' ').map((w, n) => [n ? ' ' : null, h('span.word', null, [...w].map((c) => h('b', { style: { '--d': `${Math.round(Math.random() * 420)}ms` } }, c)))])),
-            h('i.title-wire'), small && h('div.title-small', null, t(small)));
+        const el = h('div.title-card', { role: 'status' }, h('b', null, t(big)), small && h('span', null, t(small)));
         cards.append(el);
-        sound('on');
         return new Promise((resolve) => {
-            const leave = setTimeout(() => el.classList.add('leaving'), (time - 0.35) * 1000);
-            const end = setTimeout(() => titleEnd?.(), time * 1000);
-            titleEnd = () => {
-                titleEnd = null;
-                clearTimeout(leave);
-                clearTimeout(end);
-                el.remove();
-                resolve();
-            };
+            const leave = setTimeout(() => el.classList.add('leaving'), (time - 0.4) * 1000), end = setTimeout(() => titleEnd?.(), time * 1000);
+            titleEnd = () => { titleEnd = null; clearTimeout(leave); clearTimeout(end); el.remove(); resolve(); };
         });
     }
 
@@ -255,34 +215,12 @@ export function createUI(root, options = {}) {
     let tallyEnd = null;
     function tally({ title: head, rows, total }) {
         tallyEnd?.();
-        const el = h('div.tally', { role: 'status' }, h('h1', null, t(head)),
+        const el = h('div.tally', { role: 'status' }, h('h2', null, t(head)),
             h('dl', null, rows.map(([label, value, tone], i) => h(`div${tone ? `.${tone}` : ''}`, { style: { '--d': `${250 + i * 220}ms` } }, h('dt', null, t(label)), h('dd', null, value)))),
             h('strong', { style: { '--d': `${350 + rows.length * 220}ms` } }, total));
         cards.append(el);
         const leave = setTimeout(() => el.classList.add('leaving'), 4300), end = setTimeout(() => tallyEnd?.(), 4650);
         tallyEnd = () => { tallyEnd = null; clearTimeout(leave); clearTimeout(end); el.remove(); };
-    }
-
-    // Something new is yours. Waits for a key
-    function prize({ small, name, text, car, paint, icon: ic }) {
-        doneEnd?.();
-        let gift = null;
-        if (car) {
-            gift = h('canvas.g-car', { 'data-kind': car, 'aria-hidden': 'true' });
-            drawCar(gift, car, paint ?? { color1: '#e9a936', color2: '#f7f8fb' });
-        } else if (paint) gift = h('span.swatch.on', { style: { '--c1': paint.color1, '--c2': paint.color2 ?? paint.color1 } }, h('i'));
-        else if (ic) gift = h('span.prize-icon', null, icon(ic));
-        const el = h('div.prize-card', { role: 'status' }, gift, h('div', null, h('small', null, t(small)), h('h1', null, t(name)), text && h('p.dim', null, t(text))), h('div.done-more', null, control('ok')));
-        cards.append(el);
-        sound('on');
-        return new Promise((resolve) => {
-            const since = performance.now();
-            doneEnd = () => { doneEnd = null; el.remove(); steer(); resolve(); };
-            doneEnd.waits = true;
-            doneEnd.since = since;
-            steer();
-            el.addEventListener('click', () => doneEnd?.());
-        });
     }
 
     let toastTimer = 0;
@@ -296,10 +234,6 @@ export function createUI(root, options = {}) {
     // A key or button when no menu is up: turn the page
     const press = () => {
         if (stack.length) return false;
-        if (doneEnd?.waits) {
-            if (performance.now() - doneEnd.since > 700) { sound('next'); doneEnd(); }
-            return true;
-        }
         return talkBox.press();
     };
     input.onKey = (e) => {
@@ -307,7 +241,7 @@ export function createUI(root, options = {}) {
         if (press()) e.preventDefault();
     };
     input.onPad = (events) => { if (events.includes('a')) press(); };
-    const tap = (e) => { if (e.pointerType === 'touch' && !stack.length && talkBox.busy && !e.target.closest('.say')) press(); };
+    const tap = (e) => { if (e.pointerType === 'touch' && !stack.length && talkBox.busy) press(); };
     root.addEventListener('pointerup', tap);
 
     // ---------------------------------------------------------------- loop
@@ -320,27 +254,31 @@ export function createUI(root, options = {}) {
         before = now;
         input.poll(now);
         talkBox.update(dt, touch);
-        ticks += dt * 12;
-        if (Math.floor(ticks) !== Math.floor(ticks - dt * 12)) hud.tick(Math.floor(ticks));
+        ticks += dt * 20;
+        if (Math.floor(ticks) !== Math.floor(ticks - dt * 20)) hud.tick();
     }
     frame = requestAnimationFrame(loop);
 
     // Live values. Not in the list below: Object.assign would copy what they are now and stop there
     Object.defineProperties(ui, {
         device: { get: () => input.device },
+        modeNow: { get: () => root.dataset.mode },
         pad: { get: () => input.pad },
-        blocking: { get: () => stack.length > 0 || talkBox.busy || !!doneEnd?.waits },
+        blocking: { get: () => stack.length > 0 || talkBox.busy },
     });
     return Object.assign(ui, {
-        hud, touch, screen, title, tally, prize, toast, resize, set,
+        hud, touch, subs, screen, title, tally, toast, resize, set,
         minimap: hud.minimap,
-        say: talkBox.say,
-        hush: talkBox.hush,
+        speak: talkBox.speak,
+        hushBark: talkBox.hushBark,
         bark: talkBox.bark,
         hint: talkBox.hint,
         fail: (data = {}) => screen('fail', data).then((a) => (a === 'leave' ? 'leave' : 'retry')),
-        // Inside a building the thumbs mean something else
-        foot(on) { root.classList.toggle('on-foot', on); hud.set({ foot: on }); touch.reset(); touch.relabel(); },
+        // What the thumbs do and what the corner shows
+        mode(name) { if (root.dataset.mode === name) return; root.dataset.mode = name; touch.reset(); touch.relabel(); hud.relabel(); },
+        foot(on) { ui.mode(on ? 'foot' : 'drive'); },
+        film(on) { root.classList.toggle('covered', !!on); },
+        dark(v) { const o = v <= 0.002 ? 0 : Math.round(v * 50) / 50; if (darkEl.__v !== o) { darkEl.__v = o; darkEl.style.opacity = o; darkEl.style.display = o ? 'block' : 'none'; } },
         closeAll() {
             while (stack.length) {
                 const s = stack.pop();
@@ -355,24 +293,21 @@ export function createUI(root, options = {}) {
             talkBox.hint(null);
             titleEnd?.();
             tallyEnd?.();
-            doneEnd?.();
+            hud.reset();
         },
         loading(p) {
             const el = document.getElementById('loading');
             if (!el) return;
             if (p === null) { el.classList.add('off'); setTimeout(() => el.remove(), 260); return; }
             if (typeof p === 'string') { el.dataset.error = p; return; }
-            const panes = el.querySelectorAll('i');
-            panes.forEach((pane, i) => pane.classList.toggle('lit', i < Math.round(p * panes.length)));
+            el.style.setProperty('--p', p);
         },
         destroy() {
             cancelAnimationFrame(frame);
             input.destroy();
-            watcher.disconnect();
             removeEventListener('resize', resize);
             root.removeEventListener('pointerup', tap);
             root.replaceChildren();
         },
     });
 }
-export { icon };

@@ -27,7 +27,7 @@ export function createFootSim(room, { seed = 1, perks = {}, gun = false, ammo = 
 
     const sim = {
         room, map, nav, rng, time: 0, events: [], perks,
-        player: { x: map.start.x, y: map.start.y, vx: 0, vy: 0, a: room.face ?? -Math.PI / 2, dir: 'n', phase: 0, step: 0, moving: false, running: false, rx: 4.5, ry: 3.5, swing: 0, hidden: null, look: look ?? room.look ?? 'ray_mask' },
+        player: { x: map.start.x, y: map.start.y, vx: 0, vy: 0, a: room.face ?? -Math.PI / 2, dir: 'n', phase: 0, step: 0, moving: false, running: false, rx: 4.5, ry: 3.5, swing: 0, hidden: null, look: look ?? room.look ?? 'dan_mask' },
         hearts: maxHearts, maxHearts, safe: 0,
         gun, ammo: gun ? ammo + (perks.ammo || 0) : 0, cool: 0,
         guards: [], civs: [], bullets: [], things: map.things.map((t) => ({ ...t })), doors: map.doors, cameras: map.cameras, beams: map.beams,
@@ -190,7 +190,7 @@ export function createFootSim(room, { seed = 1, perks = {}, gun = false, ammo = 
             case 'no': emit('no', { x: u.x, y: u.y }); break;
             case 'search': t.done = true; if (t.item) give(t); else if (t.value) { sim.cash += t.value; emit('cash', { x: t.x, y: t.y, n: t.value }); } else emit('nothing', { x: t.x, y: t.y }); break;
             case 'take': t.done = true; give(t); if (!t.stays) sim.things.splice(sim.things.indexOf(t), 1); break;
-            case 'wear': t.done = true; sim.disguise = true; p.look = t.look ?? 'ray_guard'; emit('wear', { x: t.x, y: t.y }); if (!t.stays) sim.things.splice(sim.things.indexOf(t), 1); break;
+            case 'wear': t.done = true; sim.disguise = true; p.look = t.look ?? 'dan_guard'; emit('wear', { x: t.x, y: t.y }); if (!t.stays) sim.things.splice(sim.things.indexOf(t), 1); break;
             default: room.perform?.(sim, u, emit);
         }
         if (t?.then) t.then(sim, emit);
@@ -198,6 +198,7 @@ export function createFootSim(room, { seed = 1, perks = {}, gun = false, ammo = 
     function give(t) {
         if (t.item) sim.has.add(t.item);
         if (t.key) sim.keys.add(t.key);
+        if (t.cash) sim.cash += t.cash;
         emit('got', { item: t.item ?? t.kind, name: t.name, x: t.x, y: t.y });
     }
 

@@ -29,7 +29,10 @@ export function createInput(onDevice) {
         if (fresh) input.onKey?.(e);
         // A menu is up: it gets the keys and the game behind it does not
         if (!input.onDir) return;
-        const dir = DIR_KEYS[e.code];
+        // Letters belong to a name while somebody writes one
+        const writing = e.target.matches?.('input');
+        if (writing && !['ArrowUp', 'ArrowDown', 'Tab', 'Enter', 'NumpadEnter'].includes(e.code)) return;
+        const dir = writing && e.code.endsWith('Enter') ? 'next' : DIR_KEYS[e.code];
         let used = true;
         if (dir) input.onDir(dir);
         else if (e.code === 'Tab') input.onDir(e.shiftKey ? 'prev' : 'next');

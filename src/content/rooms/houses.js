@@ -1,6 +1,6 @@
-// Rich people's houses: what Vince bought with the money, and where Voss keeps what he took.
+// Two houses by people who came into money: Frank's, which is rented, and the chairman's, which is not.
 export const villa = {
-    id: 'villa', name: 'Villa Vince', region: 'beach', walls: 'villa', floors: ['marble2', 'parquet', 'tile', 'sandf', 'water'], police: 40, music: 'beach', tone: [1, 0.78, 0.6], leave: 'After him',
+    id: 'villa', name: 'The white house', region: 'beach', walls: 'villa', floors: ['marble2', 'parquet', 'tile', 'sandf', 'water'], police: 40, music: 'beach', tone: [1, 0.78, 0.6], leave: 'After him',
     plan: [
         '##################################',
         '#,,,,,,,,,#........#;;;;;#,,,,,,,#',
@@ -50,29 +50,29 @@ export const villa = {
         8: { kind: 'vase', solid: true }, 9: { kind: 'vase', solid: true }, S: { kind: 'safe', solid: true, use: 'safe', hold: 2, cash: 900 }, E: { kind: 'till', solid: true, use: 'till', hold: 0.7, value: 150 },
     },
     guards: [{ path: 'f:2 h:2' }, { path: 'a:2 b:2 e:1' }, { path: 'c:2 d:2', kind: 'heavy' }, { at: 'g', face: Math.PI / 2, sweep: 0.8 }],
-    civs: [{ at: 'v', who: 'vince', face: Math.PI, boss: true }],
+    civs: [{ at: 'v', who: 'frank', face: Math.PI, boss: true }],
     offers(sim, offer) {
         const v = sim.civs.find((c) => c.boss);
-        if (v && !sim.metVince) offer(v, 26, { what: 'vince', text: 'Hello, Vince', x: v.x, y: v.y, goal: true }, -40);
+        if (v && !sim.met) offer(v, 26, { what: 'frank', text: 'Hello, Frank', x: v.x, y: v.y, goal: true }, -40);
     },
     perform(sim, u, emit) {
-        if (u.what !== 'vince') return;
-        sim.metVince = true;
+        if (u.what !== 'frank') return;
+        sim.met = true;
         const v = sim.civs.find((c) => c.boss);
         emit('say', {
-            lines: [['ray', 'Nice place.'], ['sol', 'Ray! They let you out!', 'worried'], ['ray', 'No.'], ['sol', 'Voss paid me. He pays everyone. Even Rook does not know what he works for.', 'worried'], ['sol', 'Is that my ice cream burning?', 'happy']],
+            lines: [['dan', 'You never touched your drink.'], ['frank', 'Dan. They said twelve years.'], ['dan', 'They did.'], ['frank', 'Let me get my coat.']],
             then: () => { v.state = 'gone'; emit('sfx', { name: 'tyre' }); emit('fx', { kind: 'smoke', x: v.x, y: v.y, n: 10 }); emit('toast', { text: 'He went out of the window' }); },
         });
     },
     goals: [
-        { text: 'Find Vince', until: (s) => s.metVince, go: (s) => s.civs.find((c) => c.boss) },
+        { text: 'Find Frank', until: (s) => s.met, go: (s) => s.civs.find((c) => c.boss) },
         { text: 'After him!', leave: true, until: () => false, exit: true },
     ],
     tip: 'Through the pool terrace, not through the kitchen.',
 };
 
 export const mansion = {
-    id: 'mansion', name: 'Voss Manor', region: 'garden', walls: 'mansion', floors: ['parquet', 'carpet', 'steel', 'marble', 'grass'], police: 36, music: 'heist', tone: [1, 0.8, 0.55], lasers: { on: 1.9, off: 1.5, shift: 0.8 },
+    id: 'mansion', name: "The chairman's house", region: 'garden', walls: 'mansion', floors: ['parquet', 'carpet', 'steel', 'marble', 'grass'], police: 36, music: 'heist', tone: [1, 0.8, 0.55], lasers: { on: 1.9, off: 1.5, shift: 0.8 },
     plan: [
         '########################################',
         '#,,,,,,,,,,#..........#;;;;;;#,,,,,,,,,#',
@@ -115,14 +115,14 @@ export const mansion = {
         '              P  @X P       P',
         '    P              0             P',
     ],
-    key: { 4: { kind: 'piano', solid: true }, 5: { kind: 'statue', frame: 'statue_in', solid: true, tall: true }, 6: { kind: 'fire', frame: 'fire_in', solid: true, light: { color: [1, 0.55, 0.2], radius: 110, k: 0.9, own: true } }, z: { kind: 'deeds', use: 'take', item: 'deeds', name: 'THE DEEDS', text: 'Take the deeds to Lantern Street' } },
+    key: { 4: { kind: 'piano', solid: true }, 5: { kind: 'statue', frame: 'statue_in', solid: true, tall: true }, 6: { kind: 'fire', frame: 'fire_in', solid: true, light: { color: [1, 0.55, 0.2], radius: 110, k: 0.9, own: true } }, z: { kind: 'deeds', use: 'take', item: 'deeds', name: 'Bearer bonds', cash: 4000, text: 'Take the bonds' } },
     doors: { '29,3': { key: 'red' } },
     guards: [{ path: 'a:2 f:2 g:1' }, { path: 'b:2 h:2', kind: 'heavy' }, { path: 'c:2 e:2' }, { path: 'd:2 g:2' }, { at: 'q', face: Math.PI, sweep: 0.8 }],
     offers(sim, offer) { void sim; void offer; },
     goals: [
         { text: 'Get past the beams to his study', until: (s) => s.keys.has('red'), thing: 'keycard' },
-        { text: "Open Voss's private vault", until: (s) => s.doors.some((d) => d.kind === 'vault' && d.open > 0.5), door: 'vault' },
-        { text: 'Find the deeds', until: (s) => s.has.has('deeds'), thing: 'deeds' },
+        { text: 'Open his private vault', until: (s) => s.doors.some((d) => d.kind === 'vault' && d.open > 0.5), door: 'vault' },
+        { text: 'Find the bonds', until: (s) => s.has.has('deeds'), thing: 'deeds' },
         { text: 'Take what you can carry, and go', leave: true, until: () => false, exit: true },
     ],
     tip: 'The garden goes all the way round. So does the man with the torch.',

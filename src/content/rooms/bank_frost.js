@@ -1,7 +1,7 @@
-// Noon in Frosthill. Doors open, people in the queue, and you walk in like one of them. Then the masks go on.
+// Ten to five in Frosthill. The vault is open, people are in the queue, and he walks in like one of them. Then the mask goes on.
 export const bank_frost = {
-    id: 'bank_frost', name: 'Voss Bank, Frosthill', region: 'frost', walls: 'log', floors: ['marble2', 'wood', 'steel', 'carpet', 'pave'],
-    casing: true, silent: 75, drill: false, look: 'ray', cops: 3, day: true,
+    id: 'bank_frost', name: 'Savings Bank, Frosthill', region: 'frost', walls: 'log', floors: ['marble2', 'wood', 'steel', 'carpet', 'pave'],
+    casing: true, silent: 75, drill: false, look: 'dan', cops: 3, day: true,
     shade: 1, 
     zones: { staff: [[1, 1, 32, 7]] },
     plan: [
@@ -53,7 +53,7 @@ export const bank_frost = {
     civs: [
         { at: 's', who: 'teller_0', face: Math.PI / 2 }, { at: 't', who: 'teller_1', face: Math.PI / 2 }, { at: 'u', who: 'teller_2', face: Math.PI / 2 },
         { at: 'm', who: 'teller_1', face: Math.PI / 2, boss: true },
-        { at: '1', who: 'frost_0', face: -Math.PI / 2 }, { at: '2', who: 'frost_1', face: -Math.PI / 2 }, { at: '4', who: 'frost_2', face: 0 }, { at: '6', who: 'frost_0', path: '6 5 7' },
+        { at: '1', who: 'folk_0', face: -Math.PI / 2 }, { at: '2', who: 'folk_1', face: -Math.PI / 2 }, { at: '4', who: 'folk_3', face: 0 }, { at: '6', who: 'folk_0', path: '6 5 7' },
     ],
     phone: 's',
     setup(sim) { sim.seenRoom = false; },
@@ -64,11 +64,11 @@ export const bank_frost = {
         if (sim.keys.has('vaultkey') && v.open === 0 && !v.opening) offer(v, 28, { what: 'turnkey', text: 'Open the vault', hold: 1, door: v }, -30);
     },
     perform(sim, u, emit) {
-        if (u.what === 'boss') { sim.keys.add('vaultkey'); emit('got', { item: 'key', name: 'VAULT KEY', x: u.x, y: u.y }); emit('bark', { who: 'sol', text: 'Lovely manners, Ray. Now fill the bags!', mood: 'happy' }); }
+        if (u.what === 'boss') { sim.keys.add('vaultkey'); emit('got', { item: 'key', name: 'Vault key', x: u.x, y: u.y }); emit('bark', { who: 'dan', text: 'Thank you. I mean it. Thank you.' }); }
         if (u.what === 'turnkey') { u.door.opening = true; emit('vault', { x: u.door.x, y: u.door.y }); }
     },
     step(sim, dt, emit) {
-        if (sim.masked && !sim.toldMask) { sim.toldMask = true; emit('bark', { who: 'sol', text: 'Everybody down! One minute until somebody drives past.', mood: 'angry' }); }
+        if (sim.masked && !sim.toldMask) { sim.toldMask = true; emit('bark', { who: 'dan', text: 'Everybody down. Please. Nobody gets hurt today.' }); }
     },
     goals: [
         { text: 'Look round, then put the mask on', sub: 'Q', until: (s) => s.masked, at: '5' },

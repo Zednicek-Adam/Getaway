@@ -1,70 +1,72 @@
-/* Shared pieces. Every length is a multiple of --u (one interface pixel), so
-   edges land on whole pixels. Gold means: here. Ink is everything else. */
+/* One narrow typeface, bone on near-black, amber for "here", red for trouble. Sizes hang off --f, set from the window. */
 .ui {
-    --u: 2px; --k: 1px; --j: 2px; --m: 2px;
-    --s: max(1px, calc(var(--u) - 1px)); --t: calc(var(--u) + 1px);
-    --ink0: #0d0f1e; --ink1: #171a30; --ink2: #232845; --ink3: #343b5e; --ink4: #4a5379; --ink5: #667195;
-    --ink6: #8893b3; --ink7: #b0b9d0; --ink8: #d9dfeb; --ink9: #f7f8fb;
-    --gold0: #5b3220; --gold1: #8d5020; --gold2: #c27d27; --gold3: #e9a936; --gold: #ffcd5c; --gold5: #ffe79c; --gold6: #fff7da;
-    --red: #e65a4d; --coral: #f98a6c; --blue: #547ab4; --ice: #92e3d8;
-    --sl: max(calc(var(--u) * 9), env(safe-area-inset-left)); --sr: max(calc(var(--u) * 9), env(safe-area-inset-right));
-    --st: max(calc(var(--u) * 8), env(safe-area-inset-top)); --sb: max(calc(var(--u) * 8), env(safe-area-inset-bottom));
-    --edge: calc(var(--k) * 2);
+    --bone: #e8e2d2; --dim: #a5a294; --grey: #6f716d; --line: rgb(232 226 210 / .16); --ink: #0b0c0e; --back: rgb(11 12 14 / .74); --amber: #e8b04c; --red: #d8432e; --blue: #7fa6c4; --green: #93b56a;
+    --f: 20px;
+    --sl: max(calc(var(--f) * 1.3), env(safe-area-inset-left)); --sr: max(calc(var(--f) * 1.3), env(safe-area-inset-right)); --st: max(calc(var(--f) * 1.1), env(safe-area-inset-top)); --sb: max(calc(var(--f) * 1.2), env(safe-area-inset-bottom));
     position: fixed; inset: 0; overflow: hidden; pointer-events: none; user-select: none; -webkit-user-select: none; -webkit-touch-callout: none;
-    font: 400 calc(var(--k) * 27) / 1.12 'Jersey 15', system-ui, sans-serif; color: var(--ink9);
-    -webkit-tap-highlight-color: transparent; text-rendering: geometricPrecision;
+    font: 500 var(--f) / 1.2 'Barlow Condensed', 'Arial Narrow', sans-serif; color: var(--bone); letter-spacing: .012em;
+    -webkit-tap-highlight-color: transparent; -webkit-font-smoothing: antialiased;
 }
-.ui.phone { --s: calc(var(--u) / 2); }
 .ui *, .ui *::before, .ui *::after { box-sizing: border-box; }
-.ui h1, .ui h2, .ui h3, .ui p, .ui dl, .ui dd { margin: 0; font-weight: 400; }
-.ui button { all: unset; box-sizing: border-box; cursor: pointer; pointer-events: auto; touch-action: manipulation; }
-.ui button:disabled { cursor: default; }
-.ui .gone { display: none; }
-.ui h1 { font: 400 calc(var(--j) * 28) / 1 'Jersey 10', sans-serif; }
-.ui h2 { font: 400 calc(var(--j) * 18.6667) / 1.05 'Jersey 10', sans-serif; }
-.ui .dim { color: var(--ink6); }
+.ui h1, .ui h2, .ui h3, .ui p, .ui dl, .ui dd, .ui ul { margin: 0; padding: 0; font-weight: 500; list-style: none; }
+:where(.ui) button { all: unset; box-sizing: border-box; cursor: pointer; pointer-events: auto; touch-action: manipulation; }
+:where(.ui) button:disabled { cursor: default; }
+:where(.ui) input { all: unset; box-sizing: border-box; pointer-events: auto; user-select: text; -webkit-user-select: text; }
+.ui .gone { display: none !important; }
+.ui h1 { font-size: 2.4em; font-weight: 600; line-height: 1; letter-spacing: .02em; text-transform: uppercase; }
+.ui h2 { font-size: 1.3em; font-weight: 600; line-height: 1.1; }
+.ui small { font-size: .82em; color: var(--dim); }
+.ui .dim { color: var(--dim); }
 
-.icon { display: inline-block; flex: none; width: calc(var(--u) * 16); height: calc(var(--u) * 16);
-    background: url('/art/ui/icons.png') calc(var(--n) * var(--u) * -16) 0 / calc(var(--u) * 480) auto no-repeat; image-rendering: pixelated; }
-.logo { width: calc(var(--u) * 253); height: calc(var(--u) * 75); background: url('/art/ui/logo.png') 0 0 / 100% 100% no-repeat; image-rendering: pixelated; }
+.icon { display: inline-block; flex: none; width: 1.1em; height: 1.1em; vertical-align: -.2em; background: currentColor; -webkit-mask: var(--i) 50% / contain no-repeat; mask: var(--i) 50% / contain no-repeat; }
 
-/* A real key: light top, thick lip. Gold when it is the one to press. */
-.key { display: inline-block; position: relative; font: inherit; line-height: calc(var(--u) * 11); text-align: center; vertical-align: top;
-    min-width: calc(var(--u) * 13); height: calc(var(--u) * 13); padding: 0 calc(var(--u) * 3); margin: var(--u);
-    color: var(--ink0); background: var(--ink8); border-bottom: calc(var(--u) * 2) solid var(--ink6);
-    box-shadow: var(--u) 0 var(--ink0), calc(var(--u) * -1) 0 var(--ink0), 0 var(--u) var(--ink0), 0 calc(var(--u) * -1) var(--ink0); }
-.key span { display: block; white-space: nowrap; font-size: max(calc(var(--k) * 24), 1em); font-size: 1em; }
-.key.on { background: var(--gold); border-color: var(--gold2); }
-.key.dim { background: var(--ink3); border-color: var(--ink2); color: var(--ink6); }
+.key { display: inline-block; font: inherit; font-weight: 600; font-size: .82em; line-height: 1; text-align: center; min-width: 1.75em; padding: .32em .5em .34em; margin: .1em; color: var(--bone); background: rgb(11 12 14 / .8); border: 1px solid rgb(232 226 210 / .5); border-radius: 3px; }
+.key.on { background: var(--bone); color: var(--ink); border-color: var(--bone); }
+.key.dim { opacity: .35; }
 .wasd { display: inline-block; text-align: center; white-space: nowrap; line-height: 0; }
-.wasd .key { line-height: calc(var(--u) * 11); padding: 0; width: calc(var(--u) * 13); }
+.wasd .key { width: 1.9em; padding-inline: 0; }
 .control { display: inline-flex; align-items: center; flex: none; }
 .for-keys, .for-pad, .for-touch { display: none; }
 [data-device='keys'] .for-keys, [data-device='pad'] .for-pad, [data-device='touch'] .for-touch { display: inline-flex; }
 [data-device='keys'] .control .for-keys { display: inline-block; line-height: 0; }
+.arrow { display: inline-block; flex: none; width: .5em; height: .5em; border: solid currentColor; border-width: 0 2px 2px 0; transform: rotate(-45deg); }
+.arrow-l { transform: rotate(135deg); }
 
-/* A window: progress, volume, strength */
-.pane { display: inline-block; width: calc(var(--u) * 5); height: calc(var(--u) * 7); margin: var(--u); background: var(--ink2); box-shadow: 0 0 0 var(--u) var(--ink0); }
-.pane.lit { background: var(--gold); border-top: calc(var(--u) * 2) solid var(--gold5); }
-.pane.new { animation: flick .5s steps(1); }
+/* Strength, volume, how many: thin upright strokes */
+.pane { display: inline-block; width: .22em; height: .8em; margin-right: .16em; background: rgb(232 226 210 / .2); }
+.pane.lit { background: var(--amber); }
 
-/* Things switch on, they do not fade */
-@keyframes flick { 0% { opacity: 0; } 12% { opacity: 1; } 24% { opacity: .15; } 34% { opacity: .9; } 46% { opacity: .4; } 58%, 100% { opacity: 1; } }
-@keyframes settle { from { translate: 0 calc(var(--u) * 3); } to { translate: 0 0; } }
-@keyframes appear { from { opacity: 0; } to { opacity: 1; } }
+@keyframes in { from { opacity: 0; } }
+@keyframes rise { from { opacity: 0; translate: 0 .4em; } }
+@keyframes blink { 50% { opacity: .35; } }
 
-/* Text straight on the picture: a hard ink edge so it reads on snow and on asphalt */
-.hud, .lowplace, .title-card, .tally, .map-city, .toast, .title, .touch b {
-    text-shadow: var(--edge) 0 var(--ink0), calc(var(--edge) * -1) 0 var(--ink0), 0 var(--edge) var(--ink0), 0 calc(var(--edge) * -1) var(--ink0),
-        var(--edge) var(--edge) var(--ink0), calc(var(--edge) * -1) var(--edge) var(--ink0), var(--edge) calc(var(--edge) * -1) var(--ink0), calc(var(--edge) * -1) calc(var(--edge) * -1) var(--ink0),
-        0 calc(var(--edge) * 2) var(--ink0), var(--edge) calc(var(--edge) * 2) var(--ink0), calc(var(--edge) * -1) calc(var(--edge) * 2) var(--ink0);
-}
-.ui .key, .ui .say, .ui .bark, .ui .big { text-shadow: none; }
+/* Text straight on the picture */
+.hud, .subs, .title-card, .tally, .toast, .lesson { text-shadow: 0 1px 2px rgb(0 0 0 / .9), 0 0 .5em rgb(0 0 0 / .7); }
+.key, .prompt, .touch { text-shadow: none; }
 
-/* The one filled button */
-.ui .big { background: var(--gold); color: var(--ink0); padding: calc(var(--u) * 5) calc(var(--u) * 14) calc(var(--u) * 4); text-align: center;
-    font: 400 calc(var(--j) * 18.6667) / 1 'Jersey 10', sans-serif; border-bottom: calc(var(--u) * 3) solid var(--gold2);
-    margin: var(--u); box-shadow: var(--u) 0 var(--ink0), calc(var(--u) * -1) 0 var(--ink0), 0 var(--u) var(--ink0), 0 calc(var(--u) * -1) var(--ink0); }
-.ui .big:focus { background: var(--gold6); border-color: var(--gold3); outline: calc(var(--u) * 1) solid var(--gold); outline-offset: calc(var(--u) * 2); }
-.ui .big:active { border-bottom-width: var(--u); margin-top: calc(var(--u) * 3); }
-.ui .big:disabled { background: var(--ink2); border-color: var(--ink1); color: var(--ink5); }
+/* ---------- films */
+.film { position: absolute; inset: 0; display: none; background: #000; }
+.film.on { display: block; }
+.film canvas { position: absolute; left: 50%; top: var(--top); transform: translateX(-50%); image-rendering: pixelated; }
+.film.behind { --top: 50% !important; }
+.film.behind canvas { translate: 0 -50%; }
+.in-film { pointer-events: auto; cursor: default; }
+.film-note { position: absolute; left: var(--sl); top: calc(var(--top) + var(--f)); color: var(--bone); opacity: 0; transition: opacity .5s; text-shadow: 0 1px 3px #000, 0 0 8px #000; letter-spacing: .04em; }
+.film-note.on { opacity: .9; }
+.film-card { position: absolute; inset: 0; display: none; flex-direction: column; align-items: center; justify-content: center; gap: .8em; text-align: center; padding: 1em; }
+.film-card.on { display: flex; animation: in 1.2s; }
+.film-card b { font-size: 2.6em; font-weight: 600; letter-spacing: .16em; line-height: 1; }
+.film-card span { color: var(--dim); }
+.film-skip { position: absolute; right: var(--sr); top: var(--st); display: flex; align-items: center; gap: .5em; opacity: 0; transition: opacity .3s; font-size: .9em; color: var(--dim); }
+.film-skip.on { opacity: 1; }
+.film-ring { width: 1.2em; height: 1.2em; border-radius: 50%; background: conic-gradient(var(--bone) calc(var(--done, 0) * 1turn), rgb(232 226 210 / .22) 0); -webkit-mask: radial-gradient(closest-side, transparent 68%, #000 0); mask: radial-gradient(closest-side, transparent 68%, #000 0); }
+
+/* ---------- what people say */
+.subs { position: absolute; left: 50%; bottom: calc(var(--sb) + var(--f) * 1.4); transform: translateX(-50%); width: max-content; max-width: min(34em, 100vw - var(--sl) - var(--sr)); display: none; text-align: center; font-size: 1.3em; line-height: 1.22; text-wrap: balance; }
+.subs.on { display: block; animation: in .16s; }
+.subs b { display: block; font-size: .68em; font-weight: 500; color: var(--dim); letter-spacing: .06em; margin-bottom: .1em; }
+.subs b:empty { display: none; }
+.subs.in-bar { bottom: auto; top: calc(100% - var(--film-low, 90px)); min-height: var(--film-low, 90px); display: none; }
+.subs.in-bar.on { display: flex; flex-direction: column; justify-content: center; }
+.subs-bark { font-size: 1.12em; bottom: calc(var(--sb) + var(--f) * 3.4); }
+.talking .subs-bark, .has-screen .subs-bark, .in-film .subs-bark { display: none; }

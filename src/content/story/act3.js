@@ -1,71 +1,36 @@
-// Act three: the whole city's rent.
+// Act three: the 23:40.
 export const ACT3 = [
     {
-        id: 'garden', title: 'THE COLLECTOR', start: 'mansion', hook: 'Voss is at the opera tonight', steps: [
-            { say: [
-                ['otto', 'He built a private vault next to his bed. Men like that sleep badly.'],
-                ['ray', 'I need one piece of paper.'],
-            ] },
-            { heist: 'mansion', stars: 3 },
-            { lose: 4, text: 'Lose the police' },
-            { drive: 'bakery', text: "Meet June at Nino's", clean: true },
-            { say: [
-                ['june', 'Ray. This says "copy".', 'worried'],
-                ['ray', 'Where is the real one?'],
-                ['rook', 'At the top of his tower. With all the others.'],
-                ['june', 'Captain!', 'worried'],
-                ['rook', 'My house is in there too. I looked it up. Eleven years I have been paying him.', 'angry'],
-                ['rook', 'I never saw you tonight. Do not make it easy to see you tomorrow.'],
-            ] },
-        ],
-    },
-    {
-        id: 'dark', title: 'LIGHTS OUT', start: 'hideout', hook: 'Everybody is in the shed', steps: [
-            { say: [
-                ['ida', 'The tower has forty cameras, twelve guards on every floor, and a lift that calls the police.'],
-                ['ida', 'All of it runs on electricity.', 'happy'],
-                ['vivi', 'Three substations. They back each other up, so you have to be quick.'],
-                ['ray', 'How quick?'],
-                ['vivi', 'Bus driver on his last round quick.', 'happy'],
-            ] },
-            { flag: 'power_foundry' }, { flag: 'power_neon' }, { flag: 'power_beach' },
-            { drive: 'power_foundry', text: 'Cut the power: Foundry', timer: 16, late: 'They noticed.' },
-            { power: { foundry: 0, frost: 0 } },
-            { bark: ['ida', 'One! They are looking for the switch.', 'happy'] },
-            { stars: 2, floor: 1 },
-            { drive: 'power_neon', text: 'Cut the power: Neon Strip', timer: 18, late: 'The foundry is back on.', tip: 'The police will not stop. Drop bombs in narrow streets.' },
-            { power: { neon: 0 } },
-            { bark: ['vivi', 'The Strip is dark. I have never seen the stars from here.', 'happy'] },
-            { stars: 3, floor: 2 },
-            { drive: 'power_beach', text: 'Cut the power: Sunset Beach', timer: 18, late: 'The Strip is back on.', tip: 'The police will not stop. Drop bombs in narrow streets.' },
-            { power: { beach: 0, desert: 0, garden: 0, docks: 0, old: 0, downtown: 0 } },
-            { film: 'dark' },
+        id: 'mail', title: 'The night mail', start: 'garage', hook: 'It is Friday. Moss is waiting with the engine on', steps: [
+            { bark: ['moss', 'The mail goes at ten, theirs goes at 23:40. That leaves you no time to be clever.'] },
+            { drive: 'station', text: 'Catch the night mail at Central Station', timer: 45, late: 'The mail train left without you.', tip: 'Follow the dashes, and keep the nitro for the long streets.' },
+            { heist: 'train' },
+            { place: 'bank_desert' },
+            { music: 'finale' },
+            { stars: 5, floor: 4 },
+            { drive: 'station', text: 'The 23:40 to the north', timer: 60, late: 'The train has gone.', tip: 'They will not stop. Do not fight them. Turn, and keep turning.', say: ['moss', 'I brought your car round. Go. Just go.'], talk: [[10, 'hale', 'Dan. This is Hale. I know where you are going.'], [20, 'hale', 'I have a daughter too. Drive carefully.']] },
             { stars: 0 },
+            { music: null },
+            { film: 'platform' },
         ],
     },
     {
-        id: 'tower', title: 'VOSS TOWER', start: 'tower', hook: 'Only the tower still has light', steps: [
-            { say: [
-                ['otto', 'His own generator. Of course.'],
-                ['ray', 'Then I take the stairs.'],
-                ['june', 'Ray. Whatever happens up there, the soup is on.', 'worried'],
+        id: 'after', title: null, steps: [
+            { quiet: true },
+            { film: 'release' },
+            { sun: 1 },
+            { car: 'estate' },
+            { place: 'prison' },
+            { pace: 0.72 },
+            { music: 'dawn' },
+            { drive: 'home', text: 'Drive home', talk: [
+                [2.5, 'ellie', 'You can go faster than this, you know.'], [7, 'dan', 'I know.'],
+                [11, 'ellie', 'We got the flat back. Two jobs and six years. Mum has a paper that says paid.'], [19, 'dan', 'Paid.'],
+                [22.5, 'ellie', 'She put it on the fridge.'], [28, 'ellie', 'Joe comes on Sundays. He brings his girls. He says you cut the nicest line he ever saw.'],
+                [37, 'ellie', 'What are you going to do now?'], [41, 'dan', 'Doors. Somebody always needs a door.'],
             ] },
-            { heist: 'tower_1', stars: 0 },
-            { heist: 'tower_2', stars: 0 },
-            { heist: 'tower_3', stars: 0 },
-            { survive: 45, stars: 5, text: 'Stay alive until Rook can help', tip: 'Do not stop. Corners and bombs.', say: ['voss', 'Every car! Every car I own! After him!', 'angry'] },
-            { bark: ['rook', 'All cars, this is Rook. He went north. I saw him. North.', 'happy'] },
-            { stars: 0 },
-            { drive: 'home', text: 'Take the deeds home', clean: true },
-        ],
-    },
-    {
-        id: 'last', title: 'LAST STOP', steps: [
-            { power: { old: 1, docks: 1, frost: 1, foundry: 1, neon: 1, beach: 1, desert: 1, garden: 1, downtown: 1 } },
-            { film: 'ending' },
-            { give: { car: 'blackout' } },
-            { give: { car: 'bus' } },
-            { prize: { small: 'It is yours', name: 'The number nine', text: 'The city is open, and there are banks you have not seen from inside.', car: 'bus' } },
+            { film: 'home' },
+            { music: null }, { sun: null }, { pace: 1 }, { car: null }, { quiet: false },
         ],
     },
 ];
