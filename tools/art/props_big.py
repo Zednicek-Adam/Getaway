@@ -418,6 +418,7 @@ def neon_sign_a(v):
         c.put(c.rect(x, y, 2, 2), 'gold', 4 if on else 2, SOUTH, z, .5, (255, 214, 120) if on else (120, 70, 20), True)
     for k, ch in enumerate('BAR' if not v else 'CLUB'):
         c.text(-3, -49 + k * (7 if not v else 6) - (1 if v else 0), ch, 'cyan', 5, SOUTH, (90, 230, 255) if not v else (255, 90, 190), True)
+    c.squat(-14, 10)
     c.outline(0)
     return c
 
@@ -440,6 +441,7 @@ def neon_sign_b(v):
     c.put(c.rect(7, -49, 1, 1), 'red', 4, SOUTH, z, .4, (255, 60, 60), True)
     for x, y in ((-3, -40), (1, -41), (-1, -38)):
         c.put(c.rect(x, y, 1, 1), 'pink', 6, SOUTH, z, .4, (255, 200, 230), True)
+    c.squat(-16, 12)
     c.outline(0)
     return c
 

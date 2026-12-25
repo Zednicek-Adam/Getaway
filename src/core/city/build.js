@@ -46,7 +46,7 @@ export function buildCity(seed = 7) {
         if (spec.light) {
             const [lx, lz, radius, intensity] = spec.light;
             const own = OWN_POWER.has(kind);
-            lamps.push({ id: lamps.length, x: p.x + lx, y: p.y, z: lz, radius, intensity, block: p.block, mains: !own, prop: p.id, color: LIGHT[kind] ?? (extra.region ? REGION[extra.region].key : undefined) });
+            lamps.push({ id: lamps.length, x: p.x + lx, y: p.y, z: lz, radius, intensity, pool: spec.kind === 'lamp', block: p.block, mains: !own, prop: p.id, color: LIGHT[kind] ?? (extra.region ? REGION[extra.region].key : undefined) });
         }
         return p;
     };
@@ -234,7 +234,8 @@ export function buildCity(seed = 7) {
         put(id, t.x * CT, (t.y + 1) * CT, 'downtown', { v: 0 });
     }
 
-    // ---- lamps and street furniture
+    // ---- lamps and street furniture. Few and far apart, or there would be no dark between them
+    const lamp = (kind, x, y, extra) => { if (!lamps.some((l) => l.pool && Math.hypot(l.x - x, l.y - y) < 170)) prop(kind, x, y, extra); };
     for (let cy = 0; cy < CELLS; cy++) for (let cx = 0; cx < CELLS; cx++) {
         const c = at(cx, cy);
         if (c !== C.ROAD && c !== C.AVENUE) continue;
@@ -246,8 +247,7 @@ export function buildCity(seed = 7) {
         if (junction || (cx + cy) % 3 === 0) {
             const k = junction ? 0 : arms[E] ? 0 : cx % 2;
             const [x, y] = corner(k);
-            prop(st.lamp, x, y, { region });
-            if (junction && n === 4) { const [x2, y2] = corner(3); prop(st.lamp, x2, y2, { region }); }
+            lamp(st.lamp, x, y, { region });
         } else if (rng.chance(0.42)) {
             const k = rng.pick(arms[E] || arms[W] ? [0, 1] : [0, 1, 2, 3]);
             const [x, y] = corner(k);

@@ -11,7 +11,7 @@ and cannot pay the rent. So he robs the bank that sent the letter.
 | --- | --- |
 | ![Title](docs/screenshots/title.webp) | ![Old Town](docs/screenshots/old-town.webp) |
 | ![Picking the lock of the safe room](docs/screenshots/lock.webp) | ![The alarm is on](docs/screenshots/alarm.webp) |
-| ![After Vince through Downtown](docs/screenshots/chase.webp) | ![Beating the clock round the Neon Strip](docs/screenshots/neon.webp) |
+| ![After Vince through Sunset Beach](docs/screenshots/chase.webp) | ![Beating the clock round the Neon Strip](docs/screenshots/neon.webp) |
 | ![Roll call in Stonegate Prison](docs/screenshots/prison.webp) | ![Voss Tower](docs/screenshots/tower.webp) |
 | ![The map](docs/screenshots/map.webp) | |
 
@@ -21,6 +21,10 @@ and cannot pay the rent. So he robs the bank that sent the letter.
 street and turns at the next corner you ask for. Pick up change, stop money
 trucks, and shake off the police by turning corners until they lose sight of
 you. Up to five stars.
+
+**The city is dark, and your headlights bring the colours back.** You can always
+make out the streets and the houses, but what colour they are you find out by
+driving past. Street lamps are small and far apart.
 
 **Stop in front of a bank and you go in on foot.** Now you can walk anywhere.
 Guards have ears and a yellow cone of sight, and what you see of it is exactly
@@ -93,7 +97,7 @@ src/
 ├── core/foot/   # rooms, guards, doors, bags, prison. No pictures
 ├── content/     # chapters, films, rooms, places, cars, upgrades
 ├── story/       # walks through the chapters one step at a time
-├── render/      # WebGL 2: flat colour, one hard step of light, black outlines, and every pixel snapped to the palette
+├── render/      # WebGL 2: flat colour, hard steps of light, black outlines, and every pixel snapped to the palette
 ├── cinema/      # plays the films
 ├── ui/          # HUD, dialogue, menus, map, garage, touch controls
 ├── audio/       # engine, sirens and effects made in the browser; music in layers

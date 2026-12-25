@@ -68,6 +68,17 @@ float shadow(vec3 a, vec3 b, float jitter, float stepLen, int most) {
     }
     return sh;
 }
+// How many pixels of houses lie between a light and a point, both on the ground
+float buried(vec2 from, vec2 to, int most) {
+    float len = distance(from, to);
+    int n = clamp(int(len / 5.) + 1, 2, most);
+    float deep = 0.;
+    for (int i = 0; i < n; i++) {
+        vec2 q = mix(from, to, (float(i) + .5) / float(n));
+        if (distance(q, from) > 20.) deep += step(15., texture(uOcc, (q - uOccOrg) / uOccSize).r * 255.);
+    }
+    return deep * len / float(n);
+}
 `;
 
 export const QUAD_VS = `${HEAD}
@@ -363,7 +374,7 @@ uniform sampler2D uNoise;
 uniform float uSteps;
 uniform float uLampShadows;
 layout(location=0) out vec4 oL;    // light on the surface; alpha: somebody is looking here
-layout(location=1) out vec4 oA;    // light in the air in front of it
+layout(location=1) out vec4 oA;    // light in the air in front of it; alpha: here the night gives the colours back
 void main() {
     ivec2 p = ivec2(gl_FragCoord.xy);
     vec4 g = texelFetch(uG1, p, 0);
@@ -372,13 +383,26 @@ void main() {
     vec3 P = vec3(s.x, s.y + z, z);
     vec3 d = vPos.xyz - P;
     float flat2 = length(d.xy);
-    if (vColor.a > 1.5) {
+    if (vColor.a > 1.5 && vColor.a < 2.5) {
         // Somebody looking: exactly what the rules say they can see, edge and all
         float fw = dot(-d.xy, vCone.xy), sd = dot(-d.xy, vec2(-vCone.y, vCone.x));
         if (g.a > .04 || flat2 > vPos.w || (vCone.z > 0. && (fw < 0. || abs(sd) > fw * vCone.z))) discard;
         if (shadow(P + vec3(0., 3., 1.), vPos.xyz, .5, 3., int(uSteps) * 2) < .5) discard;   // 3 px south, or it leaks under walls
         oL = vec4(0., 0., 0., 1.);
-        oA = vec4(vColor.rgb * 6., 1.);
+        oA = vec4(vColor.rgb * 6., 0.);
+        return;
+    }
+    if (vColor.a > 2.5) {
+        // Lamps and headlights in the night, drawn on the plan of the city and not on its surfaces: whatever stands in
+        // the light gets its colours back, roof and all, and the heart of it is bright. Houses stop it after a few steps
+        float fw = dot(-d.xy, vCone.xy), sd = abs(dot(-d.xy, vec2(-vCone.y, vCone.x))) - vMore.x;
+        bool beam = vCone.z > 0., on = flat2 < vPos.w && max3(vColor.rgb) > .25;
+        if (beam) on = on && fw > 0. && sd < fw * vCone.z;
+        if (on && vMore.x >= 0.) on = buried(vPos.xy, P.xy, max(int(uSteps), 32)) < (z > 5. ? 52. : 17.);
+        bool core = on && z < 34. && (beam ? flat2 < vPos.w * .86 && sd < fw * vCone.z * vCone.w : flat2 < vPos.w * vCone.w);
+        float l = beam ? 1. : length(s - vec2(vPos.x, vPos.y - vPos.z)) / max(vMore.y, .01);   // the glow round a bulb
+        oL = vec4(core ? vColor.rgb : vec3(0.), 0.);
+        oA = vec4(vColor.rgb * (core && beam && z < 12. ? 1. : l < 1. ? (1. - l) * (1. - l) : 0.), on ? 1. : 0.);
         return;
     }
     float q = length(d) / vPos.w;
@@ -436,7 +460,7 @@ void main() {
         air = halo + tent + at * .22 * (1. - smoothstep(16., 60., z - vPos.z));
         if (P.y > vPos.y + 10. && z > 8.) air *= .05; // something stands in front of it
     }
-    oA = vec4(vColor.rgb * air, 1.);
+    oA = vec4(vColor.rgb * air, 0.);
 }`;
 
 // ---------------------------------------------------------------- putting it together
@@ -450,7 +474,8 @@ vec3 snap(vec3 c) {
 }
 `;
 
-// Flat colour under one hard step of light: in the shade or lit, nothing in between
+// Flat colour under hard steps of light. Rooms have two: in the shade or lit. The city at night has three: the dark,
+// where everything is the same deep blue, then the true colours, then full light
 export const SCENE_FS = `${COMMON}
 uniform sampler2D uG0;
 uniform sampler2D uG1;
@@ -464,11 +489,13 @@ uniform vec3 uMood;     // its tint, 1 = none
 uniform float uAurora;
 uniform float uFlash;
 uniform float uAir;
+uniform float uNight;   // 1 in the streets after dark
+uniform vec3 uGloom;    // the colour of that dark
 layout(location=0) out vec4 o;
 void main() {
     ivec2 p = ivec2(gl_FragCoord.xy);
-    vec4 g0 = texelFetch(uG0, p, 0), g1 = texelFetch(uG1, p, 0), l0 = texelFetch(uL0, p, 0);
-    vec3 glow = texelFetch(uG2, p, 0).rgb, l = l0.rgb, air = texelFetch(uL1, p, 0).rgb;
+    vec4 g0 = texelFetch(uG0, p, 0), g1 = texelFetch(uG1, p, 0), l0 = texelFetch(uL0, p, 0), l1 = texelFetch(uL1, p, 0);
+    vec3 glow = texelFetch(uG2, p, 0).rgb, l = l0.rgb, air = l1.rgb;
     vec3 n = normalOf(g1), c = g0.rgb;
     float z = g1.b * 255.;
     // Form in two tones: the side away from the moon is a step darker
@@ -477,8 +504,13 @@ void main() {
     float lum = max3(l);
     vec3 tint = l / max(lum, .001);
     float shade = min(1., uShade + uFlash * .5);
-    vec3 dark = uMood * shade;
-    c *= (lum < .3 ? dark : mix(vec3(1.), tint, .22) * 1.06) * form;
+    if (lum >= .3) c = c * mix(vec3(1.), tint, .22) * 1.06 + tint * .045 * uNight;
+    else if (lum >= .11 || l1.a > .5) c = mix(c * uMood * shade, c * .92 + vec3(.022, .024, .034), uNight);
+    else {
+        vec3 night = mix(vec3(dot(c, vec3(.32, .5, .18))), c, .2) * uGloom * (1. + uFlash * 1.6);
+        c = mix(c * uMood * shade, night, uNight);
+    }
+    c *= form;
 
     if (uAurora > 0.) {
         vec2 w = uOrg + vec2(p) + vec2(0., z);
@@ -496,7 +528,7 @@ void main() {
         bool rim = false;
         for (int i = 0; i < 4; i++) if (texelFetch(uL0, clamp(p + ivec2(i == 0 ? 1 : i == 1 ? -1 : 0, i == 2 ? 1 : i == 3 ? -1 : 0), ivec2(0), ivec2(uRes) - 1), 0).a < .5) rim = true;
         c = mix(c, eye, rim ? .8 : .34);
-    } else c += air / max(a, .001) * (step(.16, a) + step(.5, a)) * uAir;
+    } else c += air / max(a, .001) * (step(.16, a) + step(.5, a)) * (l1.a > .5 ? .085 : uAir);
     o = vec4(c, 1.);
 }`;
 
@@ -622,7 +654,7 @@ void main() {
 // Shapes: 0 puff, 1 streak, 2 ring lying on the ground, 3 flame, 4 scrap, 5 heart, 6 glow dot
 export const FX_FS = `${COMMON}
 in vec2 vP; flat in vec4 vColor; flat in vec4 vMore; flat in float vSize; flat in vec2 vSeed;
-uniform sampler2D uL0; uniform sampler2D uNoise; uniform float uShade;
+uniform sampler2D uL0; uniform sampler2D uL1; uniform sampler2D uNoise; uniform float uShade; uniform float uNight;
 out vec4 o;
 void main() {
     ivec2 p = ivec2(gl_FragCoord.xy);
@@ -661,7 +693,7 @@ void main() {
         if (l > 1.) discard;
         a *= l < .34 ? 1. : .35 * step(b, 1. - l);
     }
-    float light = max3(texelFetch(uL0, p, 0).rgb) < .07 ? uShade : 1.;
+    float light = max3(texelFetch(uL0, p, 0).rgb) + texelFetch(uL1, p, 0).a < .07 ? uShade * (1. - .5 * uNight) : 1.;
     vec3 c = vColor.rgb * shade * mix(light, 1.15, vMore.y);
     o = vec4(c * a, a);
 }`;
@@ -718,7 +750,7 @@ void main() {
 export const WEATHER_FS = `${COMMON}
 flat in vec4 vC; flat in vec2 vHalf; in vec2 vP;
 uniform vec4 uKindW;
-uniform sampler2D uL0; uniform sampler2D uG1; uniform float uShade;
+uniform sampler2D uL0; uniform sampler2D uL1; uniform sampler2D uG1; uniform float uShade; uniform float uNight;
 out vec4 o;
 void main() {
     ivec2 p = ivec2(gl_FragCoord.xy);
@@ -730,6 +762,6 @@ void main() {
         float l = length(e);
         if (vHalf.x > 1.5 && (l > 1.12 || l < .62)) discard;
     }
-    float light = kind == 3 ? 1.1 : max3(texelFetch(uL0, p, 0).rgb) < .07 ? min(1., uShade + .2) : 1.;
+    float light = kind == 3 ? 1.1 : max3(texelFetch(uL0, p, 0).rgb) + texelFetch(uL1, p, 0).a < .07 ? min(1., uShade + .2) * (1. - .55 * uNight) : 1.;
     o = vec4(vC.rgb * light * a, a);
 }`;

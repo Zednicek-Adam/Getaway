@@ -8,6 +8,7 @@ const PICK = {
     bars: { frame: 'loot_bars', light: [0.55, 0.85, 1] }, heart: { frame: 'loot_heart', light: [1, 0.35, 0.45] }, bomb: { frame: 'loot_bomb', light: [1, 0.55, 0.2] },
     nitro: { frame: 'loot_nitro', light: [0.35, 0.75, 1] }, cash: { frame: 'loot_cash', light: [0.5, 1, 0.45] }, bag: { frame: 'loot_bag', light: GOLD },
 };
+const WAKE = 1.5;       // seconds
 export const regionAt = (x, y) => REGIONS.find((r) => r.rx === clamp(Math.floor(x / CELL / DISTRICT), 0, 2) && r.ry === clamp(Math.floor(y / CELL / DISTRICT), 0, 2)) ?? REGIONS[0];
 
 export function createCityView(stage) {
@@ -15,6 +16,7 @@ export function createCityView(stage) {
     const ambient = [...REGION.old.ambient], key = [...REGION.old.key];
     const power = new Float32Array(81);
     const item = { w: 13, h: 6 };
+    const wake = [];        // where the car has just been: the colours stay for a moment, then the night closes in
 
     return {
         // behind: seconds since the last tick, so motion is smooth at any refresh rate
@@ -86,6 +88,12 @@ export function createCityView(stage) {
                 light({ x: b.x, y: b.y, z: 18, color: Math.floor(time * 5) % 2 ? BLUE : RED, radius: 120, intensity: 1.3 });
             }
             for (const w of sim.walkers ?? []) if (near(w)) stage.person(w);
+
+            const last = wake[wake.length - 1];
+            if (last && (time < last.t || Math.hypot(p.x - last.x, p.y - last.y) > 200)) wake.length = 0;
+            if (!title && !sim.gone && (!wake.length || Math.hypot(p.x - last.x, p.y - last.y) > 20)) wake.push({ x: p.x, y: p.y, t: time });
+            while (wake.length && time - wake[0].t > WAKE) wake.shift();
+            for (const w of wake) light({ x: w.x, y: w.y, reveal: true, soft: 0, radius: 62 * Math.sqrt(1 - (time - w.t) / WAKE) });
 
             view.flat = false;
             view.turns = title ? [] : sim.plans().map((q, i) => ({ x: q.x, y: q.y, d: q.d, i }));

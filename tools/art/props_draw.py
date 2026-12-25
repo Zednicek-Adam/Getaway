@@ -127,6 +127,15 @@ class Can:
         s.glow[m] = rgb
         s.mains[m] = mains
 
+    def squat(s, y, k):
+        """Take k rows out of a post, from row y down, and let everything above them sink."""
+        top = y + s.oy
+        for name in ('r', 'i', 'n', 'z', 'glow', 'mains', 'gloss'):
+            m = getattr(s, name)
+            m[k:top + k] = m[:top].copy()
+        s.r[:k] = -1
+        s.z[:top + k] -= k
+
     # solid shapes ------------------------------------------------------------
     def box(s, x, base, w, h, d, ramp, top=4, face=3, z0=0, gloss=None, edge=True, topramp=None):
         """A block: roof (w x d) with its south face (w x h) under it. base = first row below the face."""

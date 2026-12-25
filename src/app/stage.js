@@ -6,7 +6,7 @@ export const COLD = [0.7, 0.92, 1], WARM = [1, 0.9, 0.7], TAIL = [1, 0.12, 0.08]
 const PLAYER_BEAM = [1, 0.93, 0.76];
 const BEACONS = new Set(['patrol', 'pursuit', 'riot', 'ambulance', 'firetruck', 'rook']);
 const FIX = new Set(['rook', 'patrol', 'pursuit', 'riot']);
-const BLANK_SPRITE = ['p1', 'p2', 'glow', 'tint', 'sort', 'shadow', 'flip', 'mains', 'z', 'box', 'mine', 'block'], BLANK_LIGHT = ['a', 'cone', 'soft', 'pair', 'shadow', 'halo', 'sight'];
+const BLANK_SPRITE = ['p1', 'p2', 'glow', 'tint', 'sort', 'shadow', 'flip', 'mains', 'z', 'box', 'mine', 'block'], BLANK_LIGHT = ['a', 'cone', 'soft', 'pair', 'shadow', 'halo', 'sight', 'reveal'];
 const CAR_SHADOW = { w: 36, h: 22 }, PERSON_SHADOW = { w: 11, h: 6 }, LYING_SHADOW = { w: 20, h: 9 }, LYING = { l: 7, w: 3, h: 4 };
 
 const rgbCache = new Map();
@@ -58,10 +58,10 @@ export function createStage(art) {
             if (on) {
                 const police = beacon || o.police;
                 light({
-                    x: o.x + dx * nose, y: o.y + dy * nose, z: 8, a: o.a, shadow: true,
-                    color: o.mine ? PLAYER_BEAM : police ? [0.9, 0.95, 1] : WARM, radius: Math.min(o.reach ?? 999, o.mine ? 210 : police ? 170 : 130),
-                    intensity: o.mine ? 1.7 : police ? 1.35 : 0.95, cone: 0.13, soft: 0.1, pair: spec.width * 0.5,
+                    x: o.x + dx * (nose - 4), y: o.y + dy * (nose - 4), a: o.a, reveal: true, cone: o.mine ? 0.5 : 0.36, soft: 0.5, pair: spec.width * 0.7,
+                    color: o.mine ? PLAYER_BEAM : police ? [0.9, 0.95, 1] : WARM, radius: Math.min(o.reach ?? 999, o.mine ? 236 : police ? 150 : 120),
                 });
+                light({ x: o.x, y: o.y, reveal: true, soft: 0, radius: o.mine ? 60 : 26 });
                 light({ x: o.x - dx * (nose + 3), y: o.y - dy * (nose + 3), z: 6, color: TAIL, radius: o.brake ? 62 : 40, intensity: o.brake ? 1.15 : 0.6 });
             }
             if (beacon) light({ x: o.x, y: o.y, z: 18, color: o.kind === 'rook' ? RED : b ? BLUE : RED, radius: 150, intensity: o.kind === 'rook' ? (b ? 1.5 : 0.2) : 1.35 });

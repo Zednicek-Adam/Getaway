@@ -3,15 +3,15 @@
   "regions": [
    "old"
   ],
-  "w": 12,
-  "h": 44,
+  "w": 10,
+  "h": 28,
   "r": 3,
   "kind": "lamp",
   "look": "iron gas lantern on a post",
   "light": [
    0,
-   38,
-   120,
+   22,
+   110,
    1.0
   ]
  },
@@ -19,15 +19,15 @@
   "regions": [
    "docks"
   ],
-  "w": 20,
-  "h": 52,
+  "w": 14,
+  "h": 30,
   "r": 3,
   "kind": "lamp",
   "look": "tall sodium lamp with a hood",
   "light": [
    4,
-   47,
-   130,
+   26,
+   115,
    1.0
   ]
  },
@@ -35,15 +35,15 @@
   "regions": [
    "frost"
   ],
-  "w": 12,
-  "h": 42,
+  "w": 11,
+  "h": 26,
   "r": 3,
   "kind": "lamp",
   "look": "wooden post, warm lantern, snow cap",
   "light": [
-   0,
-   36,
-   115,
+   3,
+   18,
+   110,
    1.0
   ]
  },
@@ -51,15 +51,15 @@
   "regions": [
    "foundry"
   ],
-  "w": 18,
-  "h": 50,
+  "w": 12,
+  "h": 29,
   "r": 3,
   "kind": "lamp",
   "look": "riveted steel post, caged bulb",
   "light": [
-   4,
-   45,
-   125,
+   5,
+   23,
+   110,
    1.0
   ]
  },
@@ -67,15 +67,15 @@
   "regions": [
    "neon"
   ],
-  "w": 14,
-  "h": 50,
+  "w": 12,
+  "h": 28,
   "r": 3,
   "kind": "lamp",
   "look": "thin post with a neon ring",
   "light": [
    0,
-   42,
-   125,
+   23,
+   110,
    1.0
   ]
  },
@@ -83,15 +83,15 @@
   "regions": [
    "beach"
   ],
-  "w": 22,
-  "h": 46,
+  "w": 14,
+  "h": 26,
   "r": 3,
   "kind": "lamp",
   "look": "white post, two globes",
   "light": [
    0,
-   40,
-   125,
+   22,
+   110,
    1.0
   ]
  },
@@ -99,15 +99,15 @@
   "regions": [
    "desert"
   ],
-  "w": 20,
-  "h": 50,
+  "w": 13,
+  "h": 28,
   "r": 3,
   "kind": "lamp",
   "look": "leaning wooden pole with a tin shade and wires",
   "light": [
-   4,
-   42,
-   130,
+   5,
+   22,
+   115,
    1.0
   ]
  },
@@ -115,15 +115,15 @@
   "regions": [
    "garden"
   ],
-  "w": 12,
-  "h": 34,
+  "w": 10,
+  "h": 22,
   "r": 3,
   "kind": "lamp",
   "look": "low park lamp shaped like a bud",
   "light": [
    0,
-   30,
-   105,
+   17,
+   100,
    1.0
   ]
  },
@@ -131,15 +131,15 @@
   "regions": [
    "downtown"
   ],
-  "w": 22,
-  "h": 54,
+  "w": 17,
+  "h": 31,
   "r": 3,
   "kind": "lamp",
   "look": "slim modern double lamp",
   "light": [
    0,
-   50,
-   140,
+   28,
+   120,
    1.0
   ]
  },
@@ -147,15 +147,15 @@
   "regions": [
    "*"
   ],
-  "w": 18,
-  "h": 60,
+  "w": 16,
+  "h": 38,
   "r": 4,
   "kind": "lamp",
   "look": "big ornamental five-globe lamp",
   "light": [
    0,
-   52,
-   170,
+   32,
+   150,
    1.2
   ]
  },
@@ -199,8 +199,8 @@
   "regions": [
    "*"
   ],
-  "w": 12,
-  "h": 40,
+  "w": 9,
+  "h": 27,
   "r": 3,
   "kind": "hard",
   "look": "traffic light, own power, blinks amber in the dark"
@@ -878,7 +878,7 @@
    "desert"
   ],
   "w": 10,
-  "h": 38,
+  "h": 28,
   "r": 3,
   "kind": "hard",
   "look": "railway signal, own power"
@@ -888,13 +888,13 @@
    "neon"
   ],
   "w": 20,
-  "h": 56,
+  "h": 46,
   "r": 3,
   "kind": "hard",
   "look": "arrow of chasing bulbs",
   "light": [
    0,
-   36,
+   26,
    90,
    1.0
   ]
@@ -904,13 +904,13 @@
    "neon"
   ],
   "w": 24,
-  "h": 50,
+  "h": 38,
   "r": 3,
   "kind": "hard",
   "look": "neon cocktail glass",
   "light": [
    0,
-   34,
+   22,
    90,
    1.0
   ]
@@ -975,14 +975,14 @@
   "regions": [
    "beach"
   ],
-  "w": 10,
-  "h": 30,
+  "w": 8,
+  "h": 20,
   "r": 2,
   "kind": "lamp",
   "look": "little boardwalk lantern",
   "light": [
    0,
-   26,
+   16,
    80,
    0.8
   ]
@@ -1092,13 +1092,13 @@
    "downtown"
   ],
   "w": 14,
-  "h": 34,
+  "h": 25,
   "r": 3,
   "kind": "hard",
   "look": "glowing M",
   "light": [
    0,
-   28,
+   19,
    60,
    0.8
   ]

@@ -48,21 +48,15 @@ def foot(c, x, w, h, ramp, i, base=2):
 @prop('lamp_old')
 def lamp_old(v):
     c = Can()
-    k = REGIONS['old']['key']
-    foot(c, -4, 8, 3, 'ink', 4)
-    ring(c, -3, -4, 6, 3, 'ink', 4)
-    post(c, -1, -3, -29, 3, 'ink', 4)
-    ring(c, -2, -15, 5, 2, 'ink', 5)
-    c.put(c.rect(-5, -27, 11, 1), 'ink', 5, SOUTH, ('up', 1), .3)       # the lamplighter's ladder bar
-    c.put(c.rect(-5, -28, 1, 1) | c.rect(5, -28, 1, 1), 'ink', 6, SOUTH, ('up', 1), .3)
-    # lantern: glass that widens upward, four glazing bars, a steep little roof
-    ring(c, -3, -31, 6, 2, 'ink', 4)
-    glass = c.poly([(-3, -32), (2, -32), (4, -41), (-5, -41)])
-    bulb(c, glass, (255, 168, 66), c.ell(0, -36, 2.6, 3.8))
-    c.put(c.line([(-3, -32), (-5, -41)]) | c.line([(2, -32), (4, -41)]), 'ink', 4, SOUTH, ('up', 1), .3)
-    c.put(c.rect(-6, -43, 12, 2), 'ink', 5, (0, .7, .7), 42, .4)
-    c.put(c.poly([(-4, -44), (3, -44), (1, -47), (-2, -47)]), 'ink', 4, (0, .6, .8), 44, .4)
-    c.put(c.rect(-1, -49, 2, 2), 'ink', 6, (0, .5, .8), 47, .4)
+    foot(c, -3, 6, 2, 'ink', 4)
+    post(c, -1, -2, -16, 2, 'ink', 4)
+    ring(c, -2, -9, 4, 1, 'ink', 5)
+    # lantern: glass that widens upward under a steep little roof
+    ring(c, -2, -18, 4, 2, 'ink', 4)
+    glass = c.poly([(-2, -19), (1, -19), (2, -24), (-3, -24)])
+    bulb(c, glass, (255, 168, 66), c.rect(-1, -23, 2, 4))
+    c.put(c.rect(-4, -26, 8, 2), 'ink', 5, (0, .7, .7), 25, .4)
+    c.put(c.rect(-2, -28, 4, 2), 'ink', 4, (0, .6, .8), 27, .4)
     c.outline(1)
     return c
 
@@ -70,20 +64,14 @@ def lamp_old(v):
 @prop('lamp_docks')
 def lamp_docks(v):
     c = Can()
-    k = REGIONS['docks']['key']
-    foot(c, -4, 7, 4, 'gold', 2)
-    c.put(c.rect(-4, -1, 7, 1), 'ink', 2, SOUTH, 2)
-    post(c, -2, -2, -50, 3, 'teal', 3)
-    ring(c, -3, -9, 5, 2, 'gold', 2)
-    ring(c, -3, -30, 5, 2, 'teal', 4)
-    c.put(c.line([(0, -46), (4, -51)], 2), 'teal', 3, SOUTH, ('up', 1), .3)
-    c.put(c.line([(0, -51), (7, -51)], 2), 'teal', 4, (0, .7, .7), ('up', 1), .3)
-    # a wide tin hood with the lamp showing under it
-    c.put(c.ell(6, -51, 7.6, 4) & (c.Y < -49), 'teal', 4, c.round_n(6, -50, 8, 5), 50, .4)
-    c.shade(c.ell(6, -52.5, 4, 1.4), 1)
-    c.put(c.rect(-1, -49, 15, 1), 'teal', 2, SOUTH, 48, .3)
-    m = c.ell(6.5, -48, 5.4, 3.4) & (c.Y >= -48)
-    bulb(c, m, (70, 240, 200), c.ell(6.5, -48, 3, 2), ramp='cyan', i=3)
+    foot(c, -3, 6, 2, 'gold', 2)
+    post(c, -1, -2, -28, 2, 'teal', 3)
+    ring(c, -2, -8, 4, 2, 'gold', 2)
+    c.put(c.rect(-1, -30, 6, 2), 'teal', 4, (0, .7, .7), 29, .3)
+    # a tin hood with the lamp showing under it
+    c.put(c.ell(5, -28, 5, 3) & (c.Y < -27), 'teal', 4, c.round_n(5, -28, 5, 4), 28, .4)
+    c.put(c.rect(0, -27, 10, 1), 'teal', 2, SOUTH, 27, .3)
+    bulb(c, c.rrect(2, -26, 6, 3, 1), (70, 240, 200), c.rect(3, -26, 4, 1), ramp='cyan', i=3)
     c.outline(1)
     return c
 
@@ -91,24 +79,16 @@ def lamp_docks(v):
 @prop('lamp_frost')
 def lamp_frost(v):
     c = Can()
-    c.put(c.ell(0, .5, 6, 2.6), 'ice', 5, UP, 1)
-    post(c, -2, 1, -39, 4, 'wood', 2)
-    for y in (-8, -20, -31):
-        c.shade(c.rect(-1, y, 2, 1), -1)
-    c.put(c.line([(1, -28), (5, -34)], 2), 'wood', 3, SOUTH, ('up', 1))
-    c.put(c.rect(-3, -37, 11, 2), 'wood', 4, (0, .7, .7), ('up', 1))
-    c.put(c.rect(5, -35, 1, 2), 'ink', 3, SOUTH, ('up', 1))
+    c.put(c.ell(0, .5, 4.4, 2), 'ice', 5, UP, 1)
+    post(c, -2, 1, -23, 3, 'wood', 3)
+    c.put(c.rect(1, -22, 5, 1), 'wood', 4, (0, .7, .7), ('up', 1))
     # lantern on a hook
-    c.put(c.rect(2, -33, 7, 2), 'ink', 4, (0, .6, .8), 34, .3)
-    g = c.rect(3, -31, 5, 6)
-    bulb(c, g, (255, 168, 70), c.rect(4, -30, 3, 4))
-    c.put(c.rect(2, -25, 7, 1), 'ink', 4, SOUTH, 25, .3)
-    c.put(c.rect(2, -31, 1, 6) | c.rect(8, -31, 1, 6), 'ink', 3, SOUTH, ('up', 1), .3)
-    # snow on top of everything
-    c.put(c.rrect(-4, -41, 8, 4, 2), 'ice', 5, c.round_n(0, -39, 5, 3), 40)
-    c.put(c.rrect(3, -39, 6, 2, 1), 'ice', 5, (0, -.2, 1), 38)
-    c.put(c.rrect(1, -35, 9, 3, 1), 'ice', 5, c.round_n(5.5, -33, 5, 3), 35)
-    c.shade(c.rect(-3, -38, 6, 1) | c.rect(2, -33, 7, 1), -1)
+    c.put(c.rect(2, -21, 5, 1), 'ink', 4, (0, .6, .8), 21, .3)
+    bulb(c, c.rect(2, -20, 5, 5), (255, 168, 70), c.rect(3, -19, 3, 3))
+    c.put(c.rect(2, -15, 5, 1), 'ink', 4, SOUTH, 15, .3)
+    # snow on top
+    c.put(c.rrect(-3, -26, 5, 3, 1), 'ice', 5, c.round_n(0, -24, 4, 3), 25)
+    c.put(c.rrect(1, -24, 7, 2, 1), 'ice', 5, (0, -.2, 1), 23)
     c.outline(1)
     return c
 
@@ -116,25 +96,15 @@ def lamp_frost(v):
 @prop('lamp_foundry')
 def lamp_foundry(v):
     c = Can()
-    c.box(-4, 3, 9, 4, 4, 'concrete', 3, 2)
-    # lattice mast: two rails and cross braces
-    for x in (-2, 2):
-        c.put(c.rect(x, -47, 1, 47), 'rust', 3, SOUTH, ('up', 1), .3)
-        c.put(c.rect(x - 1 if x < 0 else x + 1, -47, 1, 47), 'rust', 2, SOUTH, ('up', 1), .3)
-    for k, y in enumerate(range(-46, -2, 6)):
-        a, b = (-1, 1) if k % 2 else (1, -1)
-        c.put(c.line([(a, y), (b, y + 5)]), 'rust', 2, SOUTH, ('up', 1), .2)
-        c.put(c.rect(-2, y, 5, 1), 'rust', 4, SOUTH, ('up', 1), .3)
-    c.put(c.rect(-3, -49, 13, 2), 'rust', 4, (0, .7, .7), 48, .3)
-    c.put(c.line([(2, -42), (7, -47)]), 'rust', 3, SOUTH, ('up', 1))
+    c.box(-3, 2, 7, 3, 2, 'concrete', 3, 2)
+    post(c, -1, -1, -27, 3, 'rust', 3)
+    for y in (-7, -13, -19):
+        c.put(c.rect(-1, y, 3, 1), 'rust', 5, SOUTH, ('up', 1), .3)
+    c.put(c.rect(-2, -29, 10, 2), 'rust', 4, (0, .7, .7), 28, .3)
     # caged bulb
-    c.put(c.rrect(4, -48, 8, 3, 1), 'ink', 5, c.round_n(8, -46, 5, 3), 46, .4)
-    m = c.rrect(5, -45, 6, 8, 2.6)
-    bulb(c, m, (255, 104, 44), c.ell(8, -42, 2, 2.6), ramp='red', i=3)
-    for x in (4, 11):
-        c.put(c.rect(x, -45, 1, 7), 'ink', 4, SOUTH, ('up', 1), .3)
-    c.put(c.rect(4, -42, 8, 1) & ~c.rect(6, -42, 4, 1), 'ink', 4, SOUTH, ('up', 1), .3)
-    c.put(c.rect(5, -37, 6, 1), 'ink', 4, SOUTH, ('up', 1), .3)
+    bulb(c, c.rrect(3, -27, 5, 6, 1.6), (255, 104, 44), c.rect(4, -26, 3, 3), ramp='red', i=3)
+    c.put(c.rect(3, -24, 5, 1) & ~c.rect(5, -24, 1, 1), 'ink', 4, SOUTH, ('up', 1), .3)
+    c.put(c.rect(3, -21, 5, 1), 'ink', 4, SOUTH, ('up', 1), .3)
     c.outline(0)
     return c
 
@@ -142,18 +112,12 @@ def lamp_foundry(v):
 @prop('lamp_neon')
 def lamp_neon(v):
     c = Can()
-    foot(c, -3, 7, 3, 'purple', 3)
-    post(c, -1, -2, -33, 3, 'purple', 3)
-    c.put(c.rect(-1, -12, 3, 2), 'cyan', 5, SOUTH, ('up', 1), .5, (60, 220, 255), True)
-    ring(c, -2, -34, 5, 2, 'ink', 5)
-    # a big hoop of tube with a small one inside
-    o = c.ell(.5, -42, 7.5, 7.5) & ~c.ell(.5, -42, 5.4, 5.4)
-    c.put(o, 'pink', 3, SOUTH, ('up', 1), .5, (255, 60, 185), True)
-    c.put(c.ell(.5, -42, 7, 7) & ~c.ell(.5, -42, 6.1, 6.1), 'pink', 4, SOUTH, ('up', 1), .5, (255, 150, 220), True)
-    i_ = c.ell(.5, -42, 3, 3)
-    c.put(i_, 'cyan', 3, SOUTH, ('up', 1), .5, (60, 220, 255), True)
-    c.put(c.ell(.5, -42, 1.5, 1.5), 'cyan', 6, SOUTH, ('up', 1), .5, (210, 250, 255), True)
-    c.put(c.rect(0, -36, 1, 2) | c.rect(0, -39, 1, 1), 'ink', 5, SOUTH, ('up', 1))
+    foot(c, -3, 6, 2, 'purple', 3)
+    post(c, -1, -2, -17, 2, 'purple', 3)
+    c.put(c.rect(-1, -8, 2, 1), 'cyan', 5, SOUTH, ('up', 1), .5, (60, 220, 255), True)
+    # a hoop of tube with a spark in the middle
+    c.put(c.ell(0, -22.5, 5, 5) & ~c.ell(0, -22.5, 3.2, 3.2), 'pink', 4, SOUTH, ('up', 1), .5, (255, 70, 190), True)
+    c.put(c.ell(0, -22.5, 1.6, 1.6), 'cyan', 5, SOUTH, ('up', 1), .5, (120, 235, 255), True)
     c.outline(0)
     return c
 
@@ -167,18 +131,14 @@ def globe(c, x, y, r, col, ramp='gold', base=1):
 @prop('lamp_beach')
 def lamp_beach(v):
     c = Can()
-    foot(c, -4, 9, 3, 'cyan', 4)
-    ring(c, -2, -5, 5, 3, 'sand', 5)
-    post(c, -1, -4, -40, 3, 'sand', 5)
-    ring(c, -2, -22, 5, 2, 'cyan', 4)
-    # two arms sweeping up to the globes
-    for s in (-1, 1):
-        f = lambda t: (.5 + s * 6.5 * np.sin(t * np.pi / 2), -31 - 5 * (1 - np.cos(t * np.pi / 2)))
-        c.put(c.curve(f, 0, 1, 2), 'sand', 5, SOUTH, ('up', 1), .2)
-        c.put(c.rect(-8 if s < 0 else 5, -37, 4, 2), 'cyan', 4, SOUTH, ('up', 1))
-    globe(c, -6, -39.5, 3.6, (255, 150, 112), 'coral')
-    globe(c, 7, -39.5, 3.6, (255, 150, 112), 'coral')
-    c.ball(.5, -43, 2.4, 'cyan', 4, base=1)
+    foot(c, -3, 6, 2, 'cyan', 4)
+    post(c, -1, -2, -23, 2, 'sand', 5)
+    ring(c, -2, -11, 4, 1, 'cyan', 4)
+    # two short arms and a globe on each
+    c.put(c.rect(-4, -19, 8, 1), 'sand', 5, SOUTH, ('up', 1), .2)
+    globe(c, -4, -21.5, 2.6, (255, 150, 112), 'coral')
+    globe(c, 4, -21.5, 2.6, (255, 150, 112), 'coral')
+    c.put(c.rect(-1, -26, 2, 3), 'cyan', 5, SOUTH, ('up', 1), .4)
     c.outline(1)
     return c
 
@@ -187,22 +147,17 @@ def lamp_beach(v):
 def lamp_desert(v):
     c = Can()
     # a pole that has given up standing straight
-    x = lambda y: round(-2 + (-y) * .05)
-    for y in range(-49, 2):
-        for k, i in enumerate((2, 3, 2)):
-            c.put(c.rect(x(y) + k, y, 1, 1), 'wood', i + (1 if k == 1 and y % 9 < 5 else 0), norm(((k - 1) * .7, .7, .1)), 1 - y)
-    c.shade(c.rect(-2, -14, 3, 1) | c.rect(-1, -33, 3, 1), -1)
-    c.put(c.rect(-6, -46, 13, 2), 'wood', 4, (0, .7, .7), 46)
-    for q in (-6, 5):
-        c.put(c.rect(q, -48, 2, 2), 'cyan', 4, SOUTH, 47, .6)
-    c.put(c.rect(-4, 0, 4, 1) | c.rect(2, 1, 3, 1), 'sand', 3, UP, 0)
+    x = lambda y: round(-2 + (-y) * .06)
+    for y in range(-27, 2):
+        for k, i in enumerate((3, 2)):
+            c.put(c.rect(x(y) + k, y, 1, 1), 'wood', i, norm(((k - .5) * .9, .7, .1)), 1 - y)
+    c.put(c.rect(-4, -26, 9, 1), 'wood', 4, (0, .7, .7), 26)
+    for q in (-4, 3):
+        c.put(c.rect(q, -28, 1, 2), 'cyan', 4, SOUTH, 27, .6)
     # tin shade on a bent pipe
-    c.put(c.curve(lambda t: (1 + 7 * t, -42 - 3 * np.sin(t * np.pi)), 0, 1, 1), 'ink', 5, SOUTH, 44, .3)
-    c.put(c.poly([(6, -44), (9, -44), (13, -40), (2, -40)]), 'red', 3, (0, .75, .65), 42, .3)
-    c.shade(c.line([(7, -44), (4, -41)]), 1)
-    c.put(c.rect(2, -40, 12, 1), 'red', 2, SOUTH, 40)
-    m = c.ell(8, -39, 3.6, 3.2) & (c.Y >= -39)
-    bulb(c, m, (255, 196, 84), c.ell(8, -39, 2, 2))
+    c.put(c.rect(1, -23, 4, 1), 'ink', 5, SOUTH, 24, .3)
+    c.put(c.poly([(4, -24), (6, -24), (8, -21), (2, -21)]), 'red', 3, (0, .75, .65), 23, .3)
+    bulb(c, c.rect(3, -20, 5, 2), (255, 196, 84), c.rect(4, -20, 3, 1))
     c.outline(0)
     return c
 
@@ -210,19 +165,14 @@ def lamp_desert(v):
 @prop('lamp_garden')
 def lamp_garden(v):
     c = Can()
-    foot(c, -3, 7, 2, 'teal', 3)
-    post(c, -1, -1, -25, 3, 'teal', 3)
-    # two leaves on the stem
-    for s, y in ((-1, -11), (1, -16)):
-        c.put(c.poly([(.5, y), (s * 3, y - 3), (s * 6, y - 3), (s * 4, y)]), 'leaf', 4, norm((s * .5, .6, .5)), ('up', 1))
-    # a closed bud, petals of iron holding the light
-    m = c.ell(.5, -29.5, 4.6, 6.2)
-    c.put(m, 'leaf', 4, c.round_n(.5, -29.5, 4.6, 6.2), ('up', 1), .5, (128, 236, 90), True)
-    c.put(c.ell(.5, -28.5, 2.4, 3.8), 'leaf', 6, None, ('up', 1), .5, (228, 255, 190), True)
-    for s in (-1, 1):
-        pet = c.poly([(.5, -23), (.5 + s * 5, -26), (.5 + s * 5, -31), (.5 + s * 3, -28)])
-        c.put(pet, 'teal', 4, norm((s * .6, .7, .2)), ('up', 1), .3)
-    c.put(c.rect(-1, -37, 3, 2), 'teal', 4, (0, .5, .8), 36)
+    foot(c, -2, 5, 1, 'teal', 3)
+    post(c, 0, 0, -13, 1, 'teal', 4)
+    c.put(c.rect(-3, -8, 3, 1) | c.rect(-2, -7, 2, 1), 'leaf', 4, (-.4, .6, .5), ('up', 1))
+    c.put(c.rect(1, -10, 3, 1) | c.rect(1, -9, 2, 1), 'leaf', 4, (.4, .6, .5), ('up', 1))
+    # a closed bud holding the light
+    c.put(c.ell(.5, -17, 3.4, 4.4), 'leaf', 5, c.round_n(.5, -17, 3.4, 4.4), ('up', 1), .5, (128, 236, 90), True)
+    c.put(c.ell(.5, -16.5, 1.6, 2.6), 'leaf', 6, None, ('up', 1), .5, (228, 255, 190), True)
+    c.put(c.rect(-2, -14, 5, 1), 'teal', 4, SOUTH, ('up', 1), .3)
     c.outline(0)
     return c
 
@@ -230,16 +180,14 @@ def lamp_garden(v):
 @prop('lamp_downtown')
 def lamp_downtown(v):
     c = Can()
-    foot(c, -3, 7, 2, 'ink', 5)
-    post(c, -1, -1, -47, 3, 'ink', 6)
-    c.put(c.rect(-1, -9, 3, 4), 'gold', 3, SOUTH, ('up', 1), .5)
+    foot(c, -3, 6, 2, 'ink', 5)
+    post(c, -1, -2, -28, 2, 'ink', 6)
+    c.put(c.rect(-1, -7, 2, 3), 'gold', 3, SOUTH, ('up', 1), .5)
     # a flat wing with a strip of light under each half
-    c.put(c.rrect(-11, -53, 23, 3, 1), 'ink', 7, (0, -.1, 1), 52, .5)
-    c.put(c.rect(-11, -50, 23, 1), 'ink', 5, SOUTH, 50, .4)
-    c.put(c.poly([(-3, -49), (4, -49), (1, -45), (0, -45)]), 'ink', 5, SOUTH, ('up', 1), .3)
-    for x in (-10, 4):
-        c.put(c.rect(x, -49, 7, 2), 'navy', 6, SOUTH, 48, .5, (200, 226, 255), True)
-        c.put(c.rect(x + 1, -49, 5, 1), 'ink', 9, SOUTH, 48, .5, (246, 250, 255), True)
+    c.put(c.rrect(-8, -31, 16, 2, 1), 'ink', 7, (0, -.1, 1), 30, .5)
+    for x in (-7, 2):
+        c.put(c.rect(x, -29, 5, 2), 'navy', 6, SOUTH, 28, .5, (200, 226, 255), True)
+        c.put(c.rect(x + 1, -29, 3, 1), 'ink', 9, SOUTH, 28, .5, (246, 250, 255), True)
     c.outline(1)
     return c
 
@@ -247,20 +195,14 @@ def lamp_downtown(v):
 @prop('lamp_plaza')
 def lamp_plaza(v):
     c = Can()
-    c.box(-6, 5, 13, 4, 8, 'stone', 5, 4)
-    ring(c, -4, -6, 9, 5, 'ink', 4)
-    ring(c, -3, -10, 7, 4, 'ink', 4)
-    post(c, -1, -9, -46, 4, 'ink', 4)
-    ring(c, -2, -28, 6, 3, 'gold', 3)
-    ring(c, -2, -44, 6, 2, 'gold', 3)
-    col = (255, 214, 140)
-    for s in (-1, 1):
-        for reach, yy, lift in ((9, -38, 4), (5, -43, 6)):
-            f = lambda t: (1 + s * reach * np.sin(t * np.pi / 2), yy + 3 * np.sin(t * np.pi) - lift * t * t)
-            c.put(c.curve(f, 0, 1, 1), 'ink', 5, SOUTH, ('up', 1), .3)
-    for x, y, r in ((-8, -45.5, 3.4), (10, -45.5, 3.4), (-4, -52, 3.4), (6, -52, 3.4), (1, -57, 4)):
-        c.put(c.rect(int(x) - 2 + (x > 0), int(y + r) - 1, 4, 2), 'gold', 3, SOUTH, ('up', 1), .4)
-        globe(c, x, y, r, col)
+    c.box(-5, 4, 10, 3, 6, 'stone', 5, 4)
+    ring(c, -3, -5, 6, 3, 'ink', 4)
+    post(c, -1, -5, -31, 2, 'ink', 4)
+    ring(c, -2, -17, 4, 2, 'gold', 3)
+    c.put(c.rect(-5, -28, 11, 1), 'ink', 5, SOUTH, ('up', 1), .3)
+    for x, y in ((-5, -31), (5, -31), (0, -35)):
+        c.put(c.rect(x - 1, y + 3, 3, 1), 'gold', 3, SOUTH, ('up', 1), .4)
+        globe(c, x + .5, y, 2.8, (255, 214, 140))
     c.outline(1)
     return c
 
@@ -277,14 +219,11 @@ def bollard_light(v):
 @prop('boardwalk_lamp')
 def boardwalk_lamp(v):
     c = Can()
-    c.put(c.rect(-2, -21, 4, 23), 'wood', 4, SOUTH, ('up', 2))
-    c.shade(c.rect(1, -21, 1, 23), -1)
-    c.shade(c.rect(-2, -8, 4, 1), -2)
-    c.put(c.rect(-2, -10, 4, 2), 'sand', 5, SOUTH, ('up', 2))
-    ring(c, -4, -23, 8, 2, 'cyan', 4)
-    bulb(c, c.rect(-3, -29, 6, 6), (255, 170, 110), c.rect(-1, -28, 2, 4), ramp='coral')
-    c.put(c.rect(-3, -29, 1, 6) | c.rect(2, -29, 1, 6), 'cyan', 3, SOUTH, ('up', 2))
-    c.put(c.poly([(-4, -30), (3, -30), (1, -33), (-2, -33)]), 'cyan', 4, (0, .6, .8), 31)
+    c.put(c.rect(-1, -12, 3, 13), 'wood', 4, SOUTH, ('up', 1))
+    c.shade(c.rect(1, -12, 1, 13), -1)
+    ring(c, -2, -13, 5, 1, 'cyan', 4)
+    bulb(c, c.rect(-2, -18, 5, 5), (255, 170, 110), c.rect(-1, -17, 3, 3), ramp='coral')
+    c.put(c.rect(-3, -20, 7, 2), 'cyan', 4, (0, .6, .8), 20)
     c.outline(0)
     return c
 
@@ -313,15 +252,14 @@ def string_lights(v):
 @prop('traffic_light')
 def traffic_light(v):
     c = Can()
-    foot(c, -3, 6, 2, 'ink', 4)
-    post(c, -1, -1, -20, 2, 'ink', 5)
-    c.put(c.rrect(-5, -39, 10, 20, 2), 'ink', 4, SOUTH, ('up', 1), .3)
-    c.shade(c.rect(-4, -39, 8, 1), 2)
-    for y, r, i, g in ((-37, 'red', 2, None), (-31, 'gold', 4, AMBER), (-25, 'teal', 2, None)):
-        c.put(c.ell(0, y + 2, 2.7, 2.7), r, i, SOUTH, ('up', 1), .6, g, False)
+    foot(c, -2, 4, 2, 'ink', 4)
+    post(c, -1, -1, -13, 2, 'ink', 5)
+    c.put(c.rrect(-3, -26, 6, 13, 1), 'ink', 4, SOUTH, ('up', 1), .3)
+    c.shade(c.rect(-3, -26, 6, 1), 2)
+    for y, r, i, g in ((-24, 'red', 2, None), (-20, 'gold', 4, AMBER), (-16, 'teal', 2, None)):
+        c.put(c.rrect(-2, y - 1, 4, 3, 1), r, i, SOUTH, ('up', 1), .6, g, False)
         if g:
-            c.put(c.ell(0, y + 2, 1.5, 1.5), r, 5, SOUTH, ('up', 1), .6, warm(AMBER, .6), False)
-        c.put(c.rect(-3, y - 1, 6, 1), 'ink', 2, SOUTH, ('up', 1))
+            c.put(c.rect(-1, y - 1, 2, 2), r, 5, SOUTH, ('up', 1), .6, warm(AMBER, .6), False)
     c.outline(0)
     return c
 

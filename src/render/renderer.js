@@ -187,9 +187,10 @@ export function createRenderer(canvas, { quality = 'high', auto = true, float = 
         d[o + 24] = r.seed || 0; d[o + 25] = r.sway || 0; d[o + 26] = r.cut || 0; d[o + 27] = r.order || 0;
     }
 
-    function addLight(x, y, z, color, radius, k, { dir = null, tan = 0, soft = 0.4, gap = 0, shadow = true, halo = 0, sight = false } = {}, B) {
+    function addLight(x, y, z, color, radius, k, { dir = null, tan = 0, soft = 0.4, gap = 0, shadow = true, halo = 0, sight = false, reveal = false } = {}, B) {
         if (k <= 0.01 || lights.n >= LEVELS[level].lights) return;
         let x0 = x - radius, x1 = x + radius, y0 = y - radius * 0.96 - Math.min(110, z * 0.6 + radius * 0.5), y1 = y + radius * 0.96;
+        if (reveal) y0 = y - radius - 120;
         if (tan > 0) {
             // The box round the cone, plus room above for the walls it lights
             const [fx1, fy1] = dir, half2 = Math.atan(tan * (1 + soft * 0.6));
@@ -208,10 +209,10 @@ export function createRenderer(canvas, { quality = 'high', auto = true, float = 
         // Colours come as you would see them; light adds up in linear space
         // and lamps are a shade richer than their bulbs
         const e = tan > 0 ? 2 : 2.5;
-        d[o + 4] = color[0] ** e * k; d[o + 5] = color[1] ** e * k; d[o + 6] = color[2] ** e * k; d[o + 7] = sight ? 2 : shadow ? 1 : 0;
+        d[o + 4] = color[0] ** e * k; d[o + 5] = color[1] ** e * k; d[o + 6] = color[2] ** e * k; d[o + 7] = reveal ? 3 : sight ? 2 : shadow ? 1 : 0;
         d[o + 8] = dir ? dir[0] : 0; d[o + 9] = dir ? dir[1] : 0; d[o + 10] = tan; d[o + 11] = soft;
         d[o + 12] = x0; d[o + 13] = y0; d[o + 14] = x1; d[o + 15] = y1;
-        d[o + 16] = gap; d[o + 17] = halo || Math.max(9, radius * 0.2);
+        d[o + 16] = gap; d[o + 17] = reveal ? halo : halo || Math.max(9, radius * 0.2);
     }
 
     // How bright a thing on the grid burns right now: off, stuttering as the wave passes, on
@@ -307,13 +308,15 @@ export function createRenderer(canvas, { quality = 'high', auto = true, float = 
         const most = Math.max(...base, 0.001);
         const shade = v.region?.shade ?? 0.84 + 0.14 * sunK, lean = inside ? 0.3 : 0.28 * moonK;
         const mood = base.map((c) => 1 - lean + lean * c / most * 1.12);
+        // The streets after dark: deep and nearly colourless, so that light is what shows them
+        const night = inside ? 0 : moonK, gloom = base.map((c, i) => 0.4 * (0.62 * c / most + 0.38 * [0.36, 0.48, 1][i]));
 
         const waves = new Float32Array(16).fill(-1);
         (v.waves || []).slice(-4).forEach((w, i) => waves.set([w.x, w.y, w.r, w.block], i * 4));
         const rings = new Float32Array(16);
         fx.rings.forEach((r, i) => { const k = r.t / r.life; rings.set([r.x, r.y, r.max * (1 - (1 - k) * (1 - k)), 1 - k], i * 4); });
 
-        const common = { uTiles0: world.tiles, uBlock: world.blockSize, uOrg: org, uRes: res, uTime: time % 1000, uPower: power, uWave: waves, uKey: key, uShade: shade, uMood: mood, uNoise: noise, uOccOrg: occOrg, uOccSize: occSize, uOcc: occTarget.t };
+        const common = { uTiles0: world.tiles, uBlock: world.blockSize, uOrg: org, uRes: res, uTime: time % 1000, uPower: power, uWave: waves, uKey: key, uShade: shade, uMood: mood, uNight: night, uGloom: gloom, uNoise: noise, uOccOrg: occOrg, uOccSize: occSize, uOcc: occTarget.t };
 
         // -- gather
         for (const b of batches.values()) b.length = 0;
@@ -392,6 +395,7 @@ export function createRenderer(canvas, { quality = 'high', auto = true, float = 
         // The app's own first: headlights must never be the ones dropped
         for (const l of v.lights || []) {
             if (l.sight) addLight(l.x, l.y, l.z, l.color, l.radius, 1, { dir: l.cone ? [Math.cos(l.a), Math.sin(l.a)] : null, tan: l.cone ? Math.tan(l.cone) : 0, soft: 0, sight: true }, B);
+            else if (l.reveal) addLight(l.x, l.y, l.z ?? 8, l.color ?? [1, 1, 1], l.radius, l.intensity ?? 1, { dir: l.cone ? [Math.cos(l.a), Math.sin(l.a)] : null, tan: l.cone ? Math.tan(l.cone) : 0, soft: l.soft ?? 0.5, gap: (l.pair || 0) / 2, reveal: true }, B);
             else if (l.cone) addLight(l.x, l.y, l.z ?? 8, l.color, l.radius, l.intensity ?? 1, { dir: [Math.cos(l.a || 0), Math.sin(l.a || 0)], tan: Math.tan(Math.min(1.35, l.cone)), soft: l.soft ?? 0.45, gap: (l.pair || 0) / 2, shadow: l.shadow !== false }, B);
             else addLight(l.x, l.y, l.z ?? 8, l.color, l.radius, l.intensity ?? 1, { shadow: l.shadow === true, halo: l.halo }, B);
         }
@@ -402,6 +406,7 @@ export function createRenderer(canvas, { quality = 'high', auto = true, float = 
             const k = l.mains ? strike({ power, waves: v.waves }, l.block, l.x, l.y, l.seed) : 1;
             if (k <= 0.01) return;
             if (l.soft) spills.push([l, k]);
+            else if (night && l.pool) addLight(l.x, l.y, l.z, l.color, l.radius * 0.34, l.intensity * k, { reveal: true, soft: 0.62, gap: -1, halo: 8 }, B);
             else addLight(l.x, l.y, l.z, l.color, l.radius * 0.42, l.intensity * k * 1.05, { shadow: false }, B);
         });
         for (const s of own) addLight(s.x, s.y + 6, 14, s.own, 58, 0.8 + 0.12 * Math.sin(time * 5 + s.seed * 40), { shadow: false }, B);
@@ -441,7 +446,7 @@ export function createRenderer(canvas, { quality = 'high', auto = true, float = 
                 if (k < 0.03) continue;
                 const o = parts.push(), d = parts.data;
                 d.set([x, y, z, 2.2, 0.82, 1, 0.42, k, 6, 1, 0, 0], o);
-                addLight(x, y, z, [0.62, 1, 0.3], 34, 0.42 * k, { shadow: false, halo: 9 }, B);
+                addLight(x, y, z, [0.62, 1, 0.3], 34, (night ? 0.1 : 0.42) * k, { shadow: false, halo: 9 }, B);
             }
         }
         fx.writeParticles(parts, B.x0, B.y0, B.x1, B.y1);
@@ -559,14 +564,14 @@ export function createRenderer(canvas, { quality = 'high', auto = true, float = 
         gl.blendFunc(gl.ONE, gl.ONE_MINUS_SRC_ALPHA);
         if (parts.n) {
             gl.enable(gl.DEPTH_TEST); gl.depthMask(false); gl.depthFunc(gl.LEQUAL);
-            use(gl, P.fx, { ...common, uL0: T.l0 });
+            use(gl, P.fx, { ...common, uL0: T.l0, uL1: T.l1 });
             inst(parts);
         }
         gl.disable(gl.DEPTH_TEST); gl.depthMask(true);
         const area = iw * ih / (640 * 360) * L.weather;
         const fall = (kind, n) => {
             if (n < 1) return;
-            use(gl, P.weather, { ...common, uL0: T.l0, uG1: T.g1, uKindW: [kind, n, wind[0], wind[1]] });
+            use(gl, P.weather, { ...common, uL0: T.l0, uL1: T.l1, uG1: T.g1, uKindW: [kind, n, wind[0], wind[1]] });
             gl.bindVertexArray(empty);
             gl.drawArraysInstanced(gl.TRIANGLE_STRIP, 0, 4, Math.round(n));
             stats.draws++;

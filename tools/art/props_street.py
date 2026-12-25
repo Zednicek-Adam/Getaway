@@ -350,6 +350,7 @@ def metro_sign(v):
     c.put(c.rrect(-8, -35, 16, 16, 3) & ~c.rrect(-7, -34, 14, 14, 2.4), 'ink', 8, SOUTH, ('up', 1), .4, (120, 170, 230), True)
     m = c.rect(-5, -32, 2, 10) | c.rect(3, -32, 2, 10) | c.poly([(-4, -32), (-3, -32), (0, -28), (2, -32), (3, -32), (1, -26), (-1, -26)])
     c.put(m, 'ink', 9, SOUTH, ('up', 1), .4, (225, 240, 255), True)
+    c.squat(-14, 9)
     c.outline(0)
     return c
 
@@ -370,6 +371,7 @@ def signal(v):
         if on:
             c.put(c.ell(0, y, 1.3, 1.3), r, 5, SOUTH, ('up', 1), .6, warm(col, .6), False)
         c.put(c.rect(-3, int(y) - 3, 6, 1), 'ink', 4, SOUTH, ('up', 1))
+    c.squat(-15, 10)
     c.outline(0)
     return c
 
