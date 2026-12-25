@@ -61,7 +61,7 @@ export const bank_foundry = {
 
 // Cameras in every corner. The fuse box is right by the door
 export const bank_neon = {
-    id: 'bank_neon', name: 'Voss Bank, Neon Strip', region: 'neon', walls: 'office', floors: ['tile', 'carpet', 'steel', 'lino', 'pave'], police: 30, dark: 30, tone: [0.95, 0.75, 1], 
+    id: 'bank_neon', name: 'Voss Bank, Neon Strip', region: 'neon', walls: 'office', floors: ['marble2', 'carpet', 'steel', 'lino', 'pave'], police: 30, dark: 30, tone: [0.95, 0.75, 1], 
     plan: [
         '##############################',
         '#;;;;;;;;#,,,,,,,,,,,#:::::::#',
