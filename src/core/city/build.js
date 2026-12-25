@@ -3,11 +3,12 @@
 import { CELLS, CELL, CELL_TILES as CT, TILE, WORLD_TILES as WT, WORLD, DX, DY, N, E, S, W, cellIndex, centre, blockAt } from '../constants.js';
 import { makeRng, hash2 } from '../rng.js';
 import { G, M } from '../world/types.js';
-import { STYLE, STORIES } from '../world/style.js';
+import { STYLE } from '../world/style.js';
 import { REGION } from '../../content/regions.js';
 import BUILDINGS from '../../content/buildings.json' with { type: 'json' };
 import PROPS from '../../content/props.json' with { type: 'json' };
 import { makePlan, C, isOpen, lookOf, linked, RAIL_ROW } from './plan.js';
+import { createZones } from './zones.js';
 
 const LIGHT = {
     lamp_plaza: [1, 0.86, 0.62], string_lights: [1, 0.78, 0.45], bollard_light: [0.85, 0.92, 1], boardwalk_lamp: [1, 0.74, 0.5], phonebox: [1, 0.8, 0.6],
@@ -21,19 +22,14 @@ const lookOfProp = (kind, region) => (kind === 'rock_a' ? ROCK[region] ?? 0 : ki
 
 // What lies between and behind the houses
 const YARD = { old: G.LOT, docks: G.LOT, frost: G.LOT, foundry: G.LOT, neon: G.LOT, beach: G.SAND, desert: G.LOT, garden: G.GRASS, downtown: G.PLAZA };
-const OPEN = { old: G.GRASS, docks: G.LOT, frost: G.LOT, foundry: G.LOT, neon: G.PLAZA, beach: G.SAND, desert: G.SAND, garden: G.GRASS, downtown: G.PLAZA };
-// How far a roof may lean over the pavement behind it
-const LEAN = 14;
-
-const tall = (id) => BUILDINGS[id].d * TILE + BUILDINGS[id].h;
 
 export function buildCity(seed = 7) {
-    const plan = makePlan(seed);
+    const plan = makePlan();
     const rng = makeRng(seed ^ 0x51ab);
     const { cells } = plan;
     const ground = new Uint8Array(WT * WT), mark = new Uint8Array(WT * WT), height = new Uint8Array(WT * WT);
     const taken = new Uint8Array(WT * WT);
-    const buildings = [], props = [], lamps = [];
+    const buildings = [], props = [], lamps = [], parked = [];
     const T = (x, y) => y * WT + x;
     const at = (x, y) => (x < 0 || y < 0 || x >= CELLS || y >= CELLS ? C.LOT : cells[cellIndex(x, y)]);
 
@@ -63,7 +59,8 @@ export function buildCity(seed = 7) {
         const c = at(cx, cy), region = lookOf(cx, cy), tx = cx * CT, ty = cy * CT;
         const fill = (x0, y0, x1, y1, g) => { for (let y = y0; y <= y1; y++) for (let x = x0; x <= x1; x++) ground[T(tx + x, ty + y)] = g; };
         const paint = (x, y, m) => { mark[T(tx + x, ty + y)] = m; };
-        if (c === C.LOT) { fill(0, 0, 3, 3, YARD[region]); continue; }
+        const wet = plan.wet[cellIndex(cx, cy)];
+        if (c === C.LOT) { fill(0, 0, 3, 3, wet ? G.WATER : YARD[region]); continue; }
         if (c === C.RAIL || c === C.CROSSING) {
             fill(0, 0, 3, 3, region === 'desert' || region === 'beach' ? G.SAND : G.LOT);
             fill(0, 1, 3, 2, G.RAIL);
@@ -75,6 +72,12 @@ export function buildCity(seed = 7) {
         fill(0, 0, 3, 3, c === C.ALLEY ? YARD[region] : side);
         fill(1, 1, 2, 2, g);
         const arms = [0, 1, 2, 3].map((d) => linked(plan, cx, cy, d));
+        if (wet) {
+            // A bridge: planks from bank to bank, rails on either side
+            fill(0, 0, 3, 3, G.BRIDGE);
+            for (let k = 0; k < 4; k++) for (const s of [0, 1]) arms[N] ? prop('fence_v', (tx + s * 4) * TILE + (s ? -3 : 3), (ty + k) * TILE + 16, { region }) : prop('fence_h', (tx + k) * TILE + 8, (ty + s * 4) * TILE + (s ? 0 : 6), { region });
+            continue;
+        }
         if (arms[N]) fill(1, 0, 2, 0, g);
         if (arms[S]) fill(1, 3, 2, 3, g);
         if (arms[W] || (c === C.TUNNEL && cx === 0)) fill(0, 1, 0, 2, g);
@@ -102,158 +105,69 @@ export function buildCity(seed = 7) {
     }
 
     // ---- buildings
-    // How far to the nearest twin, and which one that is: a street of eleven bakeries is a bad dream
-    const twin = (id, x, y) => {
-        let d = Infinity, v = -1;
-        for (const b of buildings) if (b.id === id) { const k = Math.hypot(b.x - x, b.y - y); if (k < d) { d = k; v = b.v; } }
-        return { d, v };
-    };
     const put = (id, tx, base, region, extra = {}) => {
         const spec = BUILDINGS[id];
-        const near = twin(id, tx * TILE, base * TILE).v;
-        const b = { id, v: near < 0 ? rng.int(0, 2) : (near + 1 + rng.int(0, 1)) % 3, x: tx * TILE, y: base * TILE, w: spec.w, d: spec.d, h: spec.h, block: blockAt((tx + spec.w / 2) * TILE, base * TILE - 1), region, ...extra };
+        const b = { id, v: 0, x: tx * TILE, y: base * TILE, w: spec.w, d: spec.d, h: spec.h, block: blockAt((tx + spec.w / 2) * TILE, base * TILE - 1), region, ...extra };
         buildings.push(b);
         for (let y = base - spec.d; y < base; y++) for (let x = tx; x < tx + spec.w; x++) if (x >= 0 && y >= 0 && x < WT && y < WT) height[T(x, y)] = Math.min(255, spec.h);
         mine(tx, base - spec.d, spec.w, spec.d);
         return b;
     };
-    // A row of houses standing on one line, as many as fit, none taller than there is room for
-    const row = (tx0, w, base, room, region, list) => {
-        const fit = list.filter(([id]) => BUILDINGS[id] && tall(id) <= room && BUILDINGS[id].w <= w);
-        if (!fit.length) return 0;
-        let x = tx0, left = w, last = null, top = 0;
-        const set = [];
-        while (true) {
-            const now = fit.filter(([id]) => BUILDINGS[id].w <= left && (id !== last || fit.length === 1));
-            const any = now.length ? now : fit.filter(([id]) => BUILDINGS[id].w <= left);
-            if (!any.length) break;
-            // Lean towards houses that fill the room there is
-            const id = rng.weighted(any.map(([i, k]) => [i, k * (0.25 + tall(i) / room) * (set.includes(i) ? 0.02 : 0.02 + Math.min(1, twin(i, x * TILE, base * TILE).d / 560) ** 3)]));
-            set.push(id);
-            left -= BUILDINGS[id].w;
-            last = id;
-            top = Math.max(top, tall(id));
-        }
-        // Spread what is left as gaps between them
-        const gaps = set.length + 1;
-        set.forEach((id, i) => {
-            const g = Math.floor(left / gaps) + (i < left % gaps ? 1 : 0);
-            x += i === 0 ? Math.floor(left / gaps / 2) : g;
-            put(id, x, base, region);
-            x += BUILDINGS[id].w;
-        });
-        return top;
-    };
-    const fillLot = (l, x, w) => {
-        // From the street backwards: each row stands clear of the roofs in front of it
-        const tx = x * CT, tw = w * CT, y0 = l.y * CT, st = STYLE[l.region];
-        let base = (l.y + l.h) * CT, first = true;
-        while (base - y0 >= 3) {
-            const room = (base - y0) * TILE + LEAN;
-            const top = row(tx, tw, base, room, l.region, first ? st.front : [...st.back, ...st.front]);
-            if (!top) break;
-            base -= Math.ceil(top / TILE);
-            first = false;
-        }
-        return base;
-    };
-    const scatter = (l, x, w, y0, y1, n, list) => {
-        for (let k = 0; k < n * 3 && n > 0; k++) {
-            const tx = x * CT + rng.int(0, w * CT - 1), ty = rng.int(y0, Math.max(y0, y1 - 1));
-            const kind = rng.weighted(list);
-            const room = PROPS[kind]?.kind === 'hard' ? 2 : 1;
-            if (!free(tx, ty, room, 1)) continue;
-            prop(kind, tx * TILE + 8 * room, ty * TILE + 13, { region: l.region });
-            mine(tx, ty, room, 1);
-            n--;
-        }
-    };
-
+    const zones = createZones({ rng, put, prop, mine, free, ground, mark, parked, T });
     for (const l of plan.lots) {
-        const st = STYLE[l.region], look = { region: l.region };
-        const tx = l.x * CT, ty = l.y * CT, tw = l.w * CT, th = l.h * CT;
-        if (l.place) {
-            const bay = plan.places[l.place];
-            const spec = BUILDINGS[l.building];
-            // Forecourt
-            for (let y = ty + th - CT; y < ty + th; y++) for (let x = tx; x < tx + tw; x++) if (x < bay.x * CT || x >= bay.x * CT + CT) ground[T(x, y)] = st.pavement ? G.PLAZA : G.LOT;
-            mine(bay.x * CT, bay.y * CT, CT, CT);
-            const door = bay.x * CT + 2;
-            const bx = Math.max(tx, Math.min(tx + tw - spec.w, Math.round(door - spec.w / 2)));
-            const base = ty + th - CT;
-            const b = put(l.building, bx, base, l.region, { place: l.place });
-            plan.places[l.place].b = { x: b.x, y: b.y, w: spec.w * TILE };
-            // Neighbours on either side, and something behind if there is room
-            for (const [sx, sw] of [[tx, bx - tx], [bx + spec.w, tx + tw - bx - spec.w]]) if (sw >= 3) row(sx, sw, base, (th - CT) * TILE + LEAN, l.region, st.front);
-            const behind = base - Math.ceil(tall(l.building) / TILE);
-            if (behind - ty >= 4) row(tx, tw, behind, (behind - ty) * TILE + LEAN, l.region, [...st.back, ...st.front]);
-            const lampAt = (x) => { if (free(x, ty + th - 1)) { prop(st.lamp, x * TILE + 8, (ty + th - 1) * TILE + 4, look); mine(x, ty + th - 1); } };
-            lampAt(bay.x * CT - 1); lampAt(bay.x * CT + CT);
-            scatter(l, l.x, l.w, ty + th - CT, ty + th - 1, l.w, st.kerb);
-            continue;
-        }
-        const kind = l.w * l.h <= 9 && rng.chance(0.13) ? 'open' : 'built';
-        if (kind === 'open') {
-            for (let y = ty; y < ty + th; y++) for (let x = tx; x < tx + tw; x++) if (at(Math.floor(x / CT), l.y) !== C.ALLEY) ground[T(x, y)] = OPEN[l.region];
-            const cx = (tx + tw / 2) * TILE, cy = (ty + th / 2) * TILE;
-            const centrepiece = { old: 'fountain', garden: 'fountain', downtown: 'fountain', neon: 'fountain', docks: 'anchor', frost: 'ice_bear', foundry: 'ladle', beach: 'sandcastle', desert: 'rock_b' }[l.region];
-            if (l.alley === undefined && rng.chance(0.6)) { prop(centrepiece, cx, cy + 8, look); mine(Math.floor(cx / TILE) - 2, Math.floor(cy / TILE) - 1, 4, 3); }
-            else if (l.alley === undefined) for (const [k, dx, dy] of rng.pick(STORIES[l.region])) prop(k, cx + dx, cy + dy, look);
-            scatter(l, l.x, l.w, ty, ty + th, Math.round(l.w * l.h * 1.1), st.tree);
-            scatter(l, l.x, l.w, ty, ty + th, Math.round(l.w * l.h * 0.8), st.yard);
-            continue;
-        }
-        const parts = l.alley === undefined ? [[l.x, l.w]] : [[l.x, l.alley - l.x], [l.alley + 1, l.x + l.w - l.alley - 1]];
-        for (const [x, w] of parts) {
-            if (w <= 0) continue;
-            const left = fillLot(l, x, w);
-            scatter(l, x, w, ty, Math.max(ty + 1, left), Math.round(w * 1.2), st.yard);
-        }
-        if (l.alley !== undefined) {
-            // Rubbish along the walls of an alley, and one bare bulb half way
-            for (let y = ty; y < ty + th; y++) for (const side of [0, 3]) if (rng.chance(0.3)) prop(rng.pick(['bin', 'crate', 'barrel', 'tyres']), (l.alley * CT + side) * TILE + 8, y * TILE + 12, look);
-        }
+        if (!l.place) { zones.build(l); continue; }
+        const b = zones.place(l, plan.places[l.place], STYLE[l.region].lamp);
+        plan.places[l.place].b = { x: b.x, y: b.y, w: BUILDINGS[l.building].w * TILE };
     }
 
-    // ---- the edge of the map: a last row of houses, water, trees or rocks
-    const edge = (cx, cy) => {
-        const region = lookOf(cx, cy), st = STYLE[region];
-        const wet = { docks: 1, beach: 1 }[region] && (cx === 0 || cx === CELLS - 1);
-        const tx = cx * CT, ty = cy * CT;
-        if (wet) {
-            for (let y = 0; y < 4; y++) for (let x = 0; x < 4; x++) ground[T(tx + x, ty + y)] = (cx === 0 ? x < 3 : x > 0) ? G.WATER : region === 'beach' ? G.WOOD : G.LOT;
-            if (rng.chance(0.25)) prop(rng.pick(['buoy', 'rowboat']), tx * TILE + 30, ty * TILE + 40, { region });
-            return;
-        }
-        for (let y = 0; y < 4; y++) for (let x = 0; x < 4; x++) if (hash2(tx + x, ty + y, 9) < 0.5) ground[T(tx + x, ty + y)] = OPEN[region] === G.PLAZA ? G.LOT : OPEN[region];
-        scatter({ region }, cx, 1, ty, ty + 4, 2, st.tree);
-    };
-    for (let i = 0; i < CELLS; i++) for (const [x, y] of [[i, 0], [i, CELLS - 1], [0, i], [CELLS - 1, i]]) if (at(x, y) === C.LOT) edge(x, y);
+    // ---- the edge of the map: the sea on two sides, trees or rocks on the others
+    const rim = {};
+    for (let i = 0; i < CELLS; i++) for (const [x, y] of [[i, 0], [i, CELLS - 1], [0, i], [CELLS - 1, i]]) if (at(x, y) === C.LOT) {
+        const region = lookOf(x, y);
+        if ((x === 0 && (region === 'docks' || region === 'old')) || (x === CELLS - 1 && region === 'beach')) for (let b = 0; b < 4; b++) for (let a = 0; a < 4; a++) ground[T(x * CT + a, y * CT + b)] = G.WATER;
+        else (rim[region] ??= []).push([x, y]);
+    }
+    for (const [region, list] of Object.entries(rim)) zones.rim(list, region);
     for (const pair of plan.tunnels) for (const t of pair) {
         const id = t.d === N ? 'tunnel_n' : t.d === S ? 'tunnel_s' : 'tunnel_side';
         put(id, t.x * CT, (t.y + 1) * CT, 'downtown', { v: 0 });
     }
 
-    // ---- lamps and street furniture. Few and far apart, or there would be no dark between them
+    // ---- lamps and street furniture. Lamps are few and far apart, or there would be no dark between them
     const lamp = (kind, x, y, extra) => { if (!lamps.some((l) => l.pool && Math.hypot(l.x - x, l.y - y) < 170)) prop(kind, x, y, extra); };
+    const water = (x, y) => ground[T(Math.max(0, Math.min(WT - 1, x)), Math.max(0, Math.min(WT - 1, y)))] === G.WATER;
     for (let cy = 0; cy < CELLS; cy++) for (let cx = 0; cx < CELLS; cx++) {
         const c = at(cx, cy);
-        if (c !== C.ROAD && c !== C.AVENUE) continue;
-        const region = lookOf(cx, cy), st = STYLE[region];
+        if ((c !== C.ROAD && c !== C.AVENUE) || plan.wet[cellIndex(cx, cy)]) continue;
+        const region = lookOf(cx, cy), st = STYLE[region], px = cx * CELL, py = cy * CELL;
         const arms = [0, 1, 2, 3].map((d) => linked(plan, cx, cy, d));
         const n = arms.reduce((a, b) => a + b, 0);
-        const corner = (k) => [(cx + (k & 1 ? 1 : 0)) * CELL + (k & 1 ? -7 : 7), cy * CELL + (k & 2 ? CELL - 4 : 12)];
-        const junction = n >= 3;
-        if (junction || (cx + cy) % 3 === 0) {
-            const k = junction ? 0 : arms[E] ? 0 : cx % 2;
-            const [x, y] = corner(k);
-            lamp(st.lamp, x, y, { region });
-        } else if (rng.chance(0.42)) {
-            const k = rng.pick(arms[E] || arms[W] ? [0, 1] : [0, 1, 2, 3]);
-            const [x, y] = corner(k);
-            prop(rng.weighted(st.kerb), x, y, { region });
+        // A rail or a line of bollards wherever the pavement ends at water
+        const quay = [N, E, S, W].map((d) => !arms[d] && water(cx * CT + (d === E ? 4 : d === W ? -1 : 1), cy * CT + (d === S ? 4 : d === N ? -1 : 1)));
+        for (const d of [N, E, S, W]) if (quay[d]) for (let k = 0; k < 4; k++) {
+            const flat = d === N || d === S, x = flat ? px + k * 16 + 8 : px + (d === E ? 61 : 3), y = flat ? py + (d === S ? 63 : 6) : py + k * 16 + 14;
+            if (region !== 'docks') prop(flat ? 'fence_h' : 'fence_v', x, y, { region });
+            else if (k % 2) prop('bollard', x, y - (d === S ? 3 : 0), { region });
         }
-        if (junction && c === C.AVENUE && (region === 'downtown' || region === 'neon')) { const [x, y] = corner(1); prop('traffic_light', x - 2, y, { region }); }
+        if (n >= 3) {
+            lamp(st.lamp, px + 7, py + 12, { region });
+            if (c === C.AVENUE && (region === 'downtown' || region === 'neon')) prop('traffic_light', px + CELL - 9, py + 12, { region });
+            continue;
+        }
+        // Between the corners: main roads are lined with trees, side streets have the odd thing standing about
+        const flat = arms[E] && arms[W], up = arms[N] && arms[S];
+        if (!flat && !up) continue;
+        if (c === C.AVENUE && st.avenue) {
+            // Not in front of a parking bay: the way in has to be seen
+            const bay = [-1, 0, 1].some((d) => at(cx + d, cy - 1) === C.BAY);
+            if (flat && !quay[N] && (cx & 1) && !bay) prop(st.avenue, px + 32, py + 12, { region });
+            if (up && (cy & 1)) for (const [side, d] of [[5, W], [CELL - 5, E]]) if (!quay[d]) prop(st.avenue, px + side, py + 40, { region });
+        } else if ((cx + cy) % 3 === 0) {
+            if (flat) lamp(st.lamp, px + 7, py + 12, { region }); else lamp(st.lamp, px + 7, py + 30, { region });
+        } else if (rng.chance(0.4)) {
+            const kind = rng.weighted(st.kerb);
+            if (flat && !quay[N]) prop(kind, px + 24, py + 12, { region }); else if (up && !quay[E]) prop(kind, px + CELL - 7, py + 34, { region });
+        }
     }
     // Signals where a street crosses the railway
     for (let cx = 0; cx < CELLS; cx++) if (at(cx, RAIL_ROW) === C.CROSSING) {
@@ -267,7 +181,7 @@ export function buildCity(seed = 7) {
         return { i: g.i, id: `gate${g.i}`, region: g.region, x, y, vertical: g.d === E || g.d === W, width: 34, cell: cellIndex(g.x, g.y), d: g.d };
     });
     return {
-        kind: 'city', plan, tiles: WT, blockSize: CELL * 7, ground, mark, height, buildings, props, lamps, gates,
+        kind: 'city', plan, tiles: WT, blockSize: CELL * 7, ground, mark, height, buildings, props, lamps, parked, gates,
         bounds: { x0: 0, y0: 0, x1: WORLD, y1: WORLD }, places: plan.places,
     };
 }

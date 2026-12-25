@@ -342,10 +342,12 @@ export function createRenderer(canvas, { quality = 'high', auto = true, float = 
             else if (s.frames > 1) hit = atlas.find('props', `${s.kind}_${Math.floor(time * 7 + s.seed * 9) % s.frames}`);
             if (!hit) return;
             if (s.box && !s.ref?.broken) box(s.x, s.y - 1, s.box.r, s.box.r, 0, s.box.h);
+            else if (s.body) box(s.x, s.y, s.body.l, s.body.w, s.body.a, s.body.h);
             const [, , w, h, ax, ay] = hit.r;
             const left = s.x - ax, top = s.y - ay;
             if (left > B.x1 || left + w < B.x0 || top > B.y1 || top + h < B.y0) { return; }
             if (s.shadow && !s.ref?.broken) blob(s.x + 1, s.y, s.shadow, s.shadow * 0.55, 0.42);
+            else if (s.body) blob(s.x, s.y + 1, s.body.l * 2 + 10, s.body.w * 2 + 8, 0.55, s.body.a);
             // Cut away what hides the focus: only things in front of it and over it
             let cut = cuts.get(s.cutKey) || 0;
             const hides = focus && !inside && s.y > focus.y + 2 && h > 26 && fsx > left - 6 && fsx < left + w + 6 && fsy > top - 4 && fsy < top + h - 4;
@@ -354,7 +356,7 @@ export function createRenderer(canvas, { quality = 'high', auto = true, float = 
                 if (cut > 0) cuts.set(s.cutKey, cut); else cuts.delete(s.cutKey);
             }
             if (s.own && !s.ref?.broken) own.push(s);
-            batch(hit.page).push({ hit, x: s.x, y: s.y, z: 0, sort: s.sort, block: s.block, seed: s.seed, sway: s.sway ? s.sway * (0.5 + Math.min(1.5, Math.hypot(wind[0], wind[1]))) : 0, cut, order: s.seed * 0.4 });
+            batch(hit.page).push({ hit, x: s.x, y: s.y, z: 0, sort: s.sort, block: s.block, seed: s.seed, sway: s.sway ? s.sway * (0.5 + Math.min(1.5, Math.hypot(wind[0], wind[1]))) : 0, cut, order: s.seed * 0.4, ...(s.off && { flip: s.flip, p1: s.p1, p2: s.p2, glow: 0, mains: 0 }) });
         });
 
         for (const g of scene.gates) {

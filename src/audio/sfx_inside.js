@@ -10,7 +10,6 @@ const chirp = (b, at, m, amp, t = 0.12) => { tone(b, { at, dur: t, f: note(m), a
 export const INSIDE = {
     // === the streets
     coin: { len: 0.3, db: -21, key: true, reach: 900, make(b) { chirp(b, 0, 84, 0.5, 0.05); chirp(b, 0.035, 91, 0.8, 0.24); } },
-    coin_run: { len: 0.8, db: -17, wet: 0.2, key: true, make(b) { [79, 84, 88, 91, 96].forEach((m, i) => chirp(b, i * 0.055, m, 0.7, 0.35)); } },
     bars: { len: 0.7, n: 2, db: -13, wet: 0.2, make(b, r) { for (const at of [0, 0.13]) { thump(b, at, 90, 0.6, 0.1); modes(b, LOCKER, { at, amp: 0.8, r, loose: 0.1, tune: 1.4 }); } tone(b, { at: 0.15, dur: 0.5, f: 180, to: 520, amp: 0.25, a: 0.05, harm: [0.4, 0.2] }); } },
     heal: { len: 0.7, db: -17, wet: 0.2, key: true, make(b) { [72, 76, 79, 84].forEach((m, i) => chirp(b, i * 0.07, m, 0.7, 0.3)); } },
     boost_full: { len: 0.5, db: -20, wet: 0.2, key: true, make(b, r) { tone(b, { dur: 0.35, f: note(60), to: note(72), amp: 0.4, a: 0.02, harm: [0.4] }); chirp(b, 0.16, 84, 0.5, 0.3); noise(b, r, { dur: 0.3, amp: 0.12, f: 900, to: 2600, q: 1.2, a: 0.08 }); } },

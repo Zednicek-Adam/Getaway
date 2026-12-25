@@ -374,7 +374,7 @@ export const es = {
     "Rent, is it? I can't lend you money. I can lend you the car.": '¿El alquiler? Dinero no te puedo prestar. El coche, sí.',
     "It runs. Don't ask on what.": 'Anda. No preguntes con qué.',
     'Pick up the loose change': 'Recoge la calderilla',
-    'Half this town has holes in its pockets. Look at the road!': 'Media ciudad tiene agujeros en los bolsillos. ¡Mira la calle!',
+    'Half this town has holes in its pockets. It could be lying in any street.': 'Media ciudad tiene agujeros en los bolsillos. Puede estar en cualquier calle.',
     'Forty more years of this and we can pay the rent.': 'Cuarenta años más así y pagamos el alquiler.',
     'There is a quicker way. One guard, one camera, one safe. Stop in front.': 'Hay una forma más rápida. Un guardia, una cámara, una caja. Para delante.',
     'Stop at the bank': 'Para en el banco',
@@ -450,7 +450,7 @@ export const es = {
     'My grandmother does it in a minute. She has one eye.': 'Mi abuela lo hace en un minuto. Y es tuerta.',
     "Beat Vivi's time round the Strip": 'Bate el tiempo de Vivi por la Avenida',
     'Vivi is already back.': 'Vivi ya ha vuelto.',
-    'Coins fill the nitro. Take the streets that still have some.': 'Las monedas llenan el nitro. Ve por calles que aún tengan.',
+    'Coins fill the nitro. Grab the ones on your way.': 'Las monedas llenan el nitro. Coge las que te pillen de paso.',
     'Not bad. Take a jacket from behind the bar, nobody looks at waiters.': 'No está mal. Coge una chaqueta de la barra, nadie mira a los camareros.',
     'Something about this smells, bus driver. Keep your back to a wall.': 'Esto huele raro, conductor. Ten la espalda contra la pared.',
 

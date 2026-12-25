@@ -1,9 +1,9 @@
-import { TILE, GRID } from '../core/constants.js';
+import { TILE, GRID, blockAt } from '../core/constants.js';
 import { REGIONS, regionOfBlock } from '../content/regions.js';
 import PROPS from '../content/props.json';
 import BUILDINGS from '../content/buildings.json';
 import VEHICLES from '../content/vehicles.json';
-import { headingOf } from './atlas.js';
+import { headingOf, vehicleFrame } from './atlas.js';
 
 // The parts of the world that never move, sorted into squares so a frame only looks at
 // what is near the camera
@@ -58,6 +58,12 @@ export function buildScene(world, atlas) {
             cutKey: `p${i}`,
             own: OWN_LIGHT[p.kind],
         });
+    });
+    // Cars nobody is in, wagons on a siding, boats at the quay
+    (world.parked || []).forEach((p, i) => {
+        const { frame, flip } = vehicleFrame(p.kind, p.a), hit = atlas.find('vehicles', frame), v = VEHICLES[p.kind];
+        const block = blockAt(p.x, p.y);
+        things.add(p.x, p.y, { type: 'parked', i, hit, flip, p1: p.p1, p2: p.p2, x: p.x, y: p.y, sort: p.y + 2, block, seed: seedOf(i + 5), sway: 0, body: vehicleBox(frame, flip), h: v?.height ?? 14, cutKey: `v${i}`, off: true });
     });
     world.lamps.forEach((l, i) => lamps.add(l.x, l.y, { ...l, color: l.color ?? regionKey(l.block), radius: l.radius ?? 120, intensity: l.intensity ?? 1, mains: l.mains !== false, seed: seedOf(i + 3), prop: l.prop !== undefined ? world.props[l.prop] : null }));
 

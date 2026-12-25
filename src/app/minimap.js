@@ -7,6 +7,9 @@ import { REGIONS } from '../content/regions.js';
 const SCALE = 1 / 13;     // minimap pixels per world pixel
 const COLORS = { [C.ROAD]: [112, 124, 160], [C.AVENUE]: [150, 162, 196], [C.ALLEY]: [66, 74, 110], [C.BAY]: [112, 124, 160], [C.CROSSING]: [150, 162, 196], [C.TUNNEL]: [66, 74, 110], [C.RAIL]: [92, 70, 58] };
 
+// What you would steer by: water, green, sand, squares, ice. Everything else is the colour of its district
+const LAND = { [G.WATER]: [24, 62, 108], [G.GRASS]: [30, 62, 44], [G.SAND]: [84, 66, 50], [G.PLAZA]: [62, 60, 84], [G.ICE]: [92, 128, 160], [G.SLAG]: [190, 84, 40], [G.WOOD]: [84, 60, 48], [G.PARKING]: [44, 48, 72], [G.ROAD]: [70, 76, 104] };
+
 export function cityPicture(world) {
     const c = document.createElement('canvas');
     c.width = c.height = N;
@@ -22,7 +25,7 @@ export function cityPicture(world) {
             const mx = x % CELL_TILES, my = y % CELL_TILES, edge = (mx === 0 && !at(-1, 0)) || (mx === 3 && !at(1, 0)) || (my === 0 && !at(0, -1)) || (my === 3 && !at(0, 1));
             if (edge && k !== C.CROSSING) col = null;
         }
-        if (!col) col = g === G.WATER ? [18, 34, 70] : cy === RAIL_ROW ? [40, 34, 44] : r.key.map((v) => Math.round(18 + v * (world.height[i] > 20 ? 14 : 26)));
+        if (!col) col = cy === RAIL_ROW ? [40, 34, 44] : world.height[i] > 12 ? r.key.map((v) => Math.round(32 + v * 54)) : LAND[g] ?? r.key.map((v) => Math.round(22 + v * 28));
         d[i * 4] = col[0]; d[i * 4 + 1] = col[1]; d[i * 4 + 2] = col[2]; d[i * 4 + 3] = 255;
     }
     ctx.putImageData(img, 0, 0);

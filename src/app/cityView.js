@@ -67,7 +67,8 @@ export function createCityView(stage) {
             }
 
             for (const c of sim.coins) if (near(c)) {
-                const f = Math.floor(time * 9 + c.x * 0.02 + c.y * 0.02) % 6;
+                // Never quite edge on: that frame is only an outline
+                const f = [0, 0, 1, 2, 4, 5][Math.floor(time * 9 + c.x * 0.02 + c.y * 0.02) % 6];
                 sprite({ atlas: 'props', frame: `coin_${f}`, x: c.x, y: c.y + 4, z: 5 + Math.sin(time * 4 + c.x * 0.05 + c.y * 0.05) * 1.5, shadow: { w: 8, h: 4 }, mains: 0, glow: 1 });
                 light({ x: c.x, y: c.y + 2, z: 7, color: GOLD, radius: 26, intensity: 0.75, halo: 2 });
             }

@@ -11,16 +11,27 @@ and cannot pay the rent. So he robs the bank that sent the letter.
 | --- | --- |
 | ![Title](docs/screenshots/title.webp) | ![Old Town](docs/screenshots/old-town.webp) |
 | ![Picking the lock of the safe room](docs/screenshots/lock.webp) | ![The alarm is on](docs/screenshots/alarm.webp) |
-| ![After Vince through Sunset Beach](docs/screenshots/chase.webp) | ![Beating the clock round the Neon Strip](docs/screenshots/neon.webp) |
+| ![After Vince past the gardens](docs/screenshots/chase.webp) | ![Beating the clock round the Neon Strip](docs/screenshots/neon.webp) |
 | ![Roll call in Stonegate Prison](docs/screenshots/prison.webp) | ![Voss Tower](docs/screenshots/tower.webp) |
 | ![The map](docs/screenshots/map.webp) | |
+
+The whole city by day, which you never see in the game:
+
+![All nine districts from above](docs/screenshots/city.webp)
 
 ## How it plays
 
 **In the car** you steer like in Pac-Man. The car keeps to the middle of the
-street and turns at the next corner you ask for. Pick up change, stop money
-trucks, and shake off the police by turning corners until they lose sight of
-you. Up to five stars.
+street and turns at the next corner you ask for. Stop money trucks, and shake off
+the police by turning corners until they lose sight of you. Up to five stars.
+
+**Money, bombs and repairs lie all over the city**, one here and one there, in a
+different place every time. Take one and another turns up later in some other
+street, out of your sight.
+
+**Each district has its own plan.** Old Town has a market square and a canal, the
+Docks have basins and a container yard, Frosthill has a frozen lake with chalets
+round it, and Downtown has the tower at the end of its park.
 
 **The city is dark, and your headlights bring the colours back.** You can always
 make out the streets and the houses, but what colour they are you find out by
@@ -125,6 +136,14 @@ node tools/check_rooms.mjs bank_old
 It tells you which row is too short, what stands in a wall and what nobody can
 reach. Then it sends in a robot ten times. The letters are listed at the top of
 `src/core/foot/map.js`.
+
+### Changing the streets
+
+The districts are pictures made of letters too, in `src/core/city/districts.js`.
+One letter is a square of four by four tiles, a piece of street or a piece of a
+block. What stands on it (a terrace, a market, a container yard) is in `zones.js`
+next to it. `npm test` tells you when a street leads nowhere or a house stands in
+the road.
 
 ### Adding a chapter
 

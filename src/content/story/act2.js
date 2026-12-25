@@ -34,7 +34,7 @@ export const ACT2 = [
                 ['otto', 'We are going to find it.', 'happy'],
             ] },
             { open: ['downtown'] },
-            { drive: 'station', text: 'Catch the night mail at Central Station', timer: 32, late: 'The train left without you.', tip: 'Follow the gold line, and keep the nitro for the long streets.' },
+            { drive: 'station', text: 'Catch the night mail at Central Station', timer: 20, late: 'The train left without you.', tip: 'Follow the gold line, and keep the nitro for the long streets.' },
             { heist: 'train', stars: 2 },
             { lose: 3, text: 'Lose the police' },
             { drive: 'hideout', text: 'Bring the ledger to Otto', clean: true },

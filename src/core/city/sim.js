@@ -12,7 +12,7 @@ export const RULES = {
     burn: 0.42, refill: 0.05,   // nitro bar per second
     clean: 0.13,            // nitro for a turn called at the last moment
     cleanWindow: 0.17,      // seconds before the junction that count as the last moment
-    coin: 5,
+    coin: 20, sip: 0.07,    // what a coin is worth, in dollars and in nitro
     safe: 1.6,              // seconds you can't be hit again
     bars: 9,                // seconds the ram bars last
     sight: 8,               // cells the police see down a street
@@ -30,7 +30,10 @@ export const RESPONSE = [
 // Like the ghosts: each car hunts in its own way, so together they cut you off
 const ROLES = ['chase', 'ahead', 'flank', 'chase', 'ahead', 'flank'];
 
-const ROUND = 26;         // cells from you that are kept full of coins and things
+// Money and things lie about all of the city that is open: one for so many cells of street, never closer together than `apart`
+const STOCK = { coin: { every: 7, apart: 3 }, item: { every: 42, apart: 9 } };
+const KINDS = [['bars', 4], ['bomb', 4], ['cash', 4], ['nitro', 3], ['heart', 3]];
+const HIDDEN = 9;         // cells from you before anything new may appear
 const near = (a, b, r) => Math.abs(a.x - b.x) < r && Math.abs(a.y - b.y) < r && Math.hypot(a.x - b.x, a.y - b.y) < r;
 
 export function createCitySim(city, { seed = 1, closed = [], start = { x: 21, y: 50, dir: N }, car = 'wren', perks = {}, calm = false } = {}) {
@@ -89,46 +92,32 @@ export function createCitySim(city, { seed = 1, closed = [], start = { x: 21, y:
         sim.items.push(it);
         return it;
     }
-    // A line of coins that runs along the streets, round a corner or two
-    function addTrail(x, y) {
-        let d = [0, 1, 2, 3].filter((k) => links[cellIndex(x, y)] >> k & 1)[0];
-        if (d === undefined) return;
-        const n = rng.int(4, 8);
-        const run = `t${sim.time.toFixed(2)}_${x}_${y}`;
-        for (let k = 0; k < n; k++) {
-            if (busy(x, y)) return;
-            sim.coins.push({ cx: x, cy: y, x: centre(x), y: centre(y), run });
-            const ways = [0, 1, 2, 3].filter((q) => q !== opposite(d) && links[cellIndex(x, y)] >> q & 1 && !shut[cellIndex(x + DX[q], y + DY[q])] && ![C.BAY, C.TUNNEL, C.CROSSING].includes(at(x + DX[q], y + DY[q])));
-            if (!ways.length) return;
-            const nd = ways.includes(d) && rng.chance(0.78) ? d : rng.pick(ways);
-            // Two to a cell, so they chime like a run on a piano
-            sim.coins.push({ cx: x, cy: y, half: nd, x: centre(x) + DX[nd] * CELL / 2, y: centre(y) + DY[nd] * CELL / 2, run });
-            d = nd; x += DX[d]; y += DY[d];
-        }
-    }
+    // Everything lands where chance drops it. What you pick up here turns up again later, somewhere else.
+    let stocked = null, wait = 0;
     function restock(dt) {
-        sim.stockAt = (sim.stockAt ?? 0) - dt;
-        if (sim.stockAt > 0 || sim.bare) return;
-        sim.stockAt = 0.5;
-        // Only round about where you are: what lies further off than that is taken up again
-        const p = sim.player, list = streets().filter((i) => gap(i % CELLS, (i / CELLS) | 0, p.cx, p.cy) <= ROUND);
-        if (!list.length) return;
-        sim.coins = sim.coins.filter((c) => gap(c.cx, c.cy, p.cx, p.cy) <= ROUND + 8);
-        sim.items = sim.items.filter((o) => o.own || gap(o.cx, o.cy, p.cx, p.cy) <= ROUND + 8);
-        const spot = (min) => {
-            for (let k = 0; k < 12; k++) {
+        const list = streets(), fresh = list !== stocked;
+        if ((wait -= dt) > 0 && !fresh) return;
+        wait = rng.range(0.6, 1.6);
+        const p = sim.player, from = sim.time < 1 ? 3 : HIDDEN;
+        const drop = (lying, { every, apart }, put) => {
+            if (lying.length >= list.length / every) return false;
+            for (let k = 0; k < 24; k++) {
                 const i = rng.pick(list), x = i % CELLS, y = (i / CELLS) | 0;
-                if (gap(x, y, p.cx, p.cy) >= min && !busy(x, y) && !sim.items.some((o) => gap(x, y, o.cx, o.cy) < 6)) return [x, y];
+                if (gap(x, y, p.cx, p.cy) < from || busy(x, y) || lying.some((o) => gap(x, y, o.cx, o.cy) < apart)) continue;
+                put(x, y);
+                return true;
             }
-            return null;
+            return false;
         };
-        const want = Math.min(260, list.length * 0.8);
-        if (sim.coins.length < want) { const q = spot(sim.time < 1 ? 3 : 8); if (q) addTrail(...q); if (sim.coins.length < want * 0.6) sim.stockAt = 0; }
-        if (sim.items.filter((o) => !o.own).length < Math.min(9, list.length / 40)) {
-            const q = spot(sim.time < 1 ? 5 : 9);
-            const kinds = [['bars', 4], ['bomb', 4], ['cash', 4], ['nitro', 3], ['heart', sim.hearts < sim.maxHearts ? 5 : 1.5]];
-            if (q) addItem(rng.weighted(kinds.filter(([k]) => !sim.noItems?.has(k))), ...q);
-        }
+        const item = () => drop(sim.items.filter((o) => !o.own), STOCK.item, (x, y) => addItem(rng.weighted(KINDS), x, y));
+        const coin = () => drop(sim.coins, STOCK.coin, (x, y) => sim.coins.push({ cx: x, cy: y, x: centre(x), y: centre(y) }));
+        if (!fresh) { coin(); item(); return; }
+        // Streets have opened or closed: leave nothing where you can't get to, and fill the rest at once
+        const open = new Set(list), kept = (o) => o.own || open.has(cellIndex(o.cx, o.cy));
+        sim.coins = sim.coins.filter(kept); sim.items = sim.items.filter(kept);
+        stocked = list;
+        while (item());
+        while (coin());
     }
     function take(it) {
         sim.items.splice(sim.items.indexOf(it), 1);
@@ -530,7 +519,7 @@ export function createCitySim(city, { seed = 1, closed = [], start = { x: 21, y:
 
     sim.input = { held: -1, boost: false };
     Object.assign(sim, {
-        setClosed, addItem, addTrail, spawnCop, spawnVan, setStars, wreck, press, plans, emit, hurt,
+        setClosed, addItem, spawnCop, spawnVan, setStars, wreck, press, plans, emit, hurt,
         setGoal(g) { sim.goal = g; trail(); },
         reachable: (x, y) => streets().includes(cellIndex(x, y)),
         // Put the car somewhere, standing still
@@ -585,12 +574,11 @@ export function createCitySim(city, { seed = 1, closed = [], start = { x: 21, y:
                 const c = sim.coins[k];
                 if (!near(c, p, 24)) continue;
                 sim.coins.splice(k, 1);
-                sim.chain = sim.time - sim.chainAt < 1.3 ? sim.chain + 1 : 0;
+                sim.chain = sim.time - sim.chainAt < 4 ? sim.chain + 1 : 0;
                 sim.chainAt = sim.time;
                 sim.cash += RULES.coin;
-                sim.nitro = Math.min(1, sim.nitro + 0.012);
+                sim.nitro = Math.min(1, sim.nitro + RULES.sip);
                 emit('coin', { x: c.x, y: c.y, n: sim.chain });
-                if (sim.chain > 5 && !sim.coins.some((o) => o.run === c.run)) { sim.cash += 25; emit('run', { x: c.x, y: c.y, value: 25 }); }
             }
             for (const it of [...sim.items]) if (near(it, p, 26) && sim.time - it.born > 0.4) take(it);
 

@@ -1,6 +1,6 @@
 // What happens on the streets, turned into sound, sparks and a shaking camera.
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
-const LADDER = [0, 2, 4, 7, 9, 12, 14, 16, 19, 21, 24];     // coins climb this scale
+const LADDER = [0, 2, 4, 7, 9, 12, 14, 16, 19, 21, 24];     // coins picked up soon after each other climb this scale
 
 export function createCityFx({ fx, audio, camera, controls, pop }) {
     let sim = null, boostT = 0, smokeT = 0;
@@ -13,7 +13,6 @@ export function createCityFx({ fx, audio, camera, controls, pop }) {
     };
     const on = {
         coin(e) { audio.play('coin', { rate: 2 ** (LADDER[Math.min(e.n, LADDER.length - 1)] / 12), vol: 0.8 }); fx.emit('mote', e.x, e.y, { n: 3, z: 6 }); },
-        run(e) { audio.play('coin_run'); pop(e.x, e.y, `+$${e.value}`, 'gold'); },
         item(e) {
             const { kind } = e.item;
             audio.play({ bars: 'bars', heart: 'heal', bomb: 'item', nitro: 'boost_full', cash: 'cash' }[kind] ?? 'item');

@@ -8,7 +8,7 @@ export const ACT1 = [
                 ['moss', 'Rent, is it? I can\'t lend you money. I can lend you the car.', 'happy'],
                 ['moss', 'It runs. Don\'t ask on what.'],
             ] },
-            { collect: 20, what: 'coin', text: 'Pick up the loose change', hint: 'fast', say: ['moss', 'Half this town has holes in its pockets. Look at the road!'] },
+            { collect: 8, what: 'coin', text: 'Pick up the loose change', hint: 'fast', say: ['moss', 'Half this town has holes in its pockets. It could be lying in any street.'] },
             { bark: ['ray', 'Forty more years of this and we can pay the rent.', 'worried'] },
             { drive: 'bank_old', text: 'Stop at the bank', say: ['moss', 'There is a quicker way. One guard, one camera, one safe. Stop in front.'] },
             { say: [
@@ -40,7 +40,7 @@ export const ACT1 = [
                 ['nino', 'Money? I have bread. I can pay in bread.', 'worried'],
                 ['nino', 'If you get it to people while it is warm, that is something.'],
             ] },
-            { tour: ['garage', 'bank_old', 'home', 'garage', 'bakery'], text: 'Deliver the bread while it is warm', timer: 38, late: 'The bread went cold.', tip: 'Hold SPACE on the long streets.', say: ['nino', 'Go, go! It is losing its crunch!'] },
+            { tour: ['garage', 'bank_old', 'home', 'garage', 'bakery'], text: 'Deliver the bread while it is warm', timer: 46, late: 'The bread went cold.', tip: 'Hold SPACE on the long streets.', say: ['nino', 'Go, go! It is losing its crunch!'] },
             { earn: 120 },
             { say: [
                 ['nino', 'A lady called for you. She sounded like a boat.'],
@@ -123,7 +123,7 @@ export const ACT1 = [
                 ['sol', 'One night. Then your June never opens a letter again.'],
                 ['vivi', 'He needs a driver who can get out of here. Show me.'],
             ] },
-            { tour: ['bank_neon', 'power_neon', 'casino'], text: "Beat Vivi's time round the Strip", timer: 30, late: 'Vivi is already back.', tip: 'Coins fill the nitro. Take the streets that still have some.', say: ['vivi', 'My grandmother does it in a minute. She has one eye.', 'happy'] },
+            { tour: ['bank_neon', 'power_neon', 'casino'], text: "Beat Vivi's time round the Strip", timer: 22, late: 'Vivi is already back.', tip: 'Coins fill the nitro. Grab the ones on your way.', say: ['vivi', 'My grandmother does it in a minute. She has one eye.', 'happy'] },
             { say: [
                 ['vivi', 'Not bad. Take a jacket from behind the bar, nobody looks at waiters.'],
                 ['vivi', 'Something about this smells, bus driver. Keep your back to a wall.', 'worried'],
