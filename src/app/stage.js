@@ -58,14 +58,14 @@ export function createStage(art) {
             if (on) {
                 const police = beacon || o.police;
                 light({
-                    x: o.x + dx * nose, y: o.y + dy * nose, z: 8, a: o.a, soft: police ? 0.4 : 0.7, shadow: true,
-                    color: o.mine ? PLAYER_BEAM : police ? [0.9, 0.95, 1] : WARM, radius: o.reach ?? (o.mine ? 300 : police ? 230 : 170),
-                    intensity: o.mine ? 1.7 : police ? 1.35 : 0.95, cone: 0.36, pair: spec.width * 0.62,
+                    x: o.x + dx * nose, y: o.y + dy * nose, z: 8, a: o.a, shadow: true,
+                    color: o.mine ? PLAYER_BEAM : police ? [0.9, 0.95, 1] : WARM, radius: Math.min(o.reach ?? 999, o.mine ? 210 : police ? 170 : 130),
+                    intensity: o.mine ? 1.7 : police ? 1.35 : 0.95, cone: 0.13, soft: 0.1, pair: spec.width * 0.5,
                 });
                 light({ x: o.x - dx * (nose + 3), y: o.y - dy * (nose + 3), z: 6, color: TAIL, radius: o.brake ? 62 : 40, intensity: o.brake ? 1.15 : 0.6 });
             }
             if (beacon) light({ x: o.x, y: o.y, z: 18, color: o.kind === 'rook' ? RED : b ? BLUE : RED, radius: 150, intensity: o.kind === 'rook' ? (b ? 1.5 : 0.2) : 1.35 });
-            if (o.boost) light({ x: o.x - dx * (nose + 8), y: o.y - dy * (nose + 8), z: 6, color: [0.45, 0.8, 1], radius: 90, intensity: 1.6 });
+            if (o.boost) light({ x: o.x - dx * (nose + 8), y: o.y - dy * (nose + 8), z: 6, color: [0.45, 0.8, 1], radius: 54, intensity: 1.6 });
         },
         heli(h, time, target) {
             const a = Math.atan2(h.vy, h.vx), f = vehicleFrame('heli', a), z = 78 + Math.sin(time * 1.3) * 3;

@@ -5,14 +5,15 @@ and cannot pay the rent. So he robs the bank that sent the letter.
 
 **Play it:** https://zednicek-adam.github.io/Getaway/
 
-![Inside the first bank, behind the guard's back](docs/screenshots/bank.webp)
+![In the camera room of the first bank, behind the operator's back](docs/screenshots/bank.webp)
 
 | | |
 | --- | --- |
 | ![Title](docs/screenshots/title.webp) | ![Old Town](docs/screenshots/old-town.webp) |
-| ![After Vince through the Neon Strip](docs/screenshots/chase.webp) | ![The alarm is on](docs/screenshots/alarm.webp) |
+| ![Picking the lock of the safe room](docs/screenshots/lock.webp) | ![The alarm is on](docs/screenshots/alarm.webp) |
+| ![After Vince through Downtown](docs/screenshots/chase.webp) | ![Beating the clock round the Neon Strip](docs/screenshots/neon.webp) |
 | ![Roll call in Stonegate Prison](docs/screenshots/prison.webp) | ![Voss Tower](docs/screenshots/tower.webp) |
-| ![Beating the clock round the Neon Strip](docs/screenshots/neon.webp) | ![The map](docs/screenshots/map.webp) |
+| ![The map](docs/screenshots/map.webp) | |
 
 ## How it plays
 
@@ -22,10 +23,20 @@ trucks, and shake off the police by turning corners until they lose sight of
 you. Up to five stars.
 
 **Stop in front of a bank and you go in on foot.** Now you can walk anywhere.
-Guards have a cone of torchlight and ears. Walk round them, knock them out from
-behind, hide in a locker, or shoot, which everybody hears. Take the keycard,
-crack the safe, start the drill, carry the bags to the car. When the alarm goes
-off you have until the police arrive.
+Guards have ears and a yellow cone of sight, and what you see of it is exactly
+what they see. Walk round them, knock them out from behind, hide in a locker, or
+shoot, which everybody hears. When the alarm goes off you have until the police
+arrive.
+
+**Doors and safes have locks, and you pick them.** Hold up to push a pin, press E
+when its gap stands on the line. Three pins for a door, four for a safe, one more
+in the rich banks. Miss and the pin falls back with a click that guards can hear.
+Pins you have set stay set, so you can leave and come back. A keycard opens a door
+at once, and better lock picks give you more room.
+
+**Cameras have blue cones** and call the police by themselves. Some banks
+have a camera room where somebody watches the screens. Get in, knock them out and
+switch the cameras off, or cut the power at the fuse box for half a minute.
 
 **Half way through, it goes wrong**, and Ray wakes up in Stonegate. There is a
 timetable, there are searches, and there are three ways out. You need to find
@@ -44,6 +55,7 @@ The game explains one key at a time, when you first need it.
 | Drive, walk | arrows or WASD | left stick or D-pad | left thumb, anywhere |
 | Nitro, run | Space | A or right trigger | the big button |
 | Do it: stop, open, take, knock out | E | X | the hand button |
+| Pick a lock | hold W or up, then E | stick up, then X | push up, then the hand button |
 | Bomb in the car, gun on foot | Q or F | B | the bomb or gun button |
 | Map, or the ways out in prison | M or Tab | Y | tap the small map |
 | Pause | Esc or P | Menu | pause button |
@@ -81,7 +93,7 @@ src/
 ├── core/foot/   # rooms, guards, doors, bags, prison. No pictures
 ├── content/     # chapters, films, rooms, places, cars, upgrades
 ├── story/       # walks through the chapters one step at a time
-├── render/      # WebGL 2: every sprite has normals, heights and glow, so lamps and headlights light it
+├── render/      # WebGL 2: flat colour, one hard step of light, black outlines, and every pixel snapped to the palette
 ├── cinema/      # plays the films
 ├── ui/          # HUD, dialogue, menus, map, garage, touch controls
 ├── audio/       # engine, sirens and effects made in the browser; music in layers

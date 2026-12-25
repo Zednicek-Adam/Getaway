@@ -258,16 +258,16 @@ def slag(rng, vr):
 def surfaces():
     deck = flat('wood', 3, 'planks')
     s = {
-        'old': dict(road=flat('ink', 2), street=flat('ink', 2, 'small', ('ink', 1)), sidewalk=flat('stone', 4, 'slabs'), lot=flat('stone', 3, 'big'),
-                    plaza=flat('stone', 3, 'check', ('stone', 2)), parking=flat('ink', 3), water=flat('navy', 2, gloss=2), grass=flat('leaf', 3, 'tufts', ('leaf', 4)),
+        'old': dict(road=flat('ink', 2), street=flat('ink', 2), sidewalk=flat('stone', 5, 'slabs', ('stone', 4)), lot=flat('stone', 4, 'big'),
+                    plaza=flat('stone', 4, 'check', ('stone', 3)), parking=flat('ink', 3), water=flat('navy', 2, gloss=2), grass=flat('leaf', 3, 'tufts', ('leaf', 4)),
                     path=flat('sand', 2, 'dots'), sand=flat('sand', 2, 'dots'), bridge=flat('stone', 3, 'slabs')),
-        'docks': dict(road=flat('ink', 2), street=flat('ink', 3, 'big'), sidewalk=flat('concrete', 3, 'big'), lot=flat('concrete', 2, 'big'),
+        'docks': dict(road=flat('ink', 2), street=flat('ink', 2), sidewalk=flat('concrete', 4, 'big', ('concrete', 3)), lot=flat('concrete', 3, 'big'),
                       plaza=flat('concrete', 3, 'check', ('teal', 3)), parking=flat('ink', 3), water=flat('cyan', 1, gloss=2), grass=flat('olive', 3, 'tufts', ('olive', 4)),
                       path=flat('concrete', 2, 'dots'), sand=flat('sand', 1, 'dots'), wood=flat('wood', 2, 'planks'), bridge=flat('navy', 2, 'plate')),
         'frost': dict(road=flat('navy', 1), street=flat('navy', 1), sidewalk=flat('ice', 4, 'slabs', ('ice', 3)), lot=flat('ice', 5),
                       plaza=flat('ice', 4, 'check', ('ice', 3)), parking=flat('navy', 2), water=flat('navy', 3, gloss=2), grass=flat('ice', 5, 'dots', ('ice', 4)),
                       path=flat('ice', 3), sand=flat('ice', 5), wood=deck, ice=flat('ice', 3, 'dots', ('ice', 5)), bridge=flat('wood', 2, 'posts')),
-        'foundry': dict(road=flat('ink', 1), street=flat('ink', 1), sidewalk=flat('concrete', 3, 'big'), lot=flat('stone', 2, 'big'),
+        'foundry': dict(road=flat('ink', 1), street=flat('ink', 1), sidewalk=flat('concrete', 4, 'big', ('concrete', 3)), lot=flat('stone', 3, 'big'),
                         plaza=flat('rust', 2, 'plate', ('rust', 1)), parking=flat('stone', 1), water=flat('olive', 0, gloss=2), grass=flat('olive', 1, 'tufts', ('olive', 2)),
                         path=flat('rust', 1, 'dots'), sand=flat('rust', 1, 'dots'), wood=flat('wood', 1, 'planks'), bridge=flat('rust', 2, 'plate')),
         'neon': dict(road=flat('ink', 1), street=flat('ink', 1), sidewalk=flat('purple', 3, 'slabs', ('purple', 2)), lot=flat('purple', 1, 'big', ('purple', 2)),
@@ -283,7 +283,7 @@ def surfaces():
                        plaza=flat('stone', 5, 'check', ('leaf', 4)), parking=flat('ink', 3), water=flat('teal', 2, gloss=2), grass=flat('leaf', 4, 'mown', ('leaf', 3)),
                        path=flat('sand', 4, 'dots'), sand=flat('sand', 4, 'dots'), wood=deck, bridge=flat('wood', 4, 'planks')),
         'downtown': dict(road=flat('ink', 1), street=flat('ink', 2), sidewalk=flat('concrete', 4, 'big', ('concrete', 3)), lot=flat('concrete', 2, 'big'),
-                         plaza=flat('navy', 2, 'check', ('navy', 3)), parking=flat('ink', 2), water=flat('navy', 2, gloss=2), grass=flat('leaf', 3, 'mown', ('leaf', 2)),
+                         plaza=flat('navy', 3, 'check', ('navy', 2)), parking=flat('ink', 2), water=flat('navy', 2, gloss=2), grass=flat('leaf', 3, 'mown', ('leaf', 2)),
                          path=flat('stone', 3, 'slabs'), sand=flat('sand', 2, 'dots'), wood=deck, bridge=flat('concrete', 2, 'plate')),
     }
     for d in s.values():
