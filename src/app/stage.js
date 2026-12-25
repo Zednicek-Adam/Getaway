@@ -6,7 +6,7 @@ export const COLD = [0.7, 0.92, 1], WARM = [1, 0.9, 0.7], TAIL = [1, 0.12, 0.08]
 const PLAYER_BEAM = [1, 0.93, 0.76];
 const BEACONS = new Set(['patrol', 'pursuit', 'riot', 'ambulance', 'firetruck', 'rook']);
 const FIX = new Set(['rook', 'patrol', 'pursuit', 'riot']);
-const BLANK_SPRITE = ['p1', 'p2', 'glow', 'tint', 'sort', 'shadow', 'flip', 'mains', 'z', 'box', 'mine', 'block'], BLANK_LIGHT = ['a', 'cone', 'soft', 'pair', 'shadow', 'halo'];
+const BLANK_SPRITE = ['p1', 'p2', 'glow', 'tint', 'sort', 'shadow', 'flip', 'mains', 'z', 'box', 'mine', 'block'], BLANK_LIGHT = ['a', 'cone', 'soft', 'pair', 'shadow', 'halo', 'sight'];
 const CAR_SHADOW = { w: 36, h: 22 }, PERSON_SHADOW = { w: 11, h: 6 }, LYING_SHADOW = { w: 20, h: 9 }, LYING = { l: 7, w: 3, h: 4 };
 
 const rgbCache = new Map();
@@ -53,7 +53,7 @@ export function createStage(art) {
             const [p1, p2] = paints(o);
             const on = o.lights !== false && !o.off;
             const glow = o.off ? (Math.random() < 0.08 ? 0.7 : 0.04) : on ? (o.brake ? 1.7 : 1.15) : beacon ? 1 : 0.05;
-            sprite({ atlas: 'vehicles', frame: f.frame, flip: f.flip, x: o.x, y: o.y, z, p1, p2, glow, shadow: CAR_SHADOW, sort: o.sort ?? 0, tint: o.wrecked ? [0.05, 0.05, 0.08, 0.5] : o.tint });
+            sprite({ atlas: 'vehicles', frame: f.frame, flip: f.flip, x: o.x, y: o.y, z, p1, p2, glow, shadow: CAR_SHADOW, mine: o.mine, sort: o.sort ?? 0, tint: o.wrecked ? [0.05, 0.05, 0.08, 0.5] : o.tint });
             const nose = spec.length / 2 - 2;
             if (on) {
                 const police = beacon || o.police;

@@ -7,6 +7,7 @@ import { REGIONS } from '../content/regions.js';
 import { h, icon, control, setText, toggle, replay } from './dom.js';
 import { clock } from './logic.js';
 import { itemIcon } from './items.js';
+import { createLockPanel } from './lock.js';
 
 const INK = ['#0d0f1e', '#171a30', '#232845', '#343b5e', '#4a5379', '#667195', '#8893b3', '#b0b9d0', '#d9dfeb', '#f7f8fb'];
 const GOLD = ['#5b3220', '#8d5020', '#c27d27', '#e9a936', '#ffcd5c', '#ffe79c', '#fff7da'];
@@ -92,9 +93,10 @@ export function createHud(root) {
     const promptFill = h('i');
     const prompt = h('div.prompt', null, control('act', { touch: null }), h('b', null, promptText, h('span.prompt-bar', null, promptFill)));
     const pops = h('div.pops', { 'aria-hidden': 'true' });
+    const lock = createLockPanel();
 
     const el = h('div.hud.off', null,
-        h('div.edge.edge-l'), h('div.edge.edge-r'), pops, prompt,
+        h('div.edge.edge-l'), h('div.edge.edge-r'), pops, prompt, lock.el,
         h('div.hud-job', null, objective, sub, meter), heat, purseBox,
         h('div.hud-car', null, h('div.hud-row', null, hearts, bags), h('div.hud-row', null, arm, nitro, pack)),
         miniBox);
@@ -222,6 +224,7 @@ export function createHud(root) {
             if ('map' in s && changed('map', !!s.map)) toggle(root, 'has-map', s.map);
             if ('region' in s && changed('region', s.region)) drawRing(s.region);
             if ('prompt' in s) setPrompt(s.prompt);
+            if ('lock' in s) { lock.set(s.lock); toggle(root, 'has-prompt', !!s.lock || !!s.prompt); }
         },
         // The wire shivers while it burns; the counter rolls. Twelve times a second
         tick(n) {

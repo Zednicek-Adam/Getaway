@@ -84,7 +84,7 @@ const inmate = (n) => `inmate_${n % 4}`;
 export const prison = {
     id: 'prison', name: 'Stonegate Prison', region: 'desert', walls: 'prison', floors: ['concrete', 'lino', 'concrete', 'tile', 'dirt'], look: 'ray_prison', face: Math.PI / 2, height: 320, music: 'prison',
     police: Infinity, noPolice: true, noPick: true, drill: false, innocent: true, remembers: true, noTally: true, noLeave: true, vehicle: 'bus', leave: 'Take the bus', plans: true,
-    lamp: { color: [0.85, 0.92, 1], intensity: 0.42, gap: 8 }, lampOn: { dirt: null }, doorLook: { locked: 'gate' },
+    tone: [0.85, 0.92, 1], doorLook: { locked: 'gate' },
     plan, things: things.map((r) => r.join('').trimEnd()),
     zones: {
         mine: [[1, 1, 4, 5]], hall: [[1, 6, 29, 4]], work: [[1, 11, 11, 5], [13, 11, 10, 5]], yard: [[1, 17, 29, 8], [24, 10, 6, 7]], canteen: [[31, 1, 14, 8]], staff: [[31, 10, 14, 15]], others: [[6, 1, 24, 5]], out: [[0, 26, W, 3]],
@@ -118,7 +118,7 @@ export const prison = {
     start(sim, emit, n) {
         sim.phase = DAY[n]; sim.phaseN = n; sim.clock = 0; sim.warned = false;
         const night = sim.phase.id === NIGHT, m = sim.memory;
-        sim.ambient = night ? [0.1, 0.11, 0.2] : sim.phase.id === 'dinner' ? [0.36, 0.28, 0.3] : [0.4, 0.4, 0.44];
+        sim.shade = night ? 0.55 : 1;
         sim.glow = night ? 0.22 : 1;
         const shift = night ? SHIFTS.night : SHIFTS.day;
         sim.guards.forEach((g, i) => { if (g.state === 'round' && shift[i]) sim.crew.path(g, shift[i].replace('O2', 'O')); });

@@ -1,4 +1,4 @@
-// The harbour branch: a camera on the hall, two men on their rounds, a real vault and more money than fits in one hand.
+// The harbour branch: a camera on the hall and a man behind it, two more on their rounds, a real vault and more money than fits in one hand.
 export const bank_docks = {
     id: 'bank_docks', name: 'Voss Bank, Harbour', region: 'docks', walls: 'brickw', floors: ['lino', 'carpet2', 'steel', 'concrete', 'pave'], police: 38, drillTime: 17,
     plan: [
@@ -28,7 +28,7 @@ export const bank_docks = {
     things: [
         '',
         ' RR CC H  ZZZ  ZZZ  YY  NN  F  YY',
-        '          B  B  B              H  ',
+        '    o     B  B  B              H  ',
         ' T              B    N  N   Y     ',
         ' O               $       N      M ',
         '                                  ',
@@ -49,14 +49,14 @@ export const bank_docks = {
         '                                  ',
         '                  0               ',
     ],
-    guards: [{ path: 'a:1 h g:1.5 b c' }, { path: 'i:1.5 e j:1.5 d:1 e' }],
+    guards: [{ path: 'a:1 h g:1.5 b c' }, { path: 'i:1.5 e j:1.5 d:1 e' }, { at: 'o', face: -Math.PI / 2, sweep: 0.12 }],
     goals: [
-        { text: 'Find a keycard', until: (s) => s.keys.has('red') || s.camerasOff, thing: 'keycard' },
-        { text: 'Loop the cameras', until: (s) => s.camerasOff || !!s.alarm || s.doors.some((d) => d.kind === 'vault' && (d.drill || d.open)), thing: 'console' },
+        { text: 'Find a keycard, or pick the lock', until: (s) => s.keys.has('red') || s.camerasOff || s.doors.some((d) => d.kind === 'locked' && d.unlocked), thing: 'keycard' },
+        { text: 'Switch off the cameras', until: (s) => s.camerasOff || !!s.alarm || s.doors.some((d) => d.kind === 'vault' && (d.drill || d.open)), thing: 'console' },
         { text: 'Set the drill on the vault', until: (s) => s.doors.some((d) => d.kind === 'vault' && d.drill), door: 'vault' },
         { text: 'Wait for the drill', until: (s) => s.doors.some((d) => d.kind === 'vault' && d.open > 0.5), door: 'vault' },
         { text: 'Carry the bags to the car', until: (s) => s.bags >= 2, thing: 'bag' },
         { text: 'Take the rest, or drive off', leave: true, until: () => false, exit: true },
     ],
-    tip: 'Knock out the guard by the door first, then loop the cameras from the office.',
+    tip: 'The man at the screens sits behind a locked door. Pick it, or find the card.',
 };

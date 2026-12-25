@@ -1,7 +1,7 @@
 // The Golden Voss. Nobody looks at a man in a waiter's jacket. The vault is real, what is in it is not.
 export const casino = {
     id: 'casino', name: 'The Golden Voss', region: 'neon', walls: 'velvet', floors: ['casino', 'carpet', 'steel', 'tile', 'pave'], police: 30, noPick: true, drill: false, noTally: true, casing: true, look: 'ray', music: 'neon',
-    lamp: { color: [1, 0.72, 0.5], intensity: 0.62 }, noLeave: false,
+    tone: [1, 0.72, 0.5], noLeave: false,
     zones: { staff: [[1, 1, 34, 11]] },
     plan: [
         '####################################',

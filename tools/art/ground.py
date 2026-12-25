@@ -38,22 +38,6 @@ def swatch(ramp, i, gloss=0.):
     return c
 
 
-def patches(c, rng, n, k, size=(5, 10), stretch=1.5):
-    """Broad quiet stains one step up or down: three overlapping ovals each."""
-    for _ in range(n):
-        x, y, r = rng.uniform(0, SW), rng.uniform(0, SW), rng.uniform(*size)
-        m = np.zeros((SW, SW), bool)
-        for _ in range(4):
-            m |= c.ell(x + rng.uniform(-r, r), y + rng.uniform(-r, r) * .6, r * rng.uniform(.6, 1) * stretch, r * rng.uniform(.4, .8))
-        c.shade(m, k)
-
-
-def flecks(c, rng, n, k, shapes=((2, 1), (1, 1), (3, 1))):
-    for _ in range(n):
-        w, h = shapes[rng.integers(len(shapes))]
-        c.shade(c.rect(rng.integers(SW), rng.integers(SW), w, h), k)
-
-
 def crack(c, rng, k=-1, length=18, at=None, wide=False):
     x, y = at if at else (rng.uniform(12, 44), rng.uniform(12, 44))
     a = rng.uniform(0, 6.28)
@@ -72,22 +56,40 @@ def crack(c, rng, k=-1, length=18, at=None, wide=False):
     return m
 
 
-def asphalt(rng, vr, ramp='asphalt', i=2, gloss=0., *_):
-    c = swatch(ramp, i, gloss)
-    flecks(c, vr, 9, 1)
-    flecks(c, vr, 7, -1)
-    return c
-
-
-def blot(c, rng, ramp, i, size=(3, 6), gloss=None):
-    x, y, r = rng.uniform(12, 52), rng.uniform(12, 52), rng.uniform(*size)
-    m = np.zeros((SW, SW), bool)
-    for _ in range(4):
-        m |= c.ell(x + rng.uniform(-r, r) * .8, y + rng.uniform(-r, r) * .6, r * rng.uniform(.5, 1), r * rng.uniform(.4, .8))
-    c.tint(m, ramp, i)
-    if gloss is not None:
-        c.gloss[m] = gloss
-    return m
+def flat(ramp, i, pattern=None, alt=None, gloss=0.):
+    """One flat colour and at most one quiet pattern on it. What stands on the ground is the picture, the ground is not."""
+    def draw(rng, vr):
+        c = swatch(ramp, i, gloss)
+        r, k = alt or (ramp, i - 1)
+        put = lambda m, dy=0: c.put(m, r, k, UP, 0)
+        if pattern == 'slabs':          # joints, every other row shifted
+            put((c.Y % 16 == 0) | (((c.X + 8 * ((c.Y // 16) % 2)) % 16 == 0)))
+        elif pattern == 'big':
+            put((c.Y % 32 == 0) | (c.X % 32 == 0))
+        elif pattern == 'check':
+            put((c.X // 16 + c.Y // 16) % 2 == 0)
+        elif pattern == 'small':
+            put((c.X // 8 + c.Y // 8) % 2 == 0)
+        elif pattern == 'mown':
+            put((c.X // 16) % 2 == 0)
+        elif pattern == 'planks':
+            put((c.Y % 8 == 0) | ((c.X == 20) & (c.Y // 8 % 2 == 0)) | ((c.X == 52) & (c.Y // 8 % 2 == 1)))
+        elif pattern == 'posts':
+            put((c.X % 8 == 0) | ((c.Y == 20) & (c.X // 8 % 2 == 0)) | ((c.Y == 52) & (c.X // 8 % 2 == 1)))
+        elif pattern == 'plate':
+            put((c.X % 32 == 0) | (c.Y % 32 == 0))
+            put(((c.X % 32 == 3) | (c.X % 32 == 29)) & ((c.Y % 32 == 3) | (c.Y % 32 == 29)))
+        elif pattern == 'waves':
+            put((c.Y + np.round(np.sin(c.X / 32 * np.pi) * 4)) % 32 < 14)
+        elif pattern == 'tufts':        # a few little v's, never two close together
+            for q in range(5):
+                x, y = (q * 27 + vr.integers(9)) % 58 + 2, q * 12 + vr.integers(7) + 2
+                put(c.rect(x, y, 1, 2) | c.rect(x + 3, y, 1, 2) | c.rect(x + 1, y + 2, 2, 1))
+        elif pattern == 'dots':
+            for q in range(5):
+                put(c.rect((q * 23 + vr.integers(11)) % 60 + 1, q * 12 + vr.integers(8) + 1, 2, 1))
+        return c
+    return draw
 
 
 def bevel(c, x, y, w, h, t=.28):
@@ -96,35 +98,6 @@ def bevel(c, x, y, w, h, t=.28):
     c.tilt(c.rect(x, y + h - 1, w, 1), 0, t)
     c.tilt(c.rect(x, y, 1, h), -t, 0)
     c.tilt(c.rect(x + w - 1, y, 1, h), t, 0)
-
-
-def cobbles(rng, vr, ramp='stone', i=2, row=8, wide=(6, 10), gloss=.3, moss=0, alt=None, odd=.22):
-    c = swatch(ramp, i - 1, gloss * .5)
-    for ry in range(0, SW, row):
-        x = int(rng.integers(0, 6))
-        end = x + SW
-        while x < end:
-            w = int(rng.integers(wide[0], wide[1] + 1))
-            if end - x - w < wide[0]:
-                w = end - x
-            m = c.rect(x, ry, w - 1, row - 1)
-            q = vr.random() if x + w <= SW else 1
-            k = i + (1 if q < odd else 0)
-            rr = ramp
-            if alt and x + w <= SW and vr.random() < alt[2]:
-                rr, k = alt[0], alt[1]
-            c.put(m, rr, k, UP, 0, gloss)
-            for cx, cy in ((x, ry), (x + w - 2, ry), (x, ry + row - 2), (x + w - 2, ry + row - 2)):
-                c.shade(c.rect(cx, cy, 1, 1), -1)
-            bevel(c, x, ry, w - 1, row - 1, .32)
-            if q > .8 and w > 6 and x + w <= SW:
-                c.shade(c.rect(x + 2, ry + 2, 2, 1), 1)
-            x += w
-    for _ in range(moss):
-        x, y = vr.integers(8, 50), vr.integers(1, 7) * row - 1
-        for k in range(3):
-            c.put(c.rect(x + k * 3, y + (k % 2), vr.integers(2, 5), 1), 'leaf', 2, UP, 0, 0)
-    return c
 
 
 def slabs(rng, vr, ramp='stone', i=3, w=16, h=16, shift=8, gloss=.05, odd=.18, cracks=1, joint=-1, chips=2, alt=None):
@@ -190,29 +163,6 @@ def sand(rng, vr, ramp='sand', i=3, ripples=9, pebbles=2, dunes=2):
         c.shade(c.rect(x, y + 1, 3, 1), -1)
         c.shade(c.rect(x, y + 2, 3, 1), -1)
         bevel(c, x, y, 3, 2, .4)
-    return c
-
-
-def snow(rng, vr, i=4, drifts=5, tufts=0, tracks=0):
-    c = swatch('ice', i, .1)
-    for _ in range(drifts):
-        r = vr.uniform(6, 12)
-        x, y = vr.uniform(r * 1.6, SW - r * 1.6), vr.uniform(9, SW - 9)
-        m = c.ell(x, y, r * 1.6, r * .7)
-        c.shade(m & ~c.ell(x, y - 2, r * 1.7, r * .7), -1)
-        c.tilt(m & ~c.ell(x, y - 3, r * 1.7, r * .7), 0, .35)
-        c.shade(m & ~c.ell(x, y + 2, r * 1.7, r * .7), 1)
-        c.tilt(m & ~c.ell(x, y + 3, r * 1.7, r * .7), 0, -.3)
-    for _ in range(3):
-        c.shade(c.rect(rng.integers(SW), rng.integers(SW), 2, 1), 1)
-    for _ in range(tufts):
-        x, y = vr.integers(4, 58), vr.integers(4, 58)
-        c.put(c.rect(x, y, 1, 3) | c.rect(x + 2, y - 1, 1, 4) | c.rect(x + 4, y + 1, 1, 2), 'olive', 3, UP, 0)
-    for _ in range(tracks):
-        x, y = vr.integers(6, 40), vr.integers(6, 40)
-        for k in range(4):
-            c.shade(c.rect(x + k * 5, y + k * 4 + (k % 2) * 3, 2, 3), -1)
-            c.tilt(c.rect(x + k * 5, y + k * 4 + (k % 2) * 3, 2, 1), 0, .4)
     return c
 
 
@@ -303,246 +253,44 @@ def slag(rng, vr):
     return c
 
 
-def steel(rng, vr, ramp='concrete', i=2, plate=32):
-    """Riveted floor plates with raised lozenges."""
-    c = slabs(rng, vr, ramp, i, plate, plate, 0, .4, .3, 0, -2, 0)
-    for y in range(0, SW, 8):
-        for x in range(0, SW, 8):
-            k = (x // 8 + y // 8) % 2
-            m = c.rect(x + 3, y + 3, 3, 1) if k else c.rect(x + 4, y + 2, 1, 3)
-            c.shade(m, 1)
-            c.tilt(m, -.3 if k else 0, 0 if k else -.3)
-    for y in range(0, SW, plate):
-        for x in range(0, SW, plate):
-            for dx, dy in ((2, 2), (plate - 3, 2), (2, plate - 3), (plate - 3, plate - 3)):
-                c.shade(c.rect(x + dx, y + dy, 2, 2), 2)
-                c.shade(c.rect(x + dx, y + dy + 1, 2, 1), -1)
-    return c
-
-
-def plaza_old(rng, vr):
-    """Fan-laid setts: the smart square of an old city."""
-    c = swatch('stone', 2, .3)
-    for r in range(9):
-        for q in range(5):
-            cx = q * 16 + (8 if r % 2 else 0)
-            cy = r * 8 + 8
-            for k, rad in enumerate((8.6, 5.4, 2.4)):
-                m = c.ell(cx, cy, rad, rad) & c.rect(0 if cx > 20 and cx < 50 else -30, cy - 9, 200, 9)
-                ring = m & ~c.ell(cx, cy, rad - 1.1, rad - 1.1)
-                c.put(m, 'stone', 3 + (k == 2), UP, 0, .3)
-                c.shade(ring, -1)
-                c.tilt(ring, 0, -.3)
-    return c
-
-
-def plaza_neon(rng, vr):
-    """Casino paving: big glossy diamonds inside a gold line."""
-    c = swatch('purple', 1, .55)
-    d = lambda cx, cy, r: (np.abs((c.X - cx + 32) % 64 - 32) + np.abs((c.Y - cy + 32) % 64 - 32)) < r
-    for cx, cy in ((0, 0), (32, 32), (32, 0), (0, 32)):
-        big = (cx == cy)
-        c.put(d(cx, cy, 15), 'pink' if big else 'navy', 1 if big else 2, UP, 0, .55)
-        c.put(d(cx, cy, 13), 'purple', 2, UP, 0, .55)
-        c.put(d(cx, cy, 6), 'pink' if big else 'cyan', 2 if big else 1, UP, 0, .55)
-        ring = d(cx, cy, 17) & ~d(cx, cy, 16)
-        c.put(ring, 'gold', 1, UP, 0, .6)
-    return c
-
-
-def plaza_beach(rng, vr):
-    """Black and cream waves, like the promenade in Rio, but in coral."""
-    c = swatch('sand', 4, .1)
-    wave = np.sin(c.X / 32 * np.pi) * 5
-    band = ((c.Y + wave) % 32)
-    c.put(band < 14, 'coral', 3, UP, 0, .1)
-    c.shade((band >= 14) & (band < 15.2), -1)
-    c.shade((band >= 31), -1)
-    g = (c.X % 8 == 0) | (c.Y % 8 == 0)
-    c.tilt(g, .15, .15)
-    return c
-
-
-def plaza_downtown(rng, vr):
-    c = slabs(rng, vr, 'concrete', 3, 32, 32, 0, .35, 0, 0, -1, 0)
-    for x, y in ((0, 0), (32, 32)):
-        m = c.rect(x + 1, y + 1, 31, 31)
-        c.shade(m, 1)
-        c.shade(c.rect(x + 1, y + 1, 31, 1), 0)
-    for x, y in ((0, 32), (32, 0)):
-        c.put(c.rect(x + 11, y + 11, 11, 11), 'navy', 3, UP, 0, .5)
-        c.seam(c.rect(x + 11, y + 11, 11, 11), -1)
-    return c
-
-
-def plaza_garden(rng, vr):
-    c = slabs(rng, vr, 'stone', 4, 16, 16, 0, .1, .12, 0, -1, 0)
-    for x in range(0, SW, 16):
-        c.put(c.rect(x, 0, 1, SW), 'leaf', 2, UP, 0)
-        c.put(c.rect(0, x, SW, 1), 'leaf', 2, UP, 0)
-        c.put(c.rect(x, x, 3, 1), 'leaf', 3, UP, 0)
-        c.put(c.rect(x + 5, (x + 32) % 64, 2, 2), 'leaf', 3, UP, 0)
-    return c
-
-
-# What each region's surfaces are. Every entry: function(rng for the structure, rng for this variant)
+# What each region's ground is made of. Roads are nearly black everywhere, so the streets read as one dark maze;
+# pavements are pale; what lies inside a block is the region's own colour.
 def surfaces():
-    s = {}
-    lawn = lambda r, v: grass(r, v, 'leaf', 2, 12, flowers=('sand', 5, 1))
-    deck = lambda r, v: planks(r, v, 'wood', 3)
-    s['old'] = dict(
-        road=lambda r, v: asphalt(r, v, 'asphalt', 2, .12, 2, 1, 1),
-        street=lambda r, v: cobbles(r, v, 'stone', 1, moss=1),
-        sidewalk=lambda r, v: slabs(r, v, 'stone', 4, 16, 16, 8, .15, .2, 1),
-        lot=lambda r, v: cobbles(r, v, 'stone', 3, 16, (12, 20), .12, moss=1, odd=.12),
-        plaza=plaza_old,
-        parking=lambda r, v: asphalt(r, v, 'asphalt', 2, .1, 2, 1, 1),
-        water=lambda r, v: water(r, v, 'navy', 1),
-        grass=lawn, path=lambda r, v: gravel(r, v, 'sand', 1, 18), wood=deck,
-        sand=lambda r, v: sand(r, v, 'sand', 2),
-        bridge=lambda r, v: cobbles(r, v, 'stone', 3, 8, (10, 14), .25))
-    s['docks'] = dict(
-        road=lambda r, v: asphalt(r, v, 'asphalt', 2, .4, 2, 1, 1),
-        street=lambda r, v: slabs(r, v, 'concrete', 1, 32, 32, 0, .4, .12, 1, -1, 1),
-        sidewalk=lambda r, v: slabs(r, v, 'concrete', 3, 32, 16, 16, .3, .25, 1),
-        lot=lambda r, v: slabs(r, v, 'concrete', 2, 32, 32, 0, .35, .2, 1, -1, 2),
-        plaza=lambda r, v: slabs(r, v, 'concrete', 3, 16, 16, 0, .1, .3, 0, alt=('teal', 3, .16)),
-        parking=lambda r, v: asphalt(r, v, 'asphalt', 3, .3, 2, 1, 1),
-        water=lambda r, v: water(r, v, 'cyan', 0, 10),
-        grass=lambda r, v: grass(r, v, 'olive', 2, 12), path=lambda r, v: gravel(r, v, 'concrete', 2, 20),
-        wood=lambda r, v: planks(r, v, 'wood', 2, gloss=.3),
-        sand=lambda r, v: sand(r, v, 'sand', 1),
-        bridge=lambda r, v: steel(r, v, 'navy', 2, 32))
-    s['frost'] = dict(
-        road=lambda r, v: snowed(asphalt(r, v, 'asphalt', 2, .25), v, 1),
-        street=lambda r, v: snowed(asphalt(r, v, 'asphalt', 2, .2), v, 2),
-        sidewalk=lambda r, v: snowed(slabs(r, v, 'stone', 4, 16, 16, 8, .1, .2, 0), v, 6),
-        lot=lambda r, v: snow(r, v, 4, 2, 0, 1),
-        plaza=lambda r, v: snowed(cobbles(r, v, 'stone', 3, 8, (8, 12), .2), v, 4),
-        parking=lambda r, v: ploughed(r, v),
-        water=lambda r, v: water(r, v, 'navy', 1),
-        grass=lambda r, v: snow(r, v, 4, 2, 3), path=lambda r, v: snow(r, v, 3, 2, 0, 2),
-        ice=ice, wood=lambda r, v: snowed(planks(r, v, 'wood', 3), v, 3),
-        sand=lambda r, v: snow(r, v, 4),
-        bridge=lambda r, v: snowed(planks(r, v, 'wood', 2, vertical=True), v, 3))
-    s['foundry'] = dict(
-        road=lambda r, v: asphalt(r, v, 'asphalt', 2, .1),
-        street=lambda r, v: slabs(r, v, 'concrete', 1, 32, 32, 0, .1, .3, 2, -1, 2),
-        sidewalk=lambda r, v: slabs(r, v, 'concrete', 2, 32, 16, 16, .1, .3, 1),
-        lot=lambda r, v: slabs(r, v, 'concrete', 1, 32, 32, 0, .1, .25, 1, -1, 1),
-        plaza=lambda r, v: steel(r, v),
-        parking=lambda r, v: asphalt(r, v, 'asphalt', 2, .1, 2, 1, 1),
-        water=lambda r, v: water(r, v, 'olive', 0),
-        grass=lambda r, v: grass(r, v, 'olive', 1, 12), path=lambda r, v: gravel(r, v, 'rust', 1, 22, ('concrete', 2)),
-        slag=slag, wood=lambda r, v: planks(r, v, 'wood', 1),
-        sand=lambda r, v: gravel(r, v, 'rust', 1, 20),
-        bridge=lambda r, v: steel(r, v, 'rust', 2))
-    s['neon'] = dict(
-        road=lambda r, v: asphalt(r, v, 'ink', 2, .5, 2, 1, 0),
-        street=lambda r, v: asphalt(r, v, 'ink', 3, .5, 2, 1, 1),
-        sidewalk=lambda r, v: slabs(r, v, 'purple', 2, 16, 16, 0, .4, .12, 0),
-        lot=lambda r, v: asphalt(r, v, 'ink', 3, .4, 3, 1, 1),
-        plaza=plaza_neon,
-        parking=lambda r, v: asphalt(r, v, 'ink', 2, .5, 1, 1, 0),
-        water=lambda r, v: water(r, v, 'cyan', 1),
-        grass=lambda r, v: grass(r, v, 'teal', 2, 12), path=lambda r, v: slabs(r, v, 'navy', 2, 16, 16, 8, .4),
-        wood=deck, sand=lambda r, v: sand(r, v, 'sand', 2),
-        bridge=lambda r, v: steel(r, v, 'purple', 2))
-    s['beach'] = dict(
-        road=lambda r, v: sanded(asphalt(r, v, 'asphalt', 2, 0, 2, 1, 1), v, 1),
-        street=lambda r, v: sanded(asphalt(r, v, 'asphalt', 3, 0, 2, 0, 1), v, 1),
-        sidewalk=lambda r, v: slabs(r, v, 'sand', 4, 16, 16, 0, .05, 0, 0, alt=('coral', 4, .3)),
-        lot=lambda r, v: sand(r, v, 'sand', 3),
-        plaza=plaza_beach,
-        parking=lambda r, v: sanded(asphalt(r, v, 'stone', 2, 0, 2, 0, 1), v, 2),
-        water=lambda r, v: water(r, v, 'cyan', 2),
-        grass=lambda r, v: grass(r, v, 'leaf', 3, 12, flowers=('pink', 5, 2)), path=lambda r, v: sand(r, v, 'sand', 2, 5, 3),
-        wood=lambda r, v: planks(r, v, 'wood', 4),
-        sand=lambda r, v: sand(r, v, 'sand', 4),
-        bridge=lambda r, v: planks(r, v, 'wood', 3))
-    s['desert'] = dict(
-        road=lambda r, v: sanded(asphalt(r, v, 'asphalt', 2, 0, 3, 1, 3), v, 1, 'rust', 2),
-        street=lambda r, v: sanded(asphalt(r, v, 'asphalt', 3, 0, 2, 1, 1), v, 2, 'rust', 2),
-        sidewalk=lambda r, v: slabs(r, v, 'sand', 2, 16, 16, 8, 0, .25, 2),
-        lot=lambda r, v: sand(r, v, 'rust', 3, 7, 2),
-        plaza=lambda r, v: slabs(r, v, 'brick', 4, 16, 16, 0, 0, .3, 1),
-        parking=lambda r, v: gravel(r, v, 'sand', 1, 18),
-        water=lambda r, v: water(r, v, 'cyan', 1),
-        grass=lambda r, v: grass(r, v, 'olive', 3, 14), path=lambda r, v: gravel(r, v, 'sand', 2, 18, ('stone', 3)),
-        wood=lambda r, v: planks(r, v, 'wood', 3),
-        sand=lambda r, v: sand(r, v, 'rust', 4, 10, 1),
-        bridge=lambda r, v: planks(r, v, 'wood', 2, vertical=True))
-    s['garden'] = dict(
-        road=lambda r, v: asphalt(r, v, 'asphalt', 2, .15, 2, 0, 0),
-        street=lambda r, v: gravel(r, v, 'sand', 2, 24, patchy=1),
-        sidewalk=lambda r, v: slabs(r, v, 'stone', 5, 16, 16, 8, .1, .15, 0),
-        lot=lambda r, v: grass(r, v, 'leaf', 3, 10),
-        plaza=plaza_garden,
-        parking=lambda r, v: gravel(r, v, 'stone', 3, 20),
-        water=lambda r, v: water(r, v, 'teal', 1),
-        grass=lambda r, v: grass(r, v, 'leaf', 3, 7, stripes=True), path=lambda r, v: gravel(r, v, 'sand', 3, 22, patchy=1),
-        wood=deck, sand=lambda r, v: sand(r, v, 'sand', 3),
-        bridge=lambda r, v: planks(r, v, 'wood', 4))
-    s['downtown'] = dict(
-        road=lambda r, v: asphalt(r, v, 'asphalt', 2, .3, 1, 1, 0),
-        street=lambda r, v: asphalt(r, v, 'asphalt', 3, .25, 2, 1, 1),
-        sidewalk=lambda r, v: slabs(r, v, 'concrete', 4, 32, 16, 16, .3, .2, 0),
-        lot=lambda r, v: slabs(r, v, 'concrete', 3, 32, 32, 0, .2, .2, 1),
-        plaza=plaza_downtown,
-        parking=lambda r, v: asphalt(r, v, 'asphalt', 3, .2, 1, 1, 0),
-        water=lambda r, v: water(r, v, 'navy', 1),
-        grass=lambda r, v: grass(r, v, 'leaf', 2, 8, stripes=True), path=lambda r, v: slabs(r, v, 'stone', 3, 16, 16, 8, .2),
-        wood=deck, sand=lambda r, v: sand(r, v, 'sand', 2),
-        bridge=lambda r, v: steel(r, v, 'concrete', 2))
-    for reg, d in s.items():
-        d.setdefault('ice', ice)
-        d.setdefault('slag', slag)
+    deck = flat('wood', 3, 'planks')
+    s = {
+        'old': dict(road=flat('ink', 2), street=flat('ink', 2, 'small', ('ink', 1)), sidewalk=flat('stone', 4, 'slabs'), lot=flat('stone', 3, 'big'),
+                    plaza=flat('stone', 3, 'check', ('stone', 2)), parking=flat('ink', 3), water=flat('navy', 2, gloss=2), grass=flat('leaf', 3, 'tufts', ('leaf', 4)),
+                    path=flat('sand', 2, 'dots'), sand=flat('sand', 2, 'dots'), bridge=flat('stone', 3, 'slabs')),
+        'docks': dict(road=flat('ink', 2), street=flat('ink', 3, 'big'), sidewalk=flat('concrete', 3, 'big'), lot=flat('concrete', 2, 'big'),
+                      plaza=flat('concrete', 3, 'check', ('teal', 3)), parking=flat('ink', 3), water=flat('cyan', 1, gloss=2), grass=flat('olive', 3, 'tufts', ('olive', 4)),
+                      path=flat('concrete', 2, 'dots'), sand=flat('sand', 1, 'dots'), wood=flat('wood', 2, 'planks'), bridge=flat('navy', 2, 'plate')),
+        'frost': dict(road=flat('navy', 1), street=flat('navy', 1), sidewalk=flat('ice', 4, 'slabs', ('ice', 3)), lot=flat('ice', 5),
+                      plaza=flat('ice', 4, 'check', ('ice', 3)), parking=flat('navy', 2), water=flat('navy', 3, gloss=2), grass=flat('ice', 5, 'dots', ('ice', 4)),
+                      path=flat('ice', 3), sand=flat('ice', 5), wood=deck, ice=flat('ice', 3, 'dots', ('ice', 5)), bridge=flat('wood', 2, 'posts')),
+        'foundry': dict(road=flat('ink', 1), street=flat('ink', 1), sidewalk=flat('concrete', 3, 'big'), lot=flat('stone', 2, 'big'),
+                        plaza=flat('rust', 2, 'plate', ('rust', 1)), parking=flat('stone', 1), water=flat('olive', 0, gloss=2), grass=flat('olive', 1, 'tufts', ('olive', 2)),
+                        path=flat('rust', 1, 'dots'), sand=flat('rust', 1, 'dots'), wood=flat('wood', 1, 'planks'), bridge=flat('rust', 2, 'plate')),
+        'neon': dict(road=flat('ink', 1), street=flat('ink', 1), sidewalk=flat('purple', 3, 'slabs', ('purple', 2)), lot=flat('purple', 1, 'big', ('purple', 2)),
+                     plaza=flat('purple', 2, 'check', ('pink', 1)), parking=flat('ink', 2), water=flat('cyan', 2, gloss=2), grass=flat('teal', 2, 'tufts', ('teal', 3)),
+                     path=flat('navy', 2, 'slabs'), sand=flat('sand', 2, 'dots'), wood=deck, bridge=flat('purple', 2, 'plate')),
+        'beach': dict(road=flat('navy', 1), street=flat('navy', 1), sidewalk=flat('sand', 5, 'slabs', ('sand', 4)), lot=flat('sand', 4, 'dots', ('sand', 3)),
+                      plaza=flat('sand', 5, 'waves', ('coral', 4)), parking=flat('navy', 2), water=flat('cyan', 3, gloss=2), grass=flat('leaf', 4, 'tufts', ('leaf', 5)),
+                      path=flat('sand', 3, 'dots'), sand=flat('sand', 5, 'dots', ('sand', 4)), wood=flat('wood', 4, 'planks'), bridge=flat('wood', 3, 'planks')),
+        'desert': dict(road=flat('ink', 1), street=flat('ink', 1), sidewalk=flat('sand', 3, 'slabs', ('sand', 2)), lot=flat('rust', 4, 'dots', ('rust', 3)),
+                       plaza=flat('brick', 4, 'check', ('brick', 3)), parking=flat('stone', 1), water=flat('cyan', 2, gloss=2), grass=flat('olive', 4, 'tufts', ('olive', 2)),
+                       path=flat('sand', 2, 'dots'), sand=flat('rust', 5, 'dots', ('rust', 4)), wood=deck, bridge=flat('wood', 2, 'posts')),
+        'garden': dict(road=flat('ink', 2), street=flat('ink', 2), sidewalk=flat('stone', 5, 'slabs', ('stone', 4)), lot=flat('leaf', 3, 'tufts', ('leaf', 4)),
+                       plaza=flat('stone', 5, 'check', ('leaf', 4)), parking=flat('ink', 3), water=flat('teal', 2, gloss=2), grass=flat('leaf', 4, 'mown', ('leaf', 3)),
+                       path=flat('sand', 4, 'dots'), sand=flat('sand', 4, 'dots'), wood=deck, bridge=flat('wood', 4, 'planks')),
+        'downtown': dict(road=flat('ink', 1), street=flat('ink', 2), sidewalk=flat('concrete', 4, 'big', ('concrete', 3)), lot=flat('concrete', 2, 'big'),
+                         plaza=flat('navy', 2, 'check', ('navy', 3)), parking=flat('ink', 2), water=flat('navy', 2, gloss=2), grass=flat('leaf', 3, 'mown', ('leaf', 2)),
+                         path=flat('stone', 3, 'slabs'), sand=flat('sand', 2, 'dots'), wood=deck, bridge=flat('concrete', 2, 'plate')),
+    }
+    for d in s.values():
+        d.setdefault('wood', deck)
+        d.setdefault('ice', flat('ice', 3, 'dots', ('ice', 5)))
+        d['slag'] = slag
     return s
-
-
-def stained(c, rng, ramp, i, n=1, gloss=None):
-    for _ in range(n):
-        blot(c, rng, ramp, i, gloss=gloss)
-    return c
-
-
-def snowed(c, rng, n):
-    """Patches of snow lying on something."""
-    for _ in range(n):
-        x, y, r = rng.uniform(14, SW - 14), rng.uniform(6, SW - 6), rng.uniform(2.5, 5.5)
-        m = np.zeros((SW, SW), bool)
-        for _ in range(3):
-            m |= c.ell(x + rng.uniform(-r, r), y + rng.uniform(-r, r) * .4, r * 1.3, r * .6)
-        c.put(m, 'ice', 4, UP, 0, .1)
-        low = m & ~np.roll(m, -1, 0)
-        c.shade(low, -1)
-        c.tilt(low, 0, .45)
-        c.tilt(m & ~np.roll(m, 1, 0), 0, -.4)
-    return c
-
-
-def ploughed(rng, vr):
-    c = swatch('ice', 3, .2)
-    for _ in range(6):
-        n = vr.integers(8, 22)
-        x, y = vr.uniform(0, SW - n), vr.integers(1, SW - 2)
-        c.shade(c.rect(x, y, n, 1), 1)
-        c.tilt(c.rect(x, y, n, 1), 0, -.4)
-        c.tilt(c.rect(x, y + 1, n, 1), 0, .3)
-    blot(c, vr, 'asphalt', 4, (2, 4))
-    return c
-
-
-def sanded(c, rng, n, ramp='sand', i=3):
-    for _ in range(n):
-        x, y, r = rng.uniform(14, SW - 14), rng.uniform(6, SW - 6), rng.uniform(3, 6)
-        m = np.zeros((SW, SW), bool)
-        for _ in range(3):
-            m |= c.ell(x + rng.uniform(-r, r) * 1.6, y + rng.uniform(-r, r) * .4, r * 1.6, r * .45)
-        c.put(m, ramp, i, UP, 0, 0)
-        c.shade(m & ~np.roll(m, -1, 0), -1)
-        c.tilt(m & ~np.roll(m, -1, 0), 0, .3)
-    return c
 
 
 # --- edges ------------------------------------------------------------------------------------------------------------
@@ -1024,136 +772,6 @@ def d_leaves(reg, v=0):
     return c
 
 
-def puddle(reg, size, seed):
-    n = 16 * size
-    c = Can(n, n, 0, 0)
-    rng = np.random.default_rng(seed)
-    m = np.zeros((n, n), bool)
-    r = n * .22
-    for _ in range(5):
-        m |= c.ell(n / 2 + rng.uniform(-r, r), n / 2 + rng.uniform(-r, r) * .8, r * rng.uniform(.7, 1.1), r * rng.uniform(.45, .7))
-    ramp, i = {'neon': ('navy', 1), 'foundry': ('ink', 1), 'old': ('navy', 1), 'docks': ('cyan', 0), 'garden': ('teal', 1)}.get(reg, ('navy', 1))
-    c.put(m, ramp, i, UP, 0, .9)
-    far = m & ~np.roll(m, 1, 0)
-    c.put(far, ramp, i + 1, (0, .3, 1), 0, .5)
-    if size > 1:
-        x, y = n / 2 - 4, n / 2
-        c.put(c.rect(x, y, 7, 1) & m, ramp, i + 2, UP, 0, .9)
-        c.put(c.rect(x + 5, y + 2, 4, 1) & m, ramp, i + 1, UP, 0, .9)
-    return c
-
-
-def d_tyre(reg, vertical):
-    c = tile()
-    rr, ri, rg = ROADCOL[reg]['road']
-    m = c.rect(0, 3, 16, 2) | c.rect(0, 11, 16, 2)
-    c.put(m, rr, max(0, ri - 1), UP, 0, rg + .1)
-    return turned(c) if vertical else c
-
-
-def d_crack(reg, v, col):
-    c = tile()
-    rng = np.random.default_rng(70 + v)
-    x, y, a = 3 + v * 3, 1, 1.2 + v * .3
-    pts = [(x, y)]
-    for _ in range(4):
-        a += rng.uniform(-.7, .7)
-        x, y = np.clip(x + np.cos(a) * 4, 1, 14), np.clip(y + abs(np.sin(a)) * 4, 1, 14)
-        pts.append((x, y))
-    m = c.line(pts) | c.line([pts[2], (np.clip(pts[2][0] + 5, 0, 14), pts[2][1] + 2)])
-    c.put(m, col[0], max(0, col[1] - 2), (0, .4, 1), 0)
-    return c
-
-
-def blob(w, h, seed, fat=.8):
-    """One lumpy patch that fills most of w x h pixels."""
-    c = Can(w, h, 0, 0)
-    rng = np.random.default_rng(seed)
-    m = np.zeros((h, w), bool)
-    for _ in range(6):
-        rx, ry = w * rng.uniform(.18, .3), h * rng.uniform(.16, .3)
-        m |= c.ell(rng.uniform(rx + 1, w - rx - 1), rng.uniform(ry + 1, h - ry - 1), rx, ry * fat)
-    m |= c.ell(w / 2, h / 2, w * .3, h * .22)
-    return c, m
-
-
-def spots(reg, name, base):
-    """Quiet variety for a plain surface, scattered by the game so nothing lines up: {suffix: Can}."""
-    out = {}
-    ramp, i, gloss = base
-    kind = LOOSE.get((reg, name))
-    if kind is None:
-        return out
-    for v, (w, h) in enumerate(((48, 32), (32, 16), (32, 32), (16, 16))):
-        c, m = blob(w, h, 300 + v * 7 + len(name))
-        rng = np.random.default_rng(v + 5)
-        if kind == 'asphalt':
-            if v in (0, 1):
-                c.put(m, ramp, i + 1, UP, 0, gloss)
-            else:
-                m = c.rrect(1, 2, w - 3, h - 5, 1)
-                c.put(m, ramp, max(1, i - 1), UP, 0, gloss)
-                c.seam(m, -1)
-                for _ in range(w // 8):
-                    c.shade(c.rect(rng.integers(3, w - 5), rng.integers(4, h - 5), 2, 1), 1)
-        elif kind == 'grass':
-            c.put(m, ramp, i + (1 if v % 2 else -1), UP, 0)
-            for _ in range(w * h // 90):
-                x, y = rng.integers(1, w - 4), rng.integers(1, h - 4)
-                q = c.rect(x, y, 1, 2) | c.rect(x + 2, y, 1, 2) | c.rect(x + 1, y + 1, 1, 1)
-                c.put(q & m, ramp, i + (2 if v % 2 else 0), (0, -.3, 1), 0)
-            low = m & ~np.roll(m, -1, 0)
-            c.shade(low, -1)
-            if v == 3:
-                for x, y in ((3, 4), (9, 3), (6, 9), (12, 9)):
-                    f = ('pink', 5) if reg in ('beach', 'neon') else ('sand', 5) if reg != 'garden' else ('purple', 5)
-                    c.put(c.rect(x, y, 2, 2), *f, UP, 0)
-                    c.put(c.rect(x, y + 2, 2, 1), ramp, max(0, i - 1), UP, 0)
-        elif kind == 'sand':
-            c.put(m, ramp, i + 1, UP, 0)
-            up = m & ~np.roll(m, 1, 0)
-            low = m & ~np.roll(m, -1, 0)
-            c.tilt(up, 0, -.35)
-            c.put(low, ramp, i - 1, (0, .4, 1), 0)
-        elif kind == 'snow':
-            c.put(m, 'ice', i + 1, UP, 0, .1)
-            c.tilt(m & ~np.roll(m, 1, 0), 0, -.4)
-            c.put(m & ~np.roll(m, -1, 0), 'ice', i - 1, (0, .5, 1), 0)
-        elif kind == 'water':
-            c.put(m, ramp, max(0, i - 1) if i else 1, UP, 0, 2)
-        out[f'{name}_spot{v}'] = c
-    return out
-
-
-def stain(reg, v):
-    """Oil or rust on a yard."""
-    w, h = ((32, 16), (16, 16), (32, 32))[v]
-    c, m = blob(w, h, 900 + v)
-    if reg == 'docks' or v == 1:
-        c.put(m, 'rust', 1, UP, 0, .1)
-        ring = m & ~(np.roll(m, 2, 0) & np.roll(m, -2, 0) & np.roll(m, 2, 1) & np.roll(m, -2, 1))
-        c.put(ring, 'rust', 2, UP, 0, .1)
-    else:
-        c.put(m, 'ink', 1, UP, 0, .85)
-        c.put(m & ~np.roll(m, 1, 0), 'ink', 2, (0, -.3, 1), 0, .6)
-        c.put(c.rect(w // 2 - 3, h // 2, 5, 1) & m, 'purple', 3, UP, 0, .85)
-        c.put(c.rect(w // 2 - 1, h // 2 + 1, 5, 1) & m, 'teal', 3, UP, 0, .85)
-    return c
-
-
-LOOSE = {}
-for _r in ('old', 'docks', 'foundry', 'neon', 'beach', 'desert', 'garden', 'downtown', 'frost'):
-    LOOSE[_r, 'road'] = 'asphalt'
-    LOOSE[_r, 'grass'] = 'grass' if _r != 'frost' else 'snow'
-    LOOSE[_r, 'sand'] = 'sand' if _r != 'frost' else 'snow'
-    LOOSE[_r, 'path'] = 'sand'
-    if _r not in ('frost', 'garden', 'desert'):
-        LOOSE[_r, 'parking'] = 'asphalt'
-LOOSE.update({('neon', 'street'): 'asphalt', ('downtown', 'street'): 'asphalt', ('beach', 'street'): 'asphalt', ('desert', 'street'): 'sand', ('garden', 'street'): 'sand',
-              ('neon', 'lot'): 'asphalt', ('frost', 'lot'): 'snow', ('beach', 'lot'): 'sand', ('desert', 'lot'): 'sand', ('garden', 'lot'): 'grass',
-              ('frost', 'path'): 'snow', ('garden', 'grass'): None, ('downtown', 'grass'): None, ('neon', 'path'): None, ('downtown', 'path'): None})
-
-
 def paint_text(c, x, y, s, ramp, i, scale=1):
     c.text(x, y, s, ramp, i, UP, None, True, FONT3, 1, scale)
 
@@ -1234,18 +852,18 @@ def d_painted(reg):
 
 # --- put it all together -----------------------------------------------------------------------------------------------
 
-WATERCOL = {'old': ('navy', 1), 'docks': ('cyan', 0), 'frost': ('navy', 1), 'foundry': ('olive', 0), 'neon': ('cyan', 1),
-            'beach': ('cyan', 2), 'desert': ('cyan', 1), 'garden': ('teal', 1), 'downtown': ('navy', 1)}
+WATERCOL = {'old': ('navy', 2), 'docks': ('cyan', 1), 'frost': ('navy', 3), 'foundry': ('olive', 0), 'neon': ('cyan', 2),
+            'beach': ('cyan', 3), 'desert': ('cyan', 2), 'garden': ('teal', 2), 'downtown': ('navy', 2)}
 SOFT = {     # surfaces that creep over their neighbours, and their colour at the edge
-    'old': {'grass': ('leaf', 2), 'path': ('sand', 1), 'sand': ('sand', 2)},
-    'docks': {'grass': ('olive', 2), 'path': ('concrete', 2), 'sand': ('sand', 1)},
-    'frost': {'grass': ('ice', 4), 'lot': ('ice', 4), 'path': ('ice', 3), 'sand': ('ice', 4)},
+    'old': {'grass': ('leaf', 3), 'path': ('sand', 2), 'sand': ('sand', 2)},
+    'docks': {'grass': ('olive', 3), 'path': ('concrete', 2), 'sand': ('sand', 1)},
+    'frost': {'grass': ('ice', 5), 'lot': ('ice', 5), 'path': ('ice', 3), 'sand': ('ice', 5)},
     'foundry': {'grass': ('olive', 1), 'path': ('rust', 1), 'sand': ('rust', 1)},
     'neon': {'grass': ('teal', 2), 'sand': ('sand', 2)},
-    'beach': {'grass': ('leaf', 3), 'lot': ('sand', 3), 'sand': ('sand', 4), 'path': ('sand', 2)},
-    'desert': {'grass': ('olive', 3), 'lot': ('rust', 3), 'sand': ('rust', 4), 'path': ('sand', 2)},
-    'garden': {'grass': ('leaf', 3), 'lot': ('leaf', 3), 'path': ('sand', 3), 'sand': ('sand', 3)},
-    'downtown': {'grass': ('leaf', 2), 'sand': ('sand', 2)},
+    'beach': {'grass': ('leaf', 4), 'lot': ('sand', 4), 'sand': ('sand', 5), 'path': ('sand', 3)},
+    'desert': {'grass': ('olive', 4), 'lot': ('rust', 4), 'sand': ('rust', 5), 'path': ('sand', 2)},
+    'garden': {'grass': ('leaf', 4), 'lot': ('leaf', 3), 'path': ('sand', 4), 'sand': ('sand', 4)},
+    'downtown': {'grass': ('leaf', 3), 'sand': ('sand', 2)},
 }
 SHORE = ('beach', 'desert', 'frost', 'garden')
 
@@ -1285,9 +903,6 @@ def build(only=None):
             k, n = np.unique(c.r.astype(int) * 100 + c.i, return_counts=True)
             k = int(k[n.argmax()])
             ROADCOL[reg][name] = (NAMES[k // 100], k % 100, float(np.median(c.gloss)))
-        for name in sw:
-            for suffix, c in spots(reg, name, ROADCOL[reg][name]).items():
-                chop(f'{reg}_d_{suffix}', c)
         bed = sw['street'] if reg in ('old', 'garden') else sw['road'] if reg in ('neon', 'downtown', 'beach') else \
             gravel(np.random.default_rng(ri), np.random.default_rng(5), {'frost': 'ice', 'desert': 'rust'}.get(reg, 'ink'),
                    {'frost': 3, 'desert': 1}.get(reg, 3), 60, ('stone', 2 if reg != 'frost' else 4))
@@ -1327,14 +942,6 @@ def build(only=None):
         add(f'{reg}_d_grate', d_grate(reg))
         for v in range(3):
             add(f'{reg}_d_leaves{v}', d_leaves(reg, v))
-            add(f'{reg}_d_puddle{v}', puddle(reg, 1, 11 + v))
-            chop(f'{reg}_d_pool{v}', puddle(reg, 2, 21 + v))
-            add(f'{reg}_d_crack{v}', d_crack(reg, v, ROADCOL[reg]['road']))
-        if reg in ('docks', 'foundry'):
-            for v in range(3):
-                chop(f'{reg}_d_stain{v}', stain(reg, v))
-        add(f'{reg}_d_tyreh', d_tyre(reg, False))
-        add(f'{reg}_d_tyrev', d_tyre(reg, True))
         for name, c in d_painted(reg).items():
             chop(f'{reg}_d_{name}', c)
     return out

@@ -36,7 +36,7 @@ import { createWeather } from './weather.js';
 import { drawMinimap, cityPicture } from './minimap.js';
 import { loadGame, saveGame, loadSettings, saveSettings } from './save.js';
 
-const CITY_H = 440, ROOM_H = 300;       // art pixels from the top of the screen to the bottom
+const CITY_H = 360, ROOM_H = 360;       // art pixels from the top of the screen to the bottom
 const CLOSED_FOR = 420;                 // seconds until a robbed bank has money again
 const SPRAY = 100;                      // for each star
 const QUIET = 1.3;                      // what the money is worth when nobody saw you
@@ -600,13 +600,14 @@ export async function createGame({ canvas, root, base }) {
     function hud() {
         const at = (o, z) => renderer.toScreen(o.x, o.y, z);
         if (mode === 'foot') {
-            const g = foot.goal(), p = foot.prompt, s = p && !ending ? at(p, 26) : null;
+            const g = foot.goal(), p = foot.prompt, s = p && !ending ? at(p, 26) : null, k = foot.pick && at(foot.player, 34);
             ui.hud.set({
                 objective: foot.objective ?? g?.text ?? '', sub: foot.sub?.day ? t('Day {n}', { n: foot.sub.day }) : foot.sub ?? '', timer: null, pack: foot.pack ?? null, pockets: foot.pockets ?? 0, progress: foot.meter ?? null,
                 hearts: foot.hearts, maxHearts: foot.maxHearts, cash: city.cash + foot.cash + foot.loot, safe: 0, bags: foot.bags,
                 arm: room.innocent ? null : !foot.masked && !foot.disguise ? { kind: 'mask', n: 1 } : foot.gun ? { kind: 'gun', n: foot.ammo } : null,
                 heat: foot.police !== null && !room.noPolice ? { police: foot.police } : null,
                 prompt: s ? { text: p.text, x: s[0], y: s[1], hold: foot.use ? foot.use.t / foot.use.hold : null } : null,
+                lock: foot.pick && !ending ? { lock: foot.pick.lock, x: k[0], y: k[1], wide: at({ x: foot.player.x + 16, y: foot.player.y }, 34)[0] - k[0], time } : null,
             });
             return;
         }
@@ -618,7 +619,7 @@ export async function createGame({ canvas, root, base }) {
             pack: null, hearts: city.hearts, maxHearts: city.maxHearts, nitro: city.nitro, boosting: city.boosting, arm: { kind: 'bomb', n: city.bombs }, bags: 0,
             cash: city.cash, safe: me.bank, heat: city.stars ? { stars: city.stars, cool: city.cooled, seen: city.hidden < 1.2 } : null,
             map: me.used.includes('map') || teaching === 'map', region: regionAt(p.x, p.y).id,
-            prompt: s ? { text: o.text, x: s[0], y: s[1], hold: null } : null,
+            prompt: s ? { text: o.text, x: s[0], y: s[1], hold: null } : null, lock: null,
         });
     }
     const goals = () => {

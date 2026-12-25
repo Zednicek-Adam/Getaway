@@ -61,7 +61,7 @@ export const bank_foundry = {
 
 // Cameras in every corner. The fuse box is right by the door
 export const bank_neon = {
-    id: 'bank_neon', name: 'Voss Bank, Neon Strip', region: 'neon', walls: 'office', floors: ['tile', 'carpet', 'steel', 'lino', 'pave'], police: 30, dark: 30, lamp: { color: [0.95, 0.75, 1] },
+    id: 'bank_neon', name: 'Voss Bank, Neon Strip', region: 'neon', walls: 'office', floors: ['tile', 'carpet', 'steel', 'lino', 'pave'], police: 30, dark: 30, tone: [0.95, 0.75, 1], 
     plan: [
         '##############################',
         '#;;;;;;;;#,,,,,,,,,,,#:::::::#',
@@ -115,7 +115,7 @@ export const bank_neon = {
 // Lunch time at the beach. Everybody is here
 export const bank_beach = {
     id: 'bank_beach', name: 'Voss Bank, Sunset Beach', region: 'beach', walls: 'villa', floors: ['marble2', 'parquet', 'steel', 'carpet2', 'sandf'], casing: true, look: 'ray', silent: 60, cops: 3, drill: false, noPick: true,
-    ambient: [0.5, 0.44, 0.4], lamp: { intensity: 0.3 }, zones: { staff: [[1, 1, 28, 7]] }, phone: 's',
+    shade: 1, zones: { staff: [[1, 1, 28, 7]] }, phone: 's',
     plan: [
         '##############################',
         '#;;;;;;;;;#,,,,,,,,,#::::::::#',
@@ -183,7 +183,7 @@ export const bank_beach = {
 
 // Miles from anywhere. Three men, one card game, and the police take their time
 export const bank_desert = {
-    id: 'bank_desert', name: 'Voss Bank, Dustbowl', region: 'desert', walls: 'log', floors: ['wood', 'carpet2', 'steel', 'dirt', 'dirt'], police: 70, lamp: { color: [1, 0.76, 0.45], intensity: 0.55 },
+    id: 'bank_desert', name: 'Voss Bank, Dustbowl', region: 'desert', walls: 'log', floors: ['wood', 'carpet2', 'steel', 'dirt', 'dirt'], police: 70, tone: [1, 0.76, 0.45], 
     plan: [
         '##########################',
         '#;;;;;;;#,,,,,,,,#.......#',
@@ -236,14 +236,14 @@ export const bank_desert = {
 
 // Old money. The guards are paid well here
 export const bank_garden = {
-    id: 'bank_garden', name: 'Voss Bank, The Gardens', region: 'garden', walls: 'marblew', floors: ['marble', 'carpet', 'steel', 'parquet', 'pave'], police: 30, drillTime: 18, lasers: { on: 2, off: 1.5, shift: 0.9 },
+    id: 'bank_garden', name: 'Voss Bank, The Gardens', region: 'garden', walls: 'marblew', floors: ['marble', 'carpet', 'steel', 'parquet', 'pave'], police: 30, drillTime: 18, hardLocks: true, lasers: { on: 2, off: 1.5, shift: 0.9 },
     plan: [
         '################################',
         '#,,,,,,,,#;;;;;;;;;;;;#::::::::#',
         '#,,,,,,,,#;;;;;;;;;;;;#::::::::#',
         '#,,,,,,,,#;;;;;;;;;;;;#::::::::#',
         '#,,,,,,,,#;;;;;;;;;;;;#::::::::#',
-        '####+##########%###########+####',
+        '####*##########%###########+####',
         '#..............................#',
         '#..............................#',
         '#..............................#',
@@ -264,8 +264,8 @@ export const bank_garden = {
     ],
     things: [
         '',
-        ' C  RR H  GG  ZZZ  G G  7 DD 7',
-        '    T      B       B       T',
+        ' CC RR H  GG  ZZZ  G G  7 DD 7',
+        ' o  T      B       B       T',
         '    O   $       G    $   7 O  7',
         ' P    F   ZZZ     ZZZ  P   K  M',
         '',
@@ -288,20 +288,20 @@ export const bank_garden = {
         '                 0',
     ],
     key: { 7: { kind: 'statue', frame: 'statue_in', solid: true, tall: true } },
-    guards: [{ path: 'a:2 b:2' }, { path: 'c:2 d:2', kind: 'heavy' }, { path: 'e:2 g:2' }],
+    guards: [{ path: 'a:2 b:2' }, { path: 'c:2 d:2', kind: 'heavy' }, { path: 'e:2 g:2' }, { at: 'o', face: -Math.PI / 2, sweep: 0.12 }],
     goals: [
-        { text: 'Loop the cameras', until: (s) => s.camerasOff || !!s.alarm || drilled(s), thing: 'console' },
+        { text: 'Switch off the cameras', until: (s) => s.camerasOff || !!s.alarm || drilled(s), thing: 'console' },
         { text: 'Set the drill on the vault', until: drilled, door: 'vault' },
         { text: 'Wait for the drill', until: opened, door: 'vault' },
         { text: 'Carry the gold to the car', until: (s) => s.bags >= 3, thing: ['gold', 'bag'] },
         out,
     ],
-    tip: 'The console is in the office at the top left. No cameras, no beams.',
+    tip: 'The screens are in the locked office at the top left. No cameras, no beams.',
 };
 
 // Everything he has in one building
 export const bank_downtown = {
-    id: 'bank_downtown', name: 'Voss Bank, Head Office', region: 'downtown', walls: 'voss', floors: ['marble2', 'carpet', 'steel', 'lino', 'pave'], police: 42, cops: 3, drillTime: 16, lasers: { on: 1.8, off: 1.6, shift: 0.7 },
+    id: 'bank_downtown', name: 'Voss Bank, Head Office', region: 'downtown', walls: 'voss', floors: ['marble2', 'carpet', 'steel', 'lino', 'pave'], police: 42, cops: 3, drillTime: 16, hardLocks: true, lasers: { on: 1.8, off: 1.6, shift: 0.7 },
     plan: [
         '######################################',
         '#;;;;;;;;;;#::::::::::::::#;;;;;;;;;;#',
@@ -357,7 +357,7 @@ export const bank_downtown = {
     guards: [{ path: 'a:2 b:2' }, { path: 'c:2 d f i:2' }, { path: 'e:2 f:1 d:1', kind: 'heavy' }, { at: 'g', face: Math.PI, sweep: 0.6 }, { at: 'h', face: Math.PI / 2, sweep: 0.9, kind: 'heavy' }],
     goals: [
         { text: 'Find a keycard', until: (s) => s.keys.has('red') || s.doors.some((d) => d.kind === 'locked' && d.unlocked), thing: 'keycard' },
-        { text: 'Loop the cameras', until: (s) => s.camerasOff || !!s.alarm || drilled(s), thing: 'console' },
+        { text: 'Switch off the cameras', until: (s) => s.camerasOff || !!s.alarm || drilled(s), thing: 'console' },
         { text: 'Drill one of the two vaults', until: drilled, door: 'vault' },
         { text: 'Wait for the drill', until: opened, go: (s) => s.doors.find((d) => d.drill) },
         { text: 'Carry the money to the car', until: (s) => s.bags >= 3, thing: ['gold', 'bag'] },

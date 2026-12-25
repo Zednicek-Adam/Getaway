@@ -840,9 +840,24 @@ def rope(v):
     return c
 
 
-@frame('camera_s', 'camera_n', 'camera_e')
+@frame('camera_s', 'camera_n', 'camera_e', 'camera_s_off', 'camera_n_off', 'camera_e_off')
 def camera(v):
     c = Can()
+    off, v = v > 2, v % 3
+    if off:
+        # nobody is looking: the head hangs and the light is out
+        if v == 0:
+            c.put(c.rect(-1, -27, 2, 5), 'ink', 4, SOUTH, 22)
+            c.put(c.rrect(-4, -22, 8, 6, 1), 'ink', 5, SOUTH, 20, .2)
+            c.put(c.rect(-3, -17, 6, 2), 'ink', 1, SOUTH, 18)
+        elif v == 1:
+            c.put(c.rrect(-4, -4, 8, 8, 1), 'ink', 5, UP, 16, .2)
+            c.put(c.rect(-3, -6, 6, 2), 'ink', 1, UP, 15)
+        else:
+            c.put(c.poly([(-8, -20), (0, -20), (3, -14), (-3, -12), (-8, -15)]), 'ink', 5, SOUTH, 17, .2)
+            c.put(c.rect(0, -15, 3, 3), 'ink', 1, SOUTH, 17)
+        c.outline(0)
+        return c
     # on the wall above: 14 px up
     if v == 0:
         c.put(c.rect(-1, -27, 2, 4), 'ink', 5, SOUTH, 22)

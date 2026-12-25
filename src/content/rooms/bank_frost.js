@@ -2,7 +2,7 @@
 export const bank_frost = {
     id: 'bank_frost', name: 'Voss Bank, Frosthill', region: 'frost', walls: 'log', floors: ['marble2', 'wood', 'steel', 'carpet', 'pave'],
     casing: true, silent: 75, drill: false, look: 'ray', cops: 3, day: true,
-    ambient: [0.42, 0.42, 0.46], lamp: { intensity: 0.35 },
+    shade: 1, 
     zones: { staff: [[1, 1, 32, 7]] },
     plan: [
         '##################################',

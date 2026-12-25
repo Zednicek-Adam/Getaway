@@ -5,6 +5,7 @@ import { makeRng } from '../rng.js';
 import { readRoom } from './map.js';
 import { createNav, dirOf } from './nav.js';
 import { createGuards } from './guards.js';
+import { createLock, stepLock } from './lock.js';
 
 export const FOOT = {
     walk: 60, run: 106, bag: 0.76, body: 0.5,       // px a second, and what carrying does to it
@@ -13,8 +14,9 @@ export const FOOT = {
     sleep: 45,                                      // seconds a knocked-out guard is out
     hearts: 4, safe: 1.6,
     shot: { mine: 460, theirs: 215, every: 0.27, noise: 420, hush: 74 },
-    drill: 20, police: 32,
+    drill: 20, police: 32, slip: 62,                // how far a pin that falls back is heard
 };
+export const CAMERA = { range: 122, half: 0.42 };
 const near = (a, b, r) => Math.hypot(a.x - b.x, a.y - b.y) < r;
 
 export function createFootSim(room, { seed = 1, perks = {}, gun = false, ammo = 6, hearts, bag = {}, look, memory = {} } = {}) {
@@ -31,8 +33,8 @@ export function createFootSim(room, { seed = 1, perks = {}, gun = false, ammo = 
         guards: [], civs: [], bullets: [], things: map.things.map((t) => ({ ...t })), doors: map.doors, cameras: map.cameras, beams: map.beams,
         carry: [], hands: 1 + (perks.bags || 0), keys: new Set(), has: new Set(), bags: 0, loot: 0, cash: 0,
         alarm: null, police: null, lights: true, lightsAt: 0, camerasOff: false, disguise: false, masked: !room.casing,
-        beacons: [], objective: null, sub: null, meter: null, ambient: null, glow: 1,     // what a room may say about itself
-        use: null, prompt: null, done: null, caught: false, stats: { kills: 0, knocks: 0, seen: 0 }, drills: [],
+        beacons: [], objective: null, sub: null, meter: null, shade: null, glow: 1,     // what a room may say about itself
+        use: null, pick: null, prompt: null, done: null, caught: false, stats: { kills: 0, knocks: 0, seen: 0 }, drills: [],
         memory,         // kept from one try to the next, for rooms that want to remember
         ...bag,
     };
@@ -70,7 +72,7 @@ export function createFootSim(room, { seed = 1, perks = {}, gun = false, ammo = 
         if (why === 'grab' && room.grabbed) { room.grabbed(sim, emit); return; }
         sim.hearts -= 1;
         sim.safe = FOOT.safe;
-        sim.use = null;
+        sim.use = sim.pick = null;
         emit('hurt', { x: p.x, y: p.y, why });
         if (sim.hearts <= 0) { sim.caught = true; emit('caught', { why }); }
         void x; void y;
@@ -90,7 +92,7 @@ export function createFootSim(room, { seed = 1, perks = {}, gun = false, ammo = 
         emit('drop', { x: p.x, y: p.y });
     }
     const TEXT = {
-        safe: 'Crack the safe', bag: 'Take the bag', console: 'Loop the cameras', fuse: 'Cut the lights', hide: 'Hide', heal: 'Patch up', till: 'Empty the till', deposit: 'Empty the box',
+        safe: 'Crack the safe', bag: 'Take the bag', console: 'Switch off the cameras', fuse: 'Cut the lights', hide: 'Hide', heal: 'Patch up', till: 'Empty the till', deposit: 'Empty the box',
         search: 'Search', wear: 'Put it on', dig: 'Dig', take: 'Take', talk: 'Talk', sleep: 'Sleep',
     };
     // The nearest thing E would do something to
@@ -106,7 +108,7 @@ export function createFootSim(room, { seed = 1, perks = {}, gun = false, ammo = 
         };
         for (const g of sim.guards) {
             if (g.state === 'dead' || g.carried) continue;
-            if (g.state === 'down') { if (!sim.carry.length && !room.noDrag) offer(g, 16, { what: 'drag', text: 'Drag', guard: g }, 14); continue; }
+            if (g.state === 'down') { if (!sim.carry.length && !room.noDrag) offer(g, 16, { what: 'drag', text: 'Drag', guard: g }, 24); continue; }
             offer(g, FOOT.reach + 3, { what: 'knock', text: 'Knock out', guard: g }, -30);
         }
         if (carrying('body')) for (const t of sim.things) if (t.use === 'hide') offer(t, 24, { what: 'stuff', text: 'Hide the body', thing: t }, -20);
@@ -116,7 +118,7 @@ export function createFootSim(room, { seed = 1, perks = {}, gun = false, ammo = 
             if (t.use === 'bag' && sim.carry.length >= sim.hands) continue;
             if (t.use === 'heal' && sim.hearts >= sim.maxHearts) continue;
             if (t.use === 'fuse' && !sim.lights) continue;
-            offer(t, t.r ?? (t.solid ? 25 : FOOT.reach), { what: t.use, text: t.text ?? TEXT[t.use] ?? 'Use', hold: (t.hold ?? 0) * (t.use === 'safe' || t.use === 'deposit' ? perks.crack ?? 1 : 1), from: t.from, thing: t }, t.bias ?? 0);
+            offer(t, t.r ?? (t.solid ? 25 : FOOT.reach), { what: t.use, text: t.text ?? TEXT[t.use] ?? 'Use', hold: (t.hold ?? 0) * (t.use === 'deposit' ? perks.crack ?? 1 : 1), pick: t.use === 'safe' && 'safe', from: t.from, thing: t }, t.bias ?? 0);
         }
         for (const d of sim.doors) {
             if (d.kind === 'door' || d.unlocked) continue;
@@ -129,7 +131,7 @@ export function createFootSim(room, { seed = 1, perks = {}, gun = false, ammo = 
                 continue;
             }
             if (sim.keys.has(d.key)) offer(d, 24, { what: 'unlock', text: 'Unlock', hold: 0.15, door: d });
-            else if (!d.noPick && !room.noPick) offer(d, 24, { what: 'unlock', text: 'Pick the lock', hold: 3 * (perks.pick ?? 1), door: d });
+            else if (!d.noPick && !room.noPick) offer(d, 24, { what: 'unlock', text: 'Pick the lock', pick: 'door', door: d });
             else offer(d, 24, { what: 'no', text: 'Locked', door: d });
         }
         if (sim.masked && sim.civs.some((c) => c.state === 'down' && c.fear < 0.55 && near(c, p, 90))) offer(p, 9, { what: 'shout', text: 'Stay down!', x: p.x, y: p.y - 10 }, 12);
@@ -210,15 +212,39 @@ export function createFootSim(room, { seed = 1, perks = {}, gun = false, ammo = 
                 if (u.t >= u.hold) { sim.use = null; emit('useend', {}); perform(u); }
             }
         }
-        p.busyWrong = !!sim.use && !['heal', 'talk', 'sleep'].includes(sim.use.what);
+        if (sim.pick) picking(input);
+        p.busyWrong = !!sim.pick || !!sim.use && !['heal', 'talk', 'sleep'].includes(sim.use.what);
+        if (sim.pick) { sim.prompt = null; return; }
         const best = sim.use ?? reach();
         sim.prompt = best;
         if (!input.act || sim.use || !best || p.swing > 0) return;
-        if (best.hold > 0) { sim.use = { ...best, t: (best.from ?? 0) * best.hold, since: sim.time }; emit('use', { what: best.what, x: best.x, y: best.y }); } else perform(best);
+        if (best.pick) startPick(best); else if (best.hold > 0) { sim.use = { ...best, t: (best.from ?? 0) * best.hold, since: sim.time }; emit('use', { what: best.what, x: best.x, y: best.y }); } else perform(best);
+    }
+
+    // A lock that has to be picked: the world goes on while you are at it
+    function startPick(u) {
+        const o = u.door ?? u.thing;
+        o.lock ??= createLock(rng, u.pick, { pins: o.pins ?? (u.pick === 'door' ? 3 : 4) + (room.hardLocks ? 1 : 0), ease: (1 - (perks.pick ?? 1)) * 0.7 });
+        o.lock.pins[o.lock.k].lift = o.lock.slip = 0;
+        sim.pick = { ...u, lock: o.lock, free: false };
+        emit('pick', { x: o.x, y: o.y });
+    }
+    function picking(input) {
+        const u = sim.pick, o = u.door ?? u.thing, side = input.my > 0.5 ? 1 : Math.abs(input.mx) > -input.my * 1.3 ? Math.abs(input.mx) : 0;
+        // Whatever you were holding when you started does not count until you let go of it
+        if (side < 0.4) u.free = true;
+        if (p.swing > 0 || u.free && side > 0.6 || Math.hypot(o.x - p.x, o.y - p.y) > 34 || u.door?.unlocked) { sim.pick = null; emit('pickstop', {}); return; }
+        p.a = Math.atan2(o.y - p.y, o.x - p.x);
+        const what = stepLock(u.lock, Math.max(0, -input.my), !!input.act);
+        input.act = false;
+        if (!what) return;
+        emit(`pin_${what}`, { x: o.x, y: o.y, n: u.lock.k });
+        if (what === 'slip') noise(o.x, o.y, FOOT.slip * (perks.soft ?? 1), 'pick');
+        if (what === 'open') { sim.pick = null; perform(u); }
     }
 
     function shoot() {
-        if (sim.cool > 0 || p.hidden) return;
+        if (sim.cool > 0 || p.hidden || sim.pick) return;
         if (!sim.masked) { sim.masked = true; sim.cool = 0.4; emit('mask', {}); crew.panic(); return; }
         if (!sim.gun) return;
         if (sim.ammo <= 0) { emit('empty', {}); sim.cool = 0.25; return; }
@@ -287,7 +313,7 @@ export function createFootSim(room, { seed = 1, perks = {}, gun = false, ammo = 
             c.a = c.a0 + Math.sin(sim.time * 0.75 + c.x * 0.02) * 0.62;
             c.off = off;
             if (off) { c.sus = 0; continue; }
-            const see = !p.hidden && wrong() && !sim.disguise && crew.inCone(c, c.a, 122, 0.42, p) && nav.clear(c.x + Math.cos(c.a0) * 10, c.y + Math.sin(c.a0) * 10, p.x, p.y);
+            const see = !p.hidden && wrong() && !sim.disguise && crew.inCone(c, c.a, CAMERA.range, CAMERA.half, p) && nav.clear(c.x + Math.cos(c.a0) * 10, c.y + Math.sin(c.a0) * 10, p.x, p.y);
             c.sus = Math.max(0, Math.min(1, c.sus + (see ? STEP / 1.0 : -STEP * 0.8)));
             if (see && c.sus > 0.05 && !c.beep) { c.beep = true; emit('camera', { x: c.x, y: c.y }); }
             if (!see && c.sus === 0) c.beep = false;
@@ -338,7 +364,7 @@ export function createFootSim(room, { seed = 1, perks = {}, gun = false, ammo = 
             if (i.gun) shoot();
 
             const l = Math.min(1, Math.hypot(i.mx, i.my));
-            const go = !p.hidden && !sim.use && !sim.frozen && l > 0.15;
+            const go = !p.hidden && !sim.use && !sim.pick && !sim.frozen && l > 0.15;
             p.running = go && i.fast && !sim.carry.some((c) => c.kind === 'body');
             let v = go ? (p.running ? FOOT.run * (perks.legs ?? 1) : FOOT.walk) * l : 0;
             for (const c of sim.carry) v *= c.kind === 'body' ? FOOT.body : (perks.strong ? 0.9 : FOOT.bag);

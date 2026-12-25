@@ -4,7 +4,12 @@ export function createFootFx({ fx, audio, camera, controls, pop, say }) {
     const p = () => sim.player;
     const on = {
         step(e) { audio.play(e.run ? 'step_run' : 'step', { x: e.x, y: e.y, vol: e.run ? 0.8 : 0.4 }); if (e.run) fx.emit('dust', e.x, e.y, { n: 1, z: 1, size: 0.5, alpha: 0.35 }); },
-        use(e) { audio.play({ unlock: 'pick', safe: 'dial', deposit: 'pick', drill: 'latch', fix: 'latch' }[e.what] ?? 'rustle', e); },
+        use(e) { audio.play({ unlock: 'latch', deposit: 'pick', drill: 'latch', fix: 'latch' }[e.what] ?? 'rustle', e); },
+        pick(e) { audio.play('pick', e); },
+        pin_feel(e) { audio.play('pin_feel', e); controls.rumble(0.15, 40); },
+        pin_set(e) { audio.play('pin_set', e); controls.rumble(0.45, 60); },
+        pin_open(e) { audio.play('pin_set', e); controls.rumble(0.6, 110); fx.emit('spark', e.x, e.y + 6, { n: 5, z: 10, color: [1, 0.85, 0.4] }); },
+        pin_slip(e) { audio.play('pin_slip', e); controls.rumble(0.3, 120); camera.kick(0.08); },
         punch(e) { audio.play('punch', e); fx.emit('spark', e.x, e.y, { n: 4, z: 14 }); camera.kick(0.2); controls.rumble(0.5, 90); },
         knock(e) { audio.play('punch', e); audio.play('thud', { ...e, vol: 0.8 }); fx.emit('spark', e.x, e.y, { n: 5, z: 14, color: [1, 1, 0.8] }); camera.kick(0.28); camera.punch(0.8); controls.rumble(0.7, 120); },
         shot(e) { audio.play(e.hush ? 'shot_hush' : 'shot', { x: e.x, y: e.y, vol: e.mine ? 1 : 0.8 }); if (e.mine) { camera.kick(0.22); controls.rumble(0.6, 80); } fx.emit('smoke', e.x + Math.cos(e.a) * 13, e.y + Math.sin(e.a) * 13, { n: 1, z: 8, size: 0.5 }); },
@@ -40,7 +45,7 @@ export function createFootFx({ fx, audio, camera, controls, pop, say }) {
         wear() { audio.play('rustle'); fx.emit('smoke', p().x, p().y, { n: 6 }); },
         dark() { audio.play('powerdown'); camera.kick(0.2); },
         lit() { audio.play('power_chunk', { vol: 0.5 }); },
-        cameras() { audio.play('powerdown', { vol: 0.7 }); },
+        cameras(e) { audio.play('powerdown', { vol: 0.7 }); pop(e.x, e.y - 14, 'CAMERAS OFF', 'ice'); },
         camera(e) { audio.play('beep', e); },
         zap(e) { audio.play('alert'); fx.emit('spark', e.x, e.y, { n: 8, z: 6, color: [1, 0.3, 0.3] }); },
         mask() { audio.play('rustle'); camera.kick(0.2); },
@@ -60,7 +65,7 @@ export function createFootFx({ fx, audio, camera, controls, pop, say }) {
         event(e) { on[e.type]?.(e); if (['bark', 'say', 'toast', 'cut'].includes(e.type)) say(e); },
         update(dt) {
             if (sim.alarm && !sim.done && !sim.caught) { hum -= dt; if (hum <= 0) { hum = 1.05; audio.play('bell', { vol: Math.max(0.25, 0.9 - sim.alarm.t * 0.04) }); } }
-            if (sim.use) { hum -= dt; if (hum <= 0) { hum = 0.32; audio.play({ unlock: 'pick', safe: 'dial', deposit: 'pick', dig: 'dig' }[sim.use.what] ?? 'rustle', { vol: 0.6 }); } }
+            if (sim.use) { hum -= dt; if (hum <= 0) { hum = 0.32; audio.play({ deposit: 'pick', dig: 'dig' }[sim.use.what] ?? 'rustle', { vol: 0.6 }); } }
         },
     };
 }

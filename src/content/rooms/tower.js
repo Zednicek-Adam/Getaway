@@ -1,7 +1,7 @@
 // Voss Tower, bottom to top. No power in the city, so it runs on its own.
 const cold = { color: [0.7, 0.85, 1] };
 export const tower_1 = {
-    id: 'tower_1', name: 'Voss Tower', sub: 'Ground floor', region: 'downtown', walls: 'voss', floors: ['marble2', 'carpet', 'steel', 'lino', 'pave'], police: 60, noPolice: true, music: 'downtown', lamp: { ...cold, intensity: 0.4 }, leave: 'Take the lift', noTally: true,
+    id: 'tower_1', name: 'Voss Tower', sub: 'Ground floor', region: 'downtown', walls: 'voss', floors: ['marble2', 'carpet', 'steel', 'lino', 'pave'], police: 60, noPolice: true, music: 'downtown', leave: 'Take the lift', noTally: true,
     plan: [
         '##############################',
         '#,,,,,,,,#;;;;;;;;;;#,,,,,,,,#',
@@ -46,7 +46,7 @@ export const tower_1 = {
     tip: 'Round the outside, behind the columns.',
 };
 export const tower_2 = {
-    id: 'tower_2', name: 'Voss Tower', sub: '31st floor', region: 'downtown', walls: 'office', floors: ['carpet', 'lino', 'steel', 'tile', 'pave'], police: 60, noPolice: true, music: 'downtown', lamp: { ...cold, intensity: 0.36 }, lasers: { on: 1.5, off: 1.5, shift: 0.75 }, leave: 'Up the stairs', noTally: true,
+    id: 'tower_2', name: 'Voss Tower', sub: '31st floor', region: 'downtown', walls: 'office', floors: ['carpet', 'lino', 'steel', 'tile', 'pave'], police: 60, noPolice: true, music: 'downtown', lasers: { on: 1.5, off: 1.5, shift: 0.75 }, leave: 'Up the stairs', noTally: true,
     plan: [
         '################################',
         '#;;;;;;;#..............#,,,,,,,#',
@@ -91,7 +91,7 @@ export const tower_2 = {
     tip: 'Go round through the archive on the right. The beams are only in the big office.',
 };
 export const tower_3 = {
-    id: 'tower_3', name: 'Voss Tower', sub: 'The top', region: 'downtown', walls: 'mansion', floors: ['parquet', 'carpet', 'marble', 'steel', 'pave'], noPolice: true, police: 90, music: 'downtown', lamp: { color: [1, 0.76, 0.5], intensity: 0.5 }, leave: 'Down, fast', noTally: true, drillTime: 22,
+    id: 'tower_3', name: 'Voss Tower', sub: 'The top', region: 'downtown', walls: 'mansion', floors: ['parquet', 'carpet', 'marble', 'steel', 'pave'], noPolice: true, police: 90, music: 'downtown', tone: [1, 0.76, 0.5], leave: 'Down, fast', noTally: true, drillTime: 22,
     plan: [
         '##############################',
         '#;;;;;;;;;;;;;;;;;;;;;;;;;;;;#',

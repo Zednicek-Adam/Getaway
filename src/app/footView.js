@@ -1,10 +1,11 @@
 // Turns a room and everybody in it into a picture.
 import { TILE } from '../core/constants.js';
 import { SIGHT } from '../core/foot/guards.js';
+import { CAMERA } from '../core/foot/sim.js';
 import { RED, clamp } from './stage.js';
 
 const LOOKS = { desk: 2, shelf: 2, vending: 2, sofa: 2 };     // things drawn in more than one way
-const TORCH = [1, 0.94, 0.78], WARY = [1, 0.72, 0.25], HOT = [1, 0.22, 0.16];
+const TORCH = [1, 0.93, 0.5], WARY = [1, 0.55, 0.12], HOT = [1, 0.16, 0.14];
 const mix = (a, b, t) => a.map((v, i) => v + (b[i] - v) * t);
 const TALL = 24, LOW = 7;
 const MARK = 25;                                            // how high over the feet a mark floats
@@ -74,14 +75,13 @@ export function createFootView(stage) {
         }
 
         for (const b of sim.beacons) {
-            light({ x: b.x, y: b.y, z: 40, color: [1, 0.97, 0.85], radius: b.r * 1.5, intensity: 1.5 });
-            light({ x: b.x, y: b.y, z: 12, color: [1, 0.97, 0.85], radius: b.r * 1.15, intensity: 2.6 });
+            light({ x: b.x, y: b.y, z: 40, color: [1, 0.97, 0.7], radius: b.r, sight: true });
         }
 
         for (const c of sim.cameras) {
             const way = Math.abs(Math.cos(c.a0)) > 0.7 ? 'e' : Math.sin(c.a0) > 0 ? 's' : 'n', dy = way === 's' ? 22 : way === 'e' ? 14 : -2;
-            inside(`camera_${way}`, c.x, c.y + dy, { flip: Math.cos(c.a0) < -0.7, glow: c.off ? 0 : 1 });
-            if (!c.off) light({ x: c.x + Math.cos(c.a0) * 7, y: c.y + Math.sin(c.a0) * 9, z: 16, a: c.a, cone: 0.42, soft: 0.25, shadow: true, radius: 142, color: mix([1, 0.35, 0.4], HOT, c.sus), intensity: 0.55 + c.sus * 1.2 });
+            inside(`camera_${way}${c.off ? '_off' : ''}`, c.x, c.y + dy, { flip: Math.cos(c.a0) < -0.7, glow: c.off ? 0 : 1 });
+            if (!c.off) light({ x: c.x + Math.cos(c.a0) * 7, y: c.y + Math.sin(c.a0) * 9, z: 16, a: c.a, cone: CAMERA.half, radius: CAMERA.range, color: mix([0.35, 0.8, 1], HOT, c.sus), sight: true });
         }
 
         // ---- people
@@ -101,7 +101,7 @@ export function createFootView(stage) {
             const armed = g.kind !== 'warden' && (g.state === 'alert' && g.radio <= 0);
             stage.person({ who: g.who, pose: g.stun > 0 ? undefined : armed ? 'aim' : undefined, x: g.x + (g.stun > 0 ? Math.sin(time * 50) : 0), y: g.y, dir: g.dir, phase: g.phase });
             const alert = g.state === 'alert', range = alert || sim.alarm ? SIGHT.alarm : sim.crew.range(g);
-            light({ x: g.x + Math.cos(g.look) * 5, y: g.y + Math.sin(g.look) * 4, z: 15, a: g.look, cone: alert ? 0.6 : SIGHT.half, soft: 0.22, shadow: true, radius: range * 1.16, color: alert ? HOT : mix(TORCH, WARY, clamp(g.sus * 1.5, 0, 1)), intensity: alert ? 1.6 : 1.7 });
+            light({ x: g.x + Math.cos(g.look) * 3, y: g.y + Math.sin(g.look) * 3, z: 15, a: g.look, cone: alert ? 0.6 : SIGHT.half, radius: range, color: alert ? HOT : mix(TORCH, WARY, clamp(g.sus * 2, 0, 1)), sight: true });
             if (g.flash > 0) light({ x: g.x + Math.cos(g.look) * 12, y: g.y + Math.sin(g.look) * 10, z: 12, color: [1, 0.8, 0.45], radius: 80, intensity: 2 });
             if (alert && g.radio > 0) mark(g, Math.floor(time * 7) % 2 ? 'mark_radio' : 'mark_spot');
             else if (alert) { if (!sim.alarm || g.lost > 1) mark(g, 'mark_spot'); } else if (g.sus > 0.02) mark(g, `see_${Math.min(8, Math.ceil(g.sus * 8))}`);
@@ -121,7 +121,7 @@ export function createFootView(stage) {
             if (body) stage.person({ who: body.guard.who, pose: 'down', flip: dx > 0, x: p.x - dx * 11, y: p.y - dy * 7 + 2, sort: -3 });
             stage.person({ who: p.look, pose: p.swing > 0 ? 'hit' : p.shot > 0 || sim.gun && sim.alarm && !load && !sim.use ? 'aim' : undefined, x: p.x, y: p.y, dir: p.dir, phase: p.phase, tint: blink ? [1, 1, 1, 0.75] : undefined, mine: true });
             if (load) sim.carry.filter((c) => c.kind !== 'body').forEach((c, i) => inside(c.kind === 'gold' ? 'carry_gold' : 'carry_bag', p.x - (p.dir === 'e' ? 5 : p.dir === 'w' ? -5 : 0) + i * 3, p.y, { z: 2 + i * 4, sort: p.dir === 's' ? -0.6 : 0.6 }));
-            light({ x: p.x, y: p.y + 2, z: 14, color: [0.75, 0.85, 1], radius: 62, intensity: sim.lights ? 0.32 : 0.5 });
+            light({ x: p.x, y: p.y + 2, z: 14, color: [0.75, 0.85, 1], radius: 62, intensity: sim.lights ? 0 : 0.5 });
             if (p.shot > 0.08) light({ x: p.x + dx * 13, y: p.y + dy * 11, z: 12, color: [1, 0.85, 0.5], radius: 100, intensity: 2.4 });
         } else if (Math.floor(time * 2) % 2) mark(p.hidden, 'mark_huh', 2);
 
@@ -139,7 +139,8 @@ export function createFootView(stage) {
         power.fill(sim.lights ? sim.glow : 0);
         view.time = time;
         view.cam = o.cam;
-        view.region = room.look3 ?? { ambient: sim.lights ? sim.ambient ?? room.ambient ?? [0.15, 0.14, 0.2] : [0.05, 0.06, 0.12], key: [1, 0.8, 0.5], grade: room.grade };
+        // Rooms are lit evenly, so the only light that means anything is somebody looking
+        view.region = { ambient: sim.lights ? room.tone ?? [1, 0.95, 0.86] : [0.5, 0.6, 1], key: [1, 0.8, 0.5], shade: sim.lights ? sim.shade ?? room.shade ?? 0.92 : 0.36 };
         view.weather = o.weather ?? null;
         view.power = power;
         view.waves = [];

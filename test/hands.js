@@ -33,6 +33,7 @@ export function visit(room, o = {}) {
             if (sim.prompt?.what !== what) throw new Error(`wanted to ${what}, the prompt says ${sim.prompt?.what} (${sim.prompt?.text})`);
             tick({ act: true, acting: true });
             for (let i = 0; i < seconds * 60 && sim.use; i++) tick({ acting: true });
+            for (let i = 0; i < seconds * 60 && sim.pick; i++) { const l = sim.pick.lock, pin = l.pins[l.k], on = l.slip <= 0 && Math.abs(pin.lift - pin.at) < l.size * 0.3; tick({ act: on, my: !on && pin.lift < pin.at ? -1 : 0 }); }
             tick();
             return hands;
         },

@@ -5,7 +5,7 @@ export const UPGRADES = [
     { id: 'tank', on: 'car', icon: 'wheel', name: 'Nitro tank', text: 'Nitro lasts longer', price: [500, 1300, 2800] },
     { id: 'bombs', on: 'car', icon: 'bomb', name: 'Bomb rack', text: 'Start with one more bomb', price: [400, 1200] },
     { id: 'vest', on: 'foot', icon: 'heart', name: 'Vest', text: 'One more heart inside', price: [900, 2600] },
-    { id: 'picks', on: 'foot', icon: 'lock', name: 'Lock picks', text: 'Locks open faster', price: [500, 1400] },
+    { id: 'picks', on: 'foot', icon: 'lock', name: 'Lock picks', text: 'Locks are easier to pick', price: [500, 1400] },
     { id: 'shoes', on: 'foot', icon: 'eye', name: 'Soft shoes', text: 'Running makes less noise', price: [600, 1600] },
     { id: 'straps', on: 'foot', icon: 'bag', name: 'Shoulder straps', text: 'Carry two bags at once', price: [1800] },
     { id: 'hush', on: 'foot', icon: 'gun', name: 'Silencer', text: 'Shots nobody hears', price: [2000] },

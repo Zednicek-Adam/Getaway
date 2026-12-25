@@ -10,7 +10,7 @@ export const ACT1 = [
             ] },
             { collect: 20, what: 'coin', text: 'Pick up the loose change', hint: 'fast', say: ['moss', 'Half this town has holes in its pockets. Look at the road!'] },
             { bark: ['ray', 'Forty more years of this and we can pay the rent.', 'worried'] },
-            { drive: 'bank_old', text: 'Stop at the bank', say: ['moss', 'There is a quicker way. One guard, one safe. Stop in front.'] },
+            { drive: 'bank_old', text: 'Stop at the bank', say: ['moss', 'There is a quicker way. One guard, one camera, one safe. Stop in front.'] },
             { say: [
                 ['ray', 'I drive buses, Moss.', 'worried'],
                 ['moss', 'Then you know how to wait until somebody turns his back.'],

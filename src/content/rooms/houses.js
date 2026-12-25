@@ -1,6 +1,6 @@
 // Rich people's houses: what Vince bought with the money, and where Voss keeps what he took.
 export const villa = {
-    id: 'villa', name: 'Villa Vince', region: 'beach', walls: 'villa', floors: ['marble2', 'parquet', 'tile', 'sandf', 'water'], police: 40, music: 'beach', lamp: { color: [1, 0.78, 0.6] }, leave: 'After him',
+    id: 'villa', name: 'Villa Vince', region: 'beach', walls: 'villa', floors: ['marble2', 'parquet', 'tile', 'sandf', 'water'], police: 40, music: 'beach', tone: [1, 0.78, 0.6], leave: 'After him',
     plan: [
         '##################################',
         '#,,,,,,,,,#........#;;;;;#,,,,,,,#',
@@ -72,7 +72,7 @@ export const villa = {
 };
 
 export const mansion = {
-    id: 'mansion', name: 'Voss Manor', region: 'garden', walls: 'mansion', floors: ['parquet', 'carpet', 'steel', 'marble', 'grass'], police: 36, music: 'heist', lamp: { color: [1, 0.8, 0.55], intensity: 0.5 }, lasers: { on: 1.9, off: 1.5, shift: 0.8 },
+    id: 'mansion', name: 'Voss Manor', region: 'garden', walls: 'mansion', floors: ['parquet', 'carpet', 'steel', 'marble', 'grass'], police: 36, music: 'heist', tone: [1, 0.8, 0.55], lasers: { on: 1.9, off: 1.5, shift: 0.8 },
     plan: [
         '########################################',
         '#,,,,,,,,,,#..........#;;;;;;#,,,,,,,,,#',

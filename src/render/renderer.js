@@ -5,18 +5,18 @@ import { buildScene, vehicleBox, heightBytes, regionKey } from './scene.js';
 import { placeholderGround } from './placeholders.js';
 import { roomGround, buildRoomScene } from './room.js';
 import * as SH from './shaders.js';
+import { lookup } from './palette.js';
 
 // Written by the ground artist; until it exists the tiles are plain
 const groundTiles = Object.values(import.meta.glob('./groundTiles.js', { eager: true }))[0];
 
 // What each quality level pays for
 const LEVELS = {
-    high: { shadowSteps: 44, lampShadows: 1, sunSteps: 18, reflect: 58, reflectStep: 1, lights: 200, particles: 900, weather: 1, bloom: true },
-    mid: { shadowSteps: 26, lampShadows: 0, sunSteps: 7, reflect: 24, reflectStep: 2, lights: 110, particles: 500, weather: 0.7, bloom: true },
-    low: { shadowSteps: 14, lampShadows: 0, sunSteps: 0, reflect: 0, reflectStep: 1, lights: 64, particles: 260, weather: 0.45, bloom: true },
+    high: { shadowSteps: 44, lampShadows: 1, lights: 200, particles: 900, weather: 1, bloom: true },
+    mid: { shadowSteps: 26, lampShadows: 0, lights: 110, particles: 500, weather: 0.7, bloom: true },
+    low: { shadowSteps: 14, lampShadows: 0, lights: 64, particles: 260, weather: 0.45, bloom: true },
 };
 const GOAL_COLORS = { go: [1, 0.72, 0.2], pick: [1, 0.8, 0.36], lamp: [1, 0.66, 0.22], side: [0.5, 0.75, 1], smash: [1, 0.3, 0.24], avoid: [1, 0.12, 0.1] };
-const DARK_KINDS = { dark: 1, snow: 2, water: 3, fire: 4 };
 const OCC = 4;              // world px per texel of the shadow height map
 const OCC_PAD = 176;
 
@@ -52,7 +52,7 @@ export function createRenderer(canvas, { quality = 'high', auto = true, float = 
 
     // ---- fixed textures
     const noise = makeNoise(gl);
-    const one = texture(gl, { w: 1, h: 1, internal: gl.RGBA8, format: gl.RGBA, type: gl.UNSIGNED_BYTE, data: new Uint8Array([0, 0, 0, 255]) });
+    const lut = texture(gl, { w: 1024, h: 32, internal: gl.RGBA8, format: gl.RGBA, type: gl.UNSIGNED_BYTE, data: lookup() });
 
     // ---- instance lists
     const sprites = instances(gl, [[0, 4], [1, 4], [2, 4], [3, 4], [4, 4], [5, 4], [6, 4]]);
@@ -88,10 +88,8 @@ export function createRenderer(canvas, { quality = 'high', auto = true, float = 
         dpr = window.devicePixelRatio || 1;
         const w = Math.max(1, Math.round((box.width || window.innerWidth) * dpr)), h = Math.max(1, Math.round((box.height || window.innerHeight) * dpr));
         if (canvas.width !== w || canvas.height !== h) { canvas.width = w; canvas.height = h; }
-        // About `want` art pixels fit the height. Half steps are allowed: the last pass keeps
-        // the edges of the pixels sharp at any scale.
-        const goal = Math.max(1, Math.min(h / want, w / (want * 0.62)));
-        const best = Math.max(1, Math.round(goal * 2) / 2);
+        // About `want` art pixels fit the height, each a whole number of screen pixels: that is what makes them crisp
+        const best = Math.max(1, Math.round(Math.min(h / want, w / (want * 0.62))));
         baseScale = best;
         view.scale = best; view.w = Math.ceil(w / best); view.h = Math.ceil(h / best);
     }
@@ -100,7 +98,7 @@ export function createRenderer(canvas, { quality = 'high', auto = true, float = 
     function needTargets(iw, ih) {
         if (targets && iw <= targets.w && ih <= targets.h) return;
         const w = Math.ceil(Math.max(iw, targets?.w ?? 0) / 64) * 64, h = Math.ceil(Math.max(ih, targets?.h ?? 0) / 64) * 64;
-        if (targets) { targets.all.forEach((t) => gl.deleteTexture(t)); targets.fbs.forEach((f) => gl.deleteFramebuffer(f)); gl.deleteRenderbuffer(targets.depth); }
+        if (targets) { targets.all.forEach((t) => gl.deleteTexture(t)); targets.fbs.forEach((f) => gl.deleteFramebuffer(f)); gl.deleteTexture(targets.depth); }
         const all = [], fbs = [];
         const tex = (tw, th, hdr, filter = gl.NEAREST) => {
             const t = texture(gl, { w: tw, h: th, internal: hdr && half ? gl.RGBA16F : gl.RGBA8, format: gl.RGBA, type: hdr && half ? gl.HALF_FLOAT : gl.UNSIGNED_BYTE, filter });
@@ -108,16 +106,14 @@ export function createRenderer(canvas, { quality = 'high', auto = true, float = 
             return t;
         };
         const fb = (list, depth) => { const f = framebuffer(gl, list, depth); fbs.push(f); return f; };
-        const depth = gl.createRenderbuffer();
-        gl.bindRenderbuffer(gl.RENDERBUFFER, depth);
-        gl.renderbufferStorage(gl.RENDERBUFFER, gl.DEPTH_COMPONENT24, w, h);
+        const depth = texture(gl, { w, h, internal: gl.DEPTH_COMPONENT24, format: gl.DEPTH_COMPONENT, type: gl.UNSIGNED_INT });
         const g0 = tex(w, h), g1 = tex(w, h), g2 = tex(w, h), l0 = tex(w, h, true), l1 = tex(w, h, true);
         const sceneTex = tex(w, h, true, gl.LINEAR), out = tex(w, h, false, gl.LINEAR);
         const mip = (k) => { const t = tex(w >> k, h >> k, true, gl.LINEAR); return { t, f: fb([t]), k, w: w >> k, h: h >> k }; };
         targets = {
             w, h, all, fbs, depth, g0, g1, g2, l0, l1, scene: sceneTex, out,
             gbuf: fb([g0, g1, g2], depth), gColor: fb([g0]), gGlow: fb([g2]), light: fb([l0, l1]), sceneF: fb([sceneTex], depth), outF: fb([out]),
-            b1: mip(1), b2: mip(2), b3: mip(3), w1: mip(2), w2: mip(3), w3: mip(4),
+            b1: mip(1), b2: mip(2), b3: mip(3),
         };
         gl.bindFramebuffer(gl.FRAMEBUFFER, null);
     }
@@ -191,7 +187,7 @@ export function createRenderer(canvas, { quality = 'high', auto = true, float = 
         d[o + 24] = r.seed || 0; d[o + 25] = r.sway || 0; d[o + 26] = r.cut || 0; d[o + 27] = r.order || 0;
     }
 
-    function addLight(x, y, z, color, radius, k, { dir = null, tan = 0, soft = 0.4, gap = 0, shadow = true, halo = 0 } = {}, B) {
+    function addLight(x, y, z, color, radius, k, { dir = null, tan = 0, soft = 0.4, gap = 0, shadow = true, halo = 0, sight = false } = {}, B) {
         if (k <= 0.01 || lights.n >= LEVELS[level].lights) return;
         let x0 = x - radius, x1 = x + radius, y0 = y - radius * 0.96 - Math.min(110, z * 0.6 + radius * 0.5), y1 = y + radius * 0.96;
         if (tan > 0) {
@@ -212,7 +208,7 @@ export function createRenderer(canvas, { quality = 'high', auto = true, float = 
         // Colours come as you would see them; light adds up in linear space
         // and lamps are a shade richer than their bulbs
         const e = tan > 0 ? 2 : 2.5;
-        d[o + 4] = color[0] ** e * k; d[o + 5] = color[1] ** e * k; d[o + 6] = color[2] ** e * k; d[o + 7] = shadow ? 1 : 0;
+        d[o + 4] = color[0] ** e * k; d[o + 5] = color[1] ** e * k; d[o + 6] = color[2] ** e * k; d[o + 7] = sight ? 2 : shadow ? 1 : 0;
         d[o + 8] = dir ? dir[0] : 0; d[o + 9] = dir ? dir[1] : 0; d[o + 10] = tan; d[o + 11] = soft;
         d[o + 12] = x0; d[o + 13] = y0; d[o + 14] = x1; d[o + 15] = y1;
         d[o + 16] = gap; d[o + 17] = halo || Math.max(9, radius * 0.2);
@@ -306,22 +302,18 @@ export function createRenderer(canvas, { quality = 'high', auto = true, float = 
 
         // Night is moonlight from the north-west; dawn is a low golden sun from the south-east
         const moonK = 1 - smooth(0, 0.3, sun), sunK = smooth(0.12, 1, sun);
-        // However bright a region's mood is, a blackout has to read as one
-        const inside = world.kind === 'room';
-        const calm = inside ? 1 : Math.min(1, 0.115 / (base[0] * 0.3 + base[1] * 0.5 + base[2] * 0.2)) ** 0.75;
-        for (let i = 0; i < 3; i++) base[i] *= calm;
-        const amb = mix3([base[0] * 1.12 + 0.012, base[1] * 1.12 + 0.012, base[2] * 1.12 + 0.02], [0.25, 0.22, 0.4], smooth(0, 1, sun));
-        const sunDir = sun > 0.2 ? unit([0.8, 0.42, 0.16 + 0.32 * sun]) : MOON;
-        // Under a roof there is no moon, only a little light to shape things by
-        const moonCol = inside ? base.map((c) => c * 0.55) : [base[0] * 0.95 + 0.03, base[1] * 1.05 + 0.045, base[2] * 1.1 + 0.07];
-        const sunCol = sun > 0.2 ? [3.7 * sunK, (1.35 + 0.7 * sun) * sunK, (0.3 + 0.5 * sun) * sunK] : moonCol.map((c) => c * moonK);
+        const inside = world.kind === 'room', sunDir = sun > 0.2 ? unit([0.8, 0.42, 0.16 + 0.32 * sun]) : MOON;
+        // The shade: how dark it is, and which way its colour leans
+        const most = Math.max(...base, 0.001);
+        const shade = v.region?.shade ?? 0.84 + 0.14 * sunK, lean = inside ? 0.3 : 0.28 * moonK;
+        const mood = base.map((c) => 1 - lean + lean * c / most * 1.12);
 
         const waves = new Float32Array(16).fill(-1);
         (v.waves || []).slice(-4).forEach((w, i) => waves.set([w.x, w.y, w.r, w.block], i * 4));
         const rings = new Float32Array(16);
         fx.rings.forEach((r, i) => { const k = r.t / r.life; rings.set([r.x, r.y, r.max * (1 - (1 - k) * (1 - k)), 1 - k], i * 4); });
 
-        const common = { uTiles0: world.tiles, uBlock: world.blockSize, uOrg: org, uRes: res, uTime: time % 1000, uPower: power, uWave: waves, uKey: key.map((c) => c * c), uAmb: amb, uNoise: noise, uOccOrg: occOrg, uOccSize: occSize, uOcc: occTarget.t };
+        const common = { uTiles0: world.tiles, uBlock: world.blockSize, uOrg: org, uRes: res, uTime: time % 1000, uPower: power, uWave: waves, uKey: key, uShade: shade, uMood: mood, uNoise: noise, uOccOrg: occOrg, uOccSize: occSize, uOcc: occTarget.t };
 
         // -- gather
         for (const b of batches.values()) b.length = 0;
@@ -374,7 +366,7 @@ export function createRenderer(canvas, { quality = 'high', auto = true, float = 
             });
         }
 
-        let outlined = null;
+        let outlined = null, sprites0 = 0;      // each its own number, or two in a row would share one outline
 
         for (const s of v.sprites || []) {
             const hit = atlas.find(s.atlas, s.frame);
@@ -391,7 +383,7 @@ export function createRenderer(canvas, { quality = 'high', auto = true, float = 
                 if (vb) blob(s.x, s.y + 1, (vb.l * 2 + 12) * (0.7 + 0.3 * up), (vb.w * 2 + 10) * (0.7 + 0.3 * up), 0.6 * up, vb.a);
                 else blob(s.x, s.y, s.shadow.w * (0.7 + 0.3 * up), s.shadow.h * (0.7 + 0.3 * up), 0.5 * up);
             }
-            const rec = { hit, x: s.x, y: s.y, z, sort: s.y + (s.sort || 0), flip: s.flip, p1: s.p1, p2: s.p2, tint: s.tint, glow: s.glow ?? 1, mains: s.mains ?? 1, seed: 0.5, order: 0.5, block: s.block };
+            const rec = { hit, x: s.x, y: s.y, z, sort: s.y + (s.sort || 0), flip: s.flip, p1: s.p1, p2: s.p2, tint: s.tint, glow: s.glow ?? 1, mains: s.mains ?? 1, seed: s.mine ? -1 : (0.13 + sprites0++ * 0.381966) % 1, order: 0.5, block: s.block };
             batch(hit.page).push(rec);
             if (focus && (vb || s.mine) && Math.abs(s.x - focus.x) < 5 && Math.abs(s.y - focus.y) < 5) outlined = rec;
         }
@@ -399,7 +391,8 @@ export function createRenderer(canvas, { quality = 'high', auto = true, float = 
         // -- lights
         // The app's own first: headlights must never be the ones dropped
         for (const l of v.lights || []) {
-            if (l.cone) addLight(l.x, l.y, l.z ?? 8, l.color, l.radius, l.intensity ?? 1, { dir: [Math.cos(l.a || 0), Math.sin(l.a || 0)], tan: Math.tan(Math.min(1.35, l.cone)), soft: l.soft ?? 0.45, gap: (l.pair || 0) / 2, shadow: l.shadow !== false }, B);
+            if (l.sight) addLight(l.x, l.y, l.z, l.color, l.radius, 1, { dir: l.cone ? [Math.cos(l.a), Math.sin(l.a)] : null, tan: l.cone ? Math.tan(l.cone) : 0, soft: 0, sight: true }, B);
+            else if (l.cone) addLight(l.x, l.y, l.z ?? 8, l.color, l.radius, l.intensity ?? 1, { dir: [Math.cos(l.a || 0), Math.sin(l.a || 0)], tan: Math.tan(Math.min(1.35, l.cone)), soft: l.soft ?? 0.45, gap: (l.pair || 0) / 2, shadow: l.shadow !== false }, B);
             else addLight(l.x, l.y, l.z ?? 8, l.color, l.radius, l.intensity ?? 1, { shadow: l.shadow === true, halo: l.halo }, B);
         }
         // Street lamps next; the soft light of shop windows only if there is room
@@ -409,7 +402,7 @@ export function createRenderer(canvas, { quality = 'high', auto = true, float = 
             const k = l.mains ? strike({ power, waves: v.waves }, l.block, l.x, l.y, l.seed) : 1;
             if (k <= 0.01) return;
             if (l.soft) spills.push([l, k]);
-            else addLight(l.x, l.y, l.z, l.color, l.radius, l.intensity * k * 1.05, { shadow: true }, B);
+            else addLight(l.x, l.y, l.z, l.color, l.radius * 0.42, l.intensity * k * 1.05, { shadow: false }, B);
         });
         for (const s of own) addLight(s.x, s.y + 6, 14, s.own, 58, 0.8 + 0.12 * Math.sin(time * 5 + s.seed * 40), { shadow: false }, B);
         for (const l of fx.lights) addLight(l.x, l.y, l.z, l.color, l.radius, l.intensity * (1 - l.t / l.life), { shadow: false }, B);
@@ -496,7 +489,7 @@ export function createRenderer(canvas, { quality = 'high', auto = true, float = 
         gl.viewport(0, 0, iw, ih);
         gl.clearDepth(1); gl.clear(gl.DEPTH_BUFFER_BIT);
         const pg = worldTex.page;
-        use(gl, P.ground, { ...common, uIdx: worldTex.idx, uKind: worldTex.kind, uTiles: worldTex.tiles, uGC: pg.c, uGN: pg.n, uGE: pg.e, uWet: Math.max(amount('wet'), amount('rain') * 0.5), uRain: amount('rain'), uSnow: amount('snow') });
+        use(gl, P.ground, { ...common, uIdx: worldTex.idx, uKind: worldTex.kind, uTiles: worldTex.tiles, uGC: pg.c, uGN: pg.n, uGE: pg.e, });
         quad();
         if (decals.n) {
             gl.bindFramebuffer(gl.FRAMEBUFFER, T.gColor);
@@ -549,13 +542,11 @@ export function createRenderer(canvas, { quality = 'high', auto = true, float = 
             gl.disable(gl.BLEND);
         }
 
-        const dark = v.dark ? [v.dark.x, v.dark.y, Math.cos(v.dark.a || 0), Math.sin(v.dark.a || 0)] : [0, 0, 1, 0];
-        const darkMore = v.dark ? [v.dark.edge ?? 40, DARK_KINDS[v.dark.kind] ?? 1] : [1, 0];
         const fog = amount('fog'), dust = amount('dust'), flash = amount('lightning');
         gl.bindFramebuffer(gl.FRAMEBUFFER, T.sceneF);
         use(gl, P.scene, {
-            ...common, uG0: T.g0, uG1: T.g1, uG2: T.g2, uL0: T.l0, uL1: T.l1, uSunDir: sunDir, uSunCol: sunCol, uSunSteps: inside ? 0 : L.sunSteps,
-            uAurora: amount('aurora'), uFlash: flash * 0.9, uAir: 0.13 + fog * 0.42 + amount('rain') * 0.16 + dust * 0.2 + amount('snow') * 0.1, uBands: 6, uDark: dark, uDarkMore: darkMore,
+            ...common, uG0: T.g0, uG1: T.g1, uG2: T.g2, uL0: T.l0, uL1: T.l1, uSunDir: sunDir,
+            uAurora: amount('aurora'), uFlash: flash * 0.9, uAir: 0.045 + fog * 0.05,
         });
         quad();
 
@@ -568,14 +559,14 @@ export function createRenderer(canvas, { quality = 'high', auto = true, float = 
         gl.blendFunc(gl.ONE, gl.ONE_MINUS_SRC_ALPHA);
         if (parts.n) {
             gl.enable(gl.DEPTH_TEST); gl.depthMask(false); gl.depthFunc(gl.LEQUAL);
-            use(gl, P.fx, { ...common, uL0: T.l0, uL1: T.l1 });
+            use(gl, P.fx, { ...common, uL0: T.l0 });
             inst(parts);
         }
         gl.disable(gl.DEPTH_TEST); gl.depthMask(true);
         const area = iw * ih / (640 * 360) * L.weather;
         const fall = (kind, n) => {
             if (n < 1) return;
-            use(gl, P.weather, { ...common, uL0: T.l0, uL1: T.l1, uG1: T.g1, uFlash: flash, uKindW: [kind, n, wind[0], wind[1]] });
+            use(gl, P.weather, { ...common, uL0: T.l0, uG1: T.g1, uKindW: [kind, n, wind[0], wind[1]] });
             gl.bindVertexArray(empty);
             gl.drawArraysInstanced(gl.TRIANGLE_STRIP, 0, 4, Math.round(n));
             stats.draws++;
@@ -600,20 +591,14 @@ export function createRenderer(canvas, { quality = 'high', auto = true, float = 
             gl.disable(gl.BLEND);
         };
         const at = (m) => [m.t, iw / 2 ** m.k, ih / 2 ** m.k, m.w, m.h];
-        down(T.scene, iw, ih, T.w, T.h, T.b1, 2, 0.55 + sunK * 1.3);
+        down(T.scene, iw, ih, T.w, T.h, T.b1, 2, 0.95 + sunK);
         down(...at(T.b1), T.b2, 2, 0); down(...at(T.b2), T.b3, 2, 0);
         up(T.b3, T.b2, 0.9, true); up(T.b2, T.b1, 0.75, true);
-        down(T.scene, iw, ih, T.w, T.h, T.w1, 4, 0);
-        down(...at(T.w1), T.w2, 2, 0); down(...at(T.w2), T.w3, 2, 0);
-        up(T.w3, T.w2, 1, false);
-
         gl.bindFramebuffer(gl.FRAMEBUFFER, T.outF);
         gl.viewport(0, 0, iw, ih);
-        const grade = v.region?.grade || {};
         use(gl, P.final, {
-            ...common, uScene: T.scene, uG0: T.g0, uG1: T.g1, uBloom: T.b1.t, uWide: T.w2.t, uTexPx: [1 / T.w, 1 / T.h], uReflect: L.reflect, uReflectStep: L.reflectStep, uFog: fog, uDust: dust,
-            uFogCol: [amb[0] * 0.62 + dust * 0.075 + sunK * 0.2, amb[1] * 0.66 + dust * 0.045 + sunK * 0.11, amb[2] * 0.72 + dust * 0.02 + sunK * 0.06],
-            uSunUp: sunK, uSunCol: [1, 0.6, 0.3], uLift: grade.lift || [0, 0, 0], uGain: grade.gain || [1, 1, 1], uSat: grade.sat ?? 1.04, uFlash: flash, uRing: rings, uDark: dark, uDarkMore: darkMore,
+            ...common, uScene: T.scene, uG1: T.g1, uDepth: T.depth, uLut: lut, uBloom: T.b1.t, uTexPx: [1 / T.w, 1 / T.h], uFog: fog, uDust: dust,
+            uFogCol: dust > fog ? [0.76, 0.56, 0.38] : [0.36, 0.42, 0.6], uSunUp: sunK, uSunCol: [1.08, 0.86, 0.66], uInk: [0.03, 0.03, 0.07], uRing: rings,
         });
         quad();
 

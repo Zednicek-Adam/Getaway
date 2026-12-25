@@ -1,5 +1,6 @@
 // Walks through a room on its own: to the next goal, does what it has to, and out again. For tests and for looking at rooms.
 // It asks the same prompts a player gets, so if it finishes, the room can be finished.
+// Locks it picks the way a player does: up until the cut is on the line, then E.
 // brave: it also sneaks up on people from behind, backs out of their light, and shoots back once the alarm is on.
 const turn = (a) => Math.atan2(Math.sin(a), Math.cos(a));
 
@@ -38,6 +39,11 @@ export function createWalker(sim, { fast = false, knock = true, brave = false } 
 
     return () => {
         const out = { mx: 0, my: 0, fast, act: false, acting: false, gun: false };
+        if (sim.pick) {
+            const l = sim.pick.lock, pin = l.pins[l.k];
+            if (l.slip <= 0 && Math.abs(pin.lift - pin.at) < l.size * 0.3) out.act = true; else if (pin.lift < pin.at) out.my = -1;
+            return out;
+        }
         if (sim.use) { out.acting = true; return out; }
         if (p.hidden) { out.act = true; return out; }
         const w = sim.target(), q = sim.prompt;

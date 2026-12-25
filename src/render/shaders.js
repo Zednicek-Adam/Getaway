@@ -111,22 +111,9 @@ uniform sampler2D uGC;
 uniform sampler2D uGN;
 uniform sampler2D uGE;
 uniform sampler2D uNoise;
-uniform float uWet;
-uniform float uRain;
-uniform float uSnow;
 layout(location=0) out vec4 o0;
 layout(location=1) out vec4 o1;
 layout(location=2) out vec4 o2;
-// Rings where drops land
-vec2 drops(vec2 w, float cell, float speed) {
-    vec2 c = floor(w / cell);
-    float h = hash2(c + 7.);
-    float life = uTime * speed + h * 13.;
-    vec2 at = (c + .5 + (vec2(hash2(c + floor(life)), hash2(c.yx + floor(life) + 3.)) - .5) * .5) * cell;
-    vec2 d = w - at;
-    float r = fract(life) * cell * .42, l = length(d);
-    return h < .55 && abs(l - r) < .8 ? d / max(l, .01) * (1. - fract(life)) : vec2(0.);
-}
 void main() {
     ivec2 wp = ivec2(uOrg) + ivec2(gl_FragCoord.xy);
     vec2 w = vec2(wp) + .5;
@@ -149,30 +136,11 @@ void main() {
     float gloss = water ? 1. : clamp((n.a * 255. - 128.) / 122., 0., 1.) * .9;
     vec2 nxy = (n.rg * 255. - 128.) / 127.;
     if (water) {
-        // Slow swell, short choppy marks on it, all stepped to whole pixels
-        float sw = texture(uNoise, (w * vec2(1., 2.3) + uTime * vec2(5., 2.)) / 256.).r;
-        float sx = texture(uNoise, (w * vec2(1., 2.3) + vec2(2., 0.) + uTime * vec2(5., 2.)) / 256.).r;
-        float sy = texture(uNoise, (w * vec2(1., 2.3) + vec2(0., 5.) + uTime * vec2(5., 2.)) / 256.).r;
-        float ch = texture(uNoise, (w * vec2(1.6, 6.) + uTime * vec2(-9., 5.)) / 256.).g;
-        nxy = clamp(vec2(sw - sx, sw - sy) * 7., -.55, .55);
-        c.rgb *= .72 + sw * .42;
-        if (ch > .66) { c.rgb = c.rgb * 1.35 + .03; nxy.y -= .25; }
-    } else {
-        // Rain collects where the noise is low: crisp-edged puddles on hard ground
-        bool hard = kind == 1u || kind == 2u || kind == 3u || kind == 4u || kind == 5u || kind == 6u || kind == 12u || kind == 15u;
-        float hollow = texture(uNoise, w / vec2(300., 210.)).r * .75 + texture(uNoise, w / 90.).g * .25;
-        float level = uWet * .44;
-        if (hard) {
-            gloss = max(gloss, uWet * .34 * (.7 + .6 * texture(uNoise, w / 120.).b));
-            c.rgb *= 1. - uWet * .16;
-            if (hollow < level) {
-                gloss = .88; nxy *= .12;
-                c.rgb *= vec3(.62, .66, .76);
-                if (hollow > level - .012) c.rgb *= .8;
-            }
-        } else if (uWet > 0.) { gloss = max(gloss, uWet * .12); c.rgb *= 1. - uWet * .12; }
+        // Flat water with short bright strokes that drift, stepped to whole pixels
+        float ch = texture(uNoise, (w * vec2(1.2, 6.) + uTime * vec2(-9., 5.)) / 256.).g;
+        nxy = vec2(0.);
+        c.rgb *= ch > .8 ? 1.75 : ch > .7 ? 1.3 : 1.;
     }
-    if (uRain > .02 && gloss > .6) nxy += (drops(w, 17., 1.7) + drops(w + 9., 23., 1.3)) * .3 * min(1., uRain * 1.6);
     // The world ends in the dark
     vec2 past = max(max(-w, w - uTiles0 * 16.), 0.);
     if (!inside) c.rgb = mix(vec3(.035, .04, .07), c.rgb, exp(-max(past.x, past.y) / 14.));
@@ -207,7 +175,7 @@ void main() {
     float k = vMore.y;
     if (vMore.z < .5) {
         float d = 1. - length(vUv);
-        k *= step(b * .55, d);
+        k *= step(.12, d);
     } else k *= step(b * .8, 1.15 - abs(vUv.y));
     if (k <= 0.) discard;
     o = vec4(vec3(1. - k), 1.);
@@ -368,7 +336,8 @@ void main() {
     float gloss = clamp((n.a * 255. - 128.) / 122., 0., 1.) * .9;
     o0 = vec4(c.rgb, gloss);
     float nx = ((n.r * 255. - 128.) * vFlip.x + 128.) / 255.;
-    o1 = vec4(nx, n.g, min(1., n.b + vBase.y / 255.), 1.);
+    // The last channel says whose pixel this is: 0 the ground, anything else a thing. The outlines need it
+    o1 = vec4(nx, n.g, min(1., n.b + vBase.y / 255.), vFx.x < 0. ? 1. : .08 + .84 * fract(vFx.x));
     o2 = vec4(e.rgb * power * .7, 1.);
 }`;
 
@@ -393,7 +362,7 @@ uniform sampler2D uG1;
 uniform sampler2D uNoise;
 uniform float uSteps;
 uniform float uLampShadows;
-layout(location=0) out vec4 oL;    // light on the surface, highlight
+layout(location=0) out vec4 oL;    // light on the surface; alpha: somebody is looking here
 layout(location=1) out vec4 oA;    // light in the air in front of it
 void main() {
     ivec2 p = ivec2(gl_FragCoord.xy);
@@ -403,6 +372,15 @@ void main() {
     vec3 P = vec3(s.x, s.y + z, z);
     vec3 d = vPos.xyz - P;
     float flat2 = length(d.xy);
+    if (vColor.a > 1.5) {
+        // Somebody looking: exactly what the rules say they can see, edge and all
+        float fw = dot(-d.xy, vCone.xy), sd = dot(-d.xy, vec2(-vCone.y, vCone.x));
+        if (g.a > .04 || flat2 > vPos.w || (vCone.z > 0. && (fw < 0. || abs(sd) > fw * vCone.z))) discard;
+        if (shadow(P + vec3(0., 3., 1.), vPos.xyz, .5, 3., int(uSteps) * 2) < .5) discard;   // 3 px south, or it leaks under walls
+        oL = vec4(0., 0., 0., 1.);
+        oA = vec4(vColor.rgb * 6., 1.);
+        return;
+    }
     float q = length(d) / vPos.w;
     float at = q < 1. ? (1. - q * q) * (1. - q * q) : 0.;
     bool cone = vCone.z > 0.;
@@ -420,7 +398,7 @@ void main() {
         shape *= 1. - smoothstep(.16, .5, (z - vPos.z - 8.) / max(fw, 30.));
     }
     vec3 L = vec3(0.);
-    float spec = 0., sh = 1.;
+    float sh = 1.;
     float lum = max3(vColor.rgb);
     if (at * shape > .002) {
         vec3 n = normalOf(g);
@@ -440,13 +418,8 @@ void main() {
         vec3 core = mix(c, vec3(1., .95, .82), .3);
         c = mix(edge, mix(c, core, smoothstep(.55, .95, at)), smoothstep(.0, .45, at));
         L = c * lum * k;
-        float gloss = texelFetch(uG0, p, 0).a;
-        if (gloss > .1) {
-            vec3 h = normalize(dir + vec3(0., .7, .71));
-            spec = pow(max(dot(n, h), 0.), mix(9., 70., gloss)) * gloss * at * shape * sh * min(lum, 1.6) * .75;
-        }
     }
-    oL = vec4(L, spec);
+    oL = vec4(L, 0.);
     // The air: a halo round the bulb, a tent of light under it, or the beam itself
     float air;
     if (cone) air = shape * at * sh * (1. - smoothstep(9., 26., z)) * .55;
@@ -468,137 +441,63 @@ void main() {
 
 // ---------------------------------------------------------------- putting it together
 
-const DARK = `
-uniform vec4 uDark;     // point on the front, direction it moves
-uniform vec2 uDarkMore; // ragged edge in px, kind (0 none, 1 dark, 2 snow, 3 water, 4 fire)
-// Signed distance to the ragged front of the outrun wave, negative = swallowed
-float darkAt(vec2 w) {
-    vec2 r = w - uDark.xy;
-    float along = dot(r, vec2(-uDark.w, uDark.z));
-    float front = dot(r, uDark.zw);
-    float a = texture(uNoise, vec2(along / 420., uTime * .05)).r - .5;
-    float b = texture(uNoise, vec2(along / 90. + front / 260., uTime * .16)).g - .5;
-    return front - (a * 2.2 + b * .9) * uDarkMore.x;
+// Every colour on the screen is one of the palette's. The table is made in palette.js
+const SNAP = `
+uniform sampler2D uLut;
+vec3 snap(vec3 c) {
+    ivec3 q = ivec3(clamp(c, 0., 1.) * 31. + .5);
+    return texelFetch(uLut, ivec2(q.r + q.b * 32, q.g), 0).rgb;
 }
 `;
 
-export const SCENE_FS = `${COMMON}${POWER}${SHADOW}
+// Flat colour under one hard step of light: in the shade or lit, nothing in between
+export const SCENE_FS = `${COMMON}
 uniform sampler2D uG0;
 uniform sampler2D uG1;
 uniform sampler2D uG2;
 uniform sampler2D uL0;
 uniform sampler2D uL1;
 uniform sampler2D uNoise;
-${DARK}
-uniform vec3 uAmb;
 uniform vec3 uSunDir;
-uniform vec3 uSunCol;
-uniform vec3 uKey;
-uniform float uSunSteps;
+uniform float uShade;   // how bright the shade is, 0..1
+uniform vec3 uMood;     // its tint, 1 = none
 uniform float uAurora;
 uniform float uFlash;
 uniform float uAir;
-uniform float uBands;
 layout(location=0) out vec4 o;
-vec3 banded(vec3 c, float b) {
-    float lum = max3(c);
-    if (lum < .0005 || uBands <= 0.) return c;
-    float s = sqrt(lum) * uBands;
-    float f = clamp((fract(s) - .5) / .4 + .5, 0., 1.);
-    float q = (floor(s) + step(b, f)) / uBands;
-    return c * q * q / lum;
-}
 void main() {
     ivec2 p = ivec2(gl_FragCoord.xy);
-    ivec2 wp = ivec2(uOrg) + p;
-    vec4 g0 = texelFetch(uG0, p, 0), g1 = texelFetch(uG1, p, 0);
-    vec3 glow = texelFetch(uG2, p, 0).rgb;
-    vec4 l0 = texelFetch(uL0, p, 0);
-    vec3 air = texelFetch(uL1, p, 0).rgb;
-    vec3 alb = g0.rgb * g0.rgb;
+    vec4 g0 = texelFetch(uG0, p, 0), g1 = texelFetch(uG1, p, 0), l0 = texelFetch(uL0, p, 0);
+    vec3 glow = texelFetch(uG2, p, 0).rgb, l = l0.rgb, air = texelFetch(uL1, p, 0).rgb;
+    vec3 n = normalOf(g1), c = g0.rgb;
     float z = g1.b * 255.;
-    vec3 n = normalOf(g1);
-    vec3 P = vec3(vec2(wp) + .5 + vec2(0., z), z);
-    float b = bayer(wp);
-    int block = blockAt(P.xy);
+    // Form in two tones: the side away from the moon is a step darker
+    float form = dot(n.xy, uSunDir.xy) < -.26 && n.y < .5 ? .76 : 1.;
 
-    // Sky: from above more than from the side, then the moon (or the rising sun) with shadows
-    float up = .66 + .34 * n.z;
-    vec3 amb = uAmb * up;
-    float nl = max(0., dot(n, uSunDir));
-    float sh = 1.;
-    if (nl > 0. && uSunSteps > 0.) {
-        float reach = min(230., 150. / max(uSunDir.z, .2));
-        sh = shadow(P + vec3(n.xy * 3.5, 1.), P + uSunDir / length(uSunDir.xy) * reach, b, reach / uSunSteps, int(uSunSteps));
-    }
-    vec3 sky = uSunCol * nl * sh;
-    // Closeness to walls holds back the sky
-    float near = max(texture(uOcc, (P.xy + vec2(0., -9.) - uOccOrg) / uOccSize).r, texture(uOcc, (P.xy + vec2(-8., 0.) - uOccOrg) / uOccSize).r) * 255.;
-    if (z < 3.) amb *= 1. - .34 * smoothstep(6., 44., near);
-    // A rim where something tall stands against what is behind it
-    float zu = texelFetch(uG1, p - ivec2(0, 1), 0).b * 255., zl = texelFetch(uG1, p + ivec2(uSunDir.x > 0. ? 1 : -1, 0), 0).b * 255.;
-    float rim = smoothstep(4., 14., z - zu - 1.) + .55 * smoothstep(5., 16., z - zl);
-    sky += uSunCol * min(rim, 1.2) * .9;
+    float lum = max3(l);
+    vec3 tint = l / max(lum, .001);
+    float shade = min(1., uShade + uFlash * .5);
+    vec3 dark = uMood * shade;
+    c *= (lum < .3 ? dark : mix(vec3(1.), tint, .22) * 1.06) * form;
 
     if (uAurora > 0.) {
-        float c1 = texture(uNoise, vec2(P.x / 700. + uTime * .013, P.y / 1500. - uTime * .006)).r;
-        float c2 = texture(uNoise, vec2(P.x / 340. - uTime * .02, P.y / 900.)).g;
-        float curtain = smoothstep(.5, .74, c1 + (c2 - .5) * .25);
-        amb += uAurora * curtain * mix(vec3(.05, .5, .3), vec3(.32, .14, .55), c2) * (.25 + .5 * n.z);
+        vec2 w = uOrg + vec2(p) + vec2(0., z);
+        float ribbon = texture(uNoise, vec2(w.x / 700. + uTime * .013, w.y / 1500. - uTime * .006)).r;
+        c += vec3(.0, .10, .07) * uAurora * (step(.6, ribbon) + step(.7, ribbon));
     }
-    amb += uFlash * vec3(.62, .72, 1.) * (.35 + .65 * max(0., dot(n, vec3(.45, .3, .84))));
-
-    vec3 L = l0.rgb;
-    // The wave of power: a bright front that climbs walls and leaves a warm wake
-    float front = 0.;
-    for (int i = 0; i < 4; i++) {
-        vec4 w = uWave[i];
-        if (w.w < 0.) continue;
-        float same = int(w.w) == block ? 1. : .12;
-        float dd = distance(P.xy, w.xy) + z * .35 + (texture(uNoise, P.xy / 200. + uTime * .2).g - .5) * 26. - w.z;
-        float lead = dd > 0. ? exp(-dd * dd / 420.) : exp(dd / 58.);
-        float line = exp(-abs(dd) / 2.6);
-        float spark = step(.72, texture(uNoise, vec2(P.xy / 37.) + floor(uTime * 24.) * .37).b);
-        L += mix(uKey, vec3(1., .93, .8), .3) * lead * same * (1.5 + spark * .8) * (.5 + .5 * n.z + .6 * max(0., n.y));
-        front += line * same * (.5 + spark);
-    }
-
-    // Light itself is pixel art: a few flat bands with dithered seams
-    L = banded(L, b);
-    air = banded(air, b);
-    // Where pools overlap they saturate instead of burning out
-    L /= 1. + .3 * max3(L);
-    float dark = 1.;
-    float swallowed = 0.;
-    if (uDarkMore.y > .5) {
-        float d = darkAt(P.xy);
-        // Lamps ahead of the front falter before it takes them
-        dark = smoothstep(-6., 150., d);
-        dark = d < 150. ? dark * (.6 + .4 * step(.35, hash1(floor(uTime * 14.) + floor(P.x / 90.) + floor(P.y / 90.) * 7.))) : 1.;
-        if (uDarkMore.y > 1.5) dark = mix(dark, 1., .6);
-        swallowed = 1. - smoothstep(-2., 2., d);
-        amb *= mix(.35, 1., smoothstep(-20., 120., d));
-        sky *= mix(.3, 1., smoothstep(-20., 160., d));
-    }
-    vec3 hot = l0.rgb / max(max3(l0.rgb), .001) * l0.a;
-    // Snow and sand would turn night into day: the sky counts less on pale ground, lamps
-    // a little less too, so they still have somewhere to go
-    float pale = smoothstep(.16, .75, dot(alb, vec3(.3, .5, .2)));
-    float night = 1. - smoothstep(.2, .6, uSunCol.r);
-    vec3 c = alb * ((amb + sky) * (1. - (.4 + .34 * night) * pale) + L * dark * (1. - .45 * pale)) + hot * .8 * dark;
-    // What shines hides its own surface, so gold stays gold under a white beam
-    c *= 1. - .85 * min(1., max3(glow));
-    // Open water throws the low sun, or the moon, back in flecks
-    if (g0.a > .97) {
-        float fleck = texture(uNoise, (P.xy * vec2(1., 3.4) + uTime * vec2(7., -9.)) / 128.).b * .6 + texture(uNoise, (P.xy * vec2(1.3, 4.) - uTime * vec2(11., 4.)) / 90.).a * .4;
-        c += (uAmb * .22 + uSunCol * .05) * (1. - night);
-        c += uSunCol * smoothstep(.76, .84, fleck) * (.22 + .5 * (1. - night));
-    }
-    // Gloss picks up a little sky even in the dark, so wet streets never go black
-    c += g0.a * g0.a * (uAmb + uSunCol * .35) * .16 * n.z;
-    c += glow * glow * 2.7 * dark + mix(uKey, vec3(1.), .5) * front * .55;
-    c += air * uAir * dark;
-    o = vec4(mix(c, vec3(0.), swallowed * (uDarkMore.y < 1.5 ? 1. : .75)), 1.);
+    // What shines is simply as bright as it was painted
+    float g = max3(glow);
+    vec3 shine = glow * 1.45;
+    c = mix(c, max(g0.rgb * .9, shine / max(1., max3(shine))), smoothstep(.06, .22, g));
+    // The beam itself: a flat veil with a hard edge
+    float a = max3(air);
+    if (l0.a > .5) {
+        vec3 eye = air / max(a, .001);
+        bool rim = false;
+        for (int i = 0; i < 4; i++) if (texelFetch(uL0, clamp(p + ivec2(i == 0 ? 1 : i == 1 ? -1 : 0, i == 2 ? 1 : i == 3 ? -1 : 0), ivec2(0), ivec2(uRes) - 1), 0).a < .5) rim = true;
+        c = mix(c, eye, rim ? .8 : .34);
+    } else c += air / max(a, .001) * (step(.16, a) + step(.5, a)) * uAir;
+    o = vec4(c, 1.);
 }`;
 
 // Shrinks and softens. uKnee > 0 keeps only what is bright
@@ -624,140 +523,60 @@ void main() {
     o = vec4(c * uGain, 1.);
 }`;
 
-export const FINAL_FS = `${COMMON}
+export const FINAL_FS = `${COMMON}${SNAP}
 uniform sampler2D uScene;
-uniform sampler2D uG0;
 uniform sampler2D uG1;
+uniform highp sampler2D uDepth;
 uniform sampler2D uBloom;
-uniform sampler2D uWide;
 uniform sampler2D uNoise;
-${DARK}
 uniform vec2 uTexPx;      // 1 / size of the full-size targets
-uniform float uReflect;   // steps, 0 = off
-uniform float uReflectStep; // height each one climbs
 uniform float uFog;
 uniform vec3 uFogCol;
 uniform float uDust;
 uniform float uSunUp;
 uniform vec3 uSunCol;
-uniform vec3 uLift;
-uniform vec3 uGain;
-uniform float uSat;
-uniform float uFlash;
+uniform vec3 uInk;        // the colour of the outlines
 uniform vec4 uRing[4];    // x, y, r, strength
 out vec4 o;
 void main() {
     ivec2 p = ivec2(gl_FragCoord.xy);
     vec2 bend = vec2(0.);
-    float ringGlow = 0.;
+    float ring = 0.;
     vec2 s0 = uOrg + vec2(p) + .5;
     for (int i = 0; i < 4; i++) {
         if (uRing[i].w <= 0.) continue;
         vec2 d = s0 - uRing[i].xy;
         float l = length(d), k = l - uRing[i].z;
-        float w = exp(-k * k / 60.) * uRing[i].w;
-        bend -= d / max(l, 1.) * w * 6. * sign(k);
-        ringGlow += exp(-abs(k) / 2.) * uRing[i].w + exp(-k * k / 260.) * uRing[i].w * .22 * step(k, 0.);
+        bend -= d / max(l, 1.) * exp(-k * k / 60.) * uRing[i].w * 6. * sign(k);
+        ring = max(ring, step(abs(k), 2.5 * uRing[i].w));
     }
-    p = clamp(p + ivec2(floor(bend + .5)), ivec2(0), ivec2(uRes) - 1);
-    ivec2 wp = ivec2(uOrg) + p;
-    vec4 g0 = texelFetch(uG0, p, 0), g1 = texelFetch(uG1, p, 0);
-    float z = g1.b * 255., b = bayer(wp);
-    vec2 P = vec2(wp) + .5 + vec2(0., z);
-    vec3 n = normalOf(g1);
+    ivec2 most = ivec2(uRes) - 1;
+    p = clamp(p + ivec2(floor(bend + .5)), ivec2(0), most);
     vec3 c = texelFetch(uScene, p, 0).rgb;
-    vec2 half2 = (vec2(p) + .5) * uTexPx;
-    vec3 wide = texture(uWide, half2).rgb;
+    float z = texelFetch(uG1, p, 0).b * 255.;
+    vec2 P = uOrg + vec2(p) + .5 + vec2(0., z);
 
-    // Bounce: colour from lit surroundings bleeds into the shade
-    c += g0.rgb * g0.rgb * wide * .62;
-
-    // Wet ground mirrors what stands behind it: a point at height k above its foot is
-    // seen k below the foot. Rough ground smears it into long vertical streaks
-    float gl = g0.a * smoothstep(.35, .8, n.z);
-    if (uReflect > 0. && gl > .1 && z < 6.) {
-        bool water = g0.a > .97;
-        float rough = water ? .16 : mix(.62, .2, smoothstep(.3, .9, g0.a));
-        float wob = water ? n.x * 26. : n.x * 9. + (texture(uNoise, vec2(wp) / vec2(60., 23.)).b - .5) * mix(3.5, .8, g0.a);
-        vec3 acc = vec3(0.);
-        for (float i = 0.; i < uReflect; i += 1.) {
-            float k = i * uReflectStep + 1. + b * (uReflectStep - 1.);
-            ivec2 at = p + ivec2(int(floor(wob * min(1., k / 26.) + .5)), -int(k * 2.));
-            if (at.y < 0) break;
-            at.x = clamp(at.x, 0, int(uRes.x) - 1);
-            float zs = texelFetch(uG1, at, 0).b * 255.;
-            float spread = 3. + k * rough;
-            float w = zs < 2. ? 0. : max(0., 1. - abs(zs - k) / spread) / spread;
-            if (w > 0.) { vec3 r = texture(uScene, (vec2(at) + vec2(.5, 1.)) * uTexPx).rgb; acc += r * w * min(1., 5. / max(max3(r), .001)); }
-        }
-        float edge = water ? .75 : mix(.75, .95, g0.a);
-        c = c * (1. - gl * .28) + acc * uReflectStep * gl * edge;
+    // Outlines: a pixel right behind the edge of something that stands in front of it
+    float id = texelFetch(uG1, p, 0).a, far = texelFetch(uDepth, p, 0).r, ink = 0.;
+    bool mine = false;
+    for (int i = 0; i < 4; i++) {
+        ivec2 q = clamp(p + ivec2(i == 0 ? 1 : i == 1 ? -1 : 0, i == 2 ? 1 : i == 3 ? -1 : 0), ivec2(0), most);
+        float other = texelFetch(uG1, q, 0).a;
+        if (other > .04 && abs(other - id) > .002 && (id < .04 || texelFetch(uDepth, q, 0).r < far)) { ink = 1.; mine = mine || other > .97; }
     }
+    c = mix(c, mine ? vec3(1., .97, .85) : uInk, ink);   // yours is the only one with a bright edge
 
     if (uFog > 0. || uDust > 0.) {
-        float bank = texture(uNoise, (P * vec2(1., 1.7) + uTime * vec2(9., 2.5)) / 620.).r * .7 + texture(uNoise, (P + uTime * vec2(-6., 4.)) / 210.).g * .3;
-        float amt = clamp((uFog + uDust * .8) * (.22 + 1.05 * smoothstep(.3, .75, bank)), 0., 1.) * (1. - .55 * smoothstep(20., 150., z));
-        amt = floor(amt * 14. + b) / 14.;
-        c = mix(c, uFogCol + wide * 1.25, amt * .62);
+        // Fog and dust drift by in flat patches, like clouds in a cartoon
+        float bank = texture(uNoise, (P * vec2(1., 1.9) + uTime * vec2(9., 2.5)) / 620.).r * .75 + texture(uNoise, (P + uTime * vec2(-6., 4.)) / 210.).g * .25;
+        float edge = 1. - (uFog + uDust * .8) * .75;
+        float amt = step(edge, bank) * .16 + step(edge + .12, bank) * .12;
+        c = mix(c, uFogCol, amt * (1. - .7 * smoothstep(20., 110., z)));
     }
-    c += texture(uBloom, half2).rgb * .6;
-    c += ringGlow * vec3(.45, .85, 1.) * 1.1;
-    if (uSunUp > 0.) {
-        // Low sun: light rakes in from the east through the haze
-        float ray = texture(uNoise, vec2((s0.y * .9 + s0.x * .42) / 330., uTime * .008)).r;
-        c += uSunCol * uSunUp * (.012 + .06 * smoothstep(.5, .85, ray)) * (.35 + .9 * float(p.x) / uRes.x);
-    }
-
-    if (uDarkMore.y > .5) {
-        // The front stands up like a wall: look along the ground behind this pixel too
-        float d = darkAt(P);
-        float tall = darkAt(P + vec2(0., 46. * max(0., uDark.w)));
-        d = min(d, tall);
-        float kind = uDarkMore.y;
-        float puff = texture(uNoise, (s0 + vec2(uTime * 21., -uTime * 34.)) / 130.).r;
-        float fine = texture(uNoise, (s0 + vec2(-uTime * 40., uTime * 22.)) / 47.).g;
-        float body = smoothstep(4., -10., d);
-        body = step(b, body);
-        float lick = d + (puff - .5) * 60.;
-        if (kind < 1.5) {
-            // Dark: ink with something moving in it, a hair of cold light along the edge
-            float slow = texture(uNoise, (s0 * vec2(1., .7) + vec2(uTime * 9., -uTime * 14.)) / 240.).r;
-            float vein = smoothstep(.05, .0, abs(slow - .5)) * smoothstep(-330., -8., d) * (.45 + .55 * step(.5, fine)) + smoothstep(.045, .0, abs(puff - .5)) * smoothstep(-120., -4., d) * step(.5, fine);
-            vein = floor(vein * 4. + b) / 4.;
-            vec3 ink = vec3(.004, .003, .010) + vec3(.085, .036, .26) * vein;
-            c = mix(c, ink, body);
-            c = mix(c, vec3(.003, .002, .008), step(b, smoothstep(26., -4., lick) * .92));
-            c += vec3(.22, .16, .75) * exp(-abs(lick - 5.) / 2.2) * (.35 + .9 * step(.55, fine));
-            c *= mix(.45, 1., smoothstep(0., 110., d));
-        } else if (kind < 2.5) {
-            float big = texture(uNoise, (s0 * vec2(1., 1.25) + vec2(-uTime * 60., uTime * 9.)) / 330.).r;
-            float shade = floor(clamp((big * .55 + puff * .35 + fine * .2) * 1.3 - .2, 0., 1.) * 6. + b * .8) / 6.;
-            c = mix(c, mix(vec3(.035, .06, .15), vec3(.55, .68, .9), shade * shade) + wide * .4, step(b, smoothstep(22., -6., lick)));
-        } else if (kind < 3.5) {
-            float foam = smoothstep(14., 0., abs(lick - 2.)) + smoothstep(.62, .7, fine) * smoothstep(-90., 0., d) * (1. - smoothstep(0., 10., d)) * .6;
-            c = mix(c, vec3(.012, .06, .11) + vec3(.03, .10, .13) * puff, step(b, smoothstep(8., -4., lick)) * .92);
-            c = mix(c, vec3(.45, .66, .72), step(b * .9 + .05, foam) * .85);
-        } else {
-            float h = clamp(1. - abs(lick + 14.) / 44. + (fine - .5) * .8, 0., 1.);
-            c = mix(c, vec3(.03, .008, .006), step(b, smoothstep(10., -40., d)));
-            h = floor(h * 5. + b) / 5.;
-            c += vec3(2.4, .75, .12) * h * h * 1.2 + vec3(1.2, .28, .04) * exp(-abs(d) / 34.) * .3 + vec3(1.6, .3, .03) * step(.8, fine) * smoothstep(-260., -20., d) * step(d, 0.) * .35;
-        }
-    }
-    c += uFlash * vec3(.05, .06, .09);
-
-    // Bright colours keep their hue and only the hottest run to white
-    float top = max(max3(c), 1e-4), film = 1. - exp(-top * 1.4);
-    c = mix(c / top * film, vec3(film), smoothstep(1.2, 9., top) * .75);
-    c = sqrt(max(c, 0.));
-    c = mix(c, c * c * (3. - 2. * c), .38);
-    c = c * uGain + uLift * (1. - c);
-    c = mix(vec3(dot(c, vec3(.3, .55, .15))), c, uSat);
-    vec2 v = (vec2(p) + .5) / uRes - .5;
-    c *= 1. - .42 * smoothstep(.34, .86, length(v * vec2(.95, 1.02)) * 1.25);
-    // The last touch of the pixel look: a limited number of steps a channel, dithered
-    c = floor(clamp(c, 0., 1.) * 56. + mix(.5, b, .6)) / 56.;
-    o = vec4(c, 1.);
+    c += texture(uBloom, (vec2(p) + .5) * uTexPx).rgb * .16;
+    c = mix(c, vec3(.75, .95, 1.), ring * .8);
+    if (uSunUp > 0.) c = mix(c, c * uSunCol * 1.25, uSunUp * .35);
+    o = vec4(snap(c), 1.);
 }`;
 
 export const UPSCALE_FS = `${HEAD}
@@ -803,7 +622,7 @@ void main() {
 // Shapes: 0 puff, 1 streak, 2 ring lying on the ground, 3 flame, 4 scrap, 5 heart, 6 glow dot
 export const FX_FS = `${COMMON}
 in vec2 vP; flat in vec4 vColor; flat in vec4 vMore; flat in float vSize; flat in vec2 vSeed;
-uniform sampler2D uL0; uniform sampler2D uL1; uniform sampler2D uNoise; uniform vec3 uAmb;
+uniform sampler2D uL0; uniform sampler2D uNoise; uniform float uShade;
 out vec4 o;
 void main() {
     ivec2 p = ivec2(gl_FragCoord.xy);
@@ -842,10 +661,9 @@ void main() {
         if (l > 1.) discard;
         a *= l < .34 ? 1. : .35 * step(b, 1. - l);
     }
-    vec3 light = uAmb * 1.9 + texelFetch(uL0, p, 0).rgb * .8 + texelFetch(uL1, p, 0).rgb * .9;
-    vec3 c = vColor.rgb * vColor.rgb * shade;
-    c = mix(c * light, c * 2.4, vMore.y);
-    o = vec4(c * a, a * (1. - vMore.y * .75));
+    float light = max3(texelFetch(uL0, p, 0).rgb) < .07 ? uShade : 1.;
+    vec3 c = vColor.rgb * shade * mix(light, 1.15, vMore.y);
+    o = vec4(c * a, a);
 }`;
 
 // Weather needs no memory: every drop's place follows from its number and the clock
@@ -900,7 +718,7 @@ void main() {
 export const WEATHER_FS = `${COMMON}
 flat in vec4 vC; flat in vec2 vHalf; in vec2 vP;
 uniform vec4 uKindW;
-uniform sampler2D uL0; uniform sampler2D uL1; uniform sampler2D uG1; uniform vec3 uAmb; uniform float uFlash;
+uniform sampler2D uL0; uniform sampler2D uG1; uniform float uShade;
 out vec4 o;
 void main() {
     ivec2 p = ivec2(gl_FragCoord.xy);
@@ -912,9 +730,6 @@ void main() {
         float l = length(e);
         if (vHalf.x > 1.5 && (l > 1.12 || l < .62)) discard;
     }
-    if (kind == 3) { o = vec4(vC.rgb * vC.rgb * a * 2.6, 0.); return; }
-    vec3 l1 = texelFetch(uL1, p, 0).rgb, l0 = texelFetch(uL0, p, 0).rgb;
-    vec3 light = uAmb * (kind == 2 ? 2.2 : .8) + uFlash * vec3(.8, .9, 1.) + l1 * 1.6 + min(l0, 1.5) * (kind == 1 ? .9 : .42);
-    if (kind == 2) { o = vec4(vC.rgb * light * a, a * .5); return; }
-    o = vec4(vC.rgb * light * a, a * (kind == 4 ? .3 : 0.));
+    float light = kind == 3 ? 1.1 : max3(texelFetch(uL0, p, 0).rgb) < .07 ? min(1., uShade + .2) : 1.;
+    o = vec4(vC.rgb * light * a, a);
 }`;

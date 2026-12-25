@@ -11,7 +11,7 @@ const CARS = [
 ];
 export const train = {
     id: 'train', name: 'The Night Mail', region: 'downtown', walls: 'wagon', floors: ['train', 'carpet2', 'wood', 'steel', 'dirt'], police: null, noPolice: true, earshot: 230, height: 250, music: 'heist',
-    lamp: { gap: 7, intensity: 0.62 }, leave: 'Jump off',
+    leave: 'Jump off',
     plan: [
         '######################################################################################',
         '#............##............##,,,,,,,,,,,,##::::::::::::##;;;;;;;;;;;;##;;;;;;;;;;;;;;#',
