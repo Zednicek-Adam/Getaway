@@ -301,7 +301,7 @@ export const bank_garden = {
 
 // Everything he has in one building
 export const bank_downtown = {
-    id: 'bank_downtown', name: 'Savings Bank, Head Office', region: 'downtown', walls: 'bank', floors: ['marble2', 'carpet', 'steel', 'lino', 'pave'], police: 42, cops: 3, drillTime: 16, hardLocks: true, lasers: { on: 1.8, off: 1.6, shift: 0.7 },
+    id: 'bank_downtown', name: 'Savings Bank, Head Office', region: 'downtown', walls: 'bank', floors: ['marble2', 'carpet', 'steel', 'lino', 'pave'], police: 55, cops: 3, drillTime: 16, hardLocks: true, lasers: { on: 1.8, off: 1.6, shift: 0.7 },
     plan: [
         '######################################',
         '#;;;;;;;;;;#::::::::::::::#;;;;;;;;;;#',
