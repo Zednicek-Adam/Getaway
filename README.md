@@ -11,7 +11,7 @@ and cannot pay the rent. So he robs the bank that sent the letter.
 | --- | --- |
 | ![Title](docs/screenshots/title.webp) | ![Old Town](docs/screenshots/old-town.webp) |
 | ![Picking the lock of the safe room](docs/screenshots/lock.webp) | ![The alarm is on](docs/screenshots/alarm.webp) |
-| ![After Vince past the gardens](docs/screenshots/chase.webp) | ![Beating the clock round the Neon Strip](docs/screenshots/neon.webp) |
+| ![After Vince past the City Bank](docs/screenshots/chase.webp) | ![Beating the clock round the Neon Strip](docs/screenshots/neon.webp) |
 | ![Roll call in Stonegate Prison](docs/screenshots/prison.webp) | ![Voss Tower](docs/screenshots/tower.webp) |
 | ![The map](docs/screenshots/map.webp) | |
 
@@ -31,7 +31,9 @@ street, out of your sight.
 
 **Each district has its own plan.** Old Town has a market square and a canal, the
 Docks have basins and a container yard, Frosthill has a frozen lake with chalets
-round it, and Downtown has the tower at the end of its park.
+round it, and Downtown has the tower at the end of its park. Houses stand wall to
+wall along the streets, with back yards behind them, and you will not see the same
+front twice in one street.
 
 **The city is dark, and your headlights bring the colours back.** You can always
 make out the streets and the houses, but what colour they are you find out by
@@ -142,8 +144,15 @@ reach. Then it sends in a robot ten times. The letters are listed at the top of
 The districts are pictures made of letters too, in `src/core/city/districts.js`.
 One letter is a square of four by four tiles, a piece of street or a piece of a
 block. What stands on it (a terrace, a market, a container yard) is in `zones.js`
-next to it. `npm test` tells you when a street leads nowhere or a house stands in
-the road.
+next to it, and `build.js` sets out the lamps, benches and parked cars. `npm test`
+tells you when a street leads nowhere, a house stands in the road, two equal fronts
+stand close together or a junction has no lamp.
+
+### Adding a house
+
+The ordinary houses are one line each in `tools/art/rows_a.py` and `rows_b.py`: how
+wide, how many floors, which wall, which roof, what is on the ground floor. Add a
+line, run `python tools/art/buildings.py`, and the house turns up in its district.
 
 ### Adding a chapter
 

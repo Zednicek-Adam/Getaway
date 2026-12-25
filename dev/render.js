@@ -3,7 +3,7 @@
 // window.demo drives it from a script: demo.set({...}), demo.draw(time), demo.r, demo.view
 import { createRenderer, vehicleFrame } from '../src/render/index.js';
 import { REGIONS } from '../src/content/regions.js';
-import BUILDINGS from '../src/content/buildings.json';
+import BUILDINGS from '../src/content/buildingList.js';
 import PROPS from '../src/content/props.json';
 import { WORLD_TILES as N, BLOCK, TILE, blockIndex } from '../src/core/constants.js';
 import { makeRng } from '../src/core/rng.js';

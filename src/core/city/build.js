@@ -5,7 +5,7 @@ import { makeRng, hash2 } from '../rng.js';
 import { G, M } from '../world/types.js';
 import { STYLE } from '../world/style.js';
 import { REGION } from '../../content/regions.js';
-import BUILDINGS from '../../content/buildings.json' with { type: 'json' };
+import BUILDINGS from '../../content/buildingList.js';
 import PROPS from '../../content/props.json' with { type: 'json' };
 import { makePlan, C, isOpen, lookOf, linked, RAIL_ROW } from './plan.js';
 import { createZones } from './zones.js';
@@ -20,6 +20,8 @@ const OWN_POWER = new Set(['traffic_light', 'glowflower_a', 'glowflower_b', 'buo
 const ROCK = { frost: 1, foundry: 1, docks: 2, neon: 2, beach: 2 };
 const lookOfProp = (kind, region) => (kind === 'rock_a' ? ROCK[region] ?? 0 : kind === 'logs' ? (region === 'frost' ? 0 : 1) : null);
 
+// Where people live or shop, and so leave their cars
+const LIVED = new Set(['terrace', 'flats', 'shops', 'market', 'church', 'park', 'clubs', 'median', 'deco', 'sands', 'offices', 'plaza', 'chalets', 'canteens', 'workshops']);
 // What lies between and behind the houses
 const YARD = { old: G.LOT, docks: G.LOT, frost: G.LOT, foundry: G.LOT, neon: G.LOT, beach: G.SAND, desert: G.LOT, garden: G.GRASS, downtown: G.PLAZA };
 
@@ -95,8 +97,12 @@ export function buildCity(seed = 7) {
         const [h0, h1, v0, v1] = solid ? [M.LINE_S, M.LINE_N, M.LINE_E, M.LINE_W] : [M.DASH_S, M.DASH_N, M.DASH_E, M.DASH_W];
         if (n === 2 && arms[N] && arms[S]) for (let y = 0; y < 4; y++) { paint(1, y, v0); paint(2, y, v1); }
         else if (n === 2 && arms[E] && arms[W]) for (let x = 0; x < 4; x++) { paint(x, 1, h0); paint(x, 2, h1); }
-        else if (n >= 3 && STYLE[region].pavement && (solid || hash2(cx, cy, 5) < 0.45)) {
-            // A crossing on each arm of the junction
+        else if (n >= 3 && STYLE[region].pavement) {
+            // Where two streets cross you can walk over every arm. Where one ends in another, only over the mouth of the one that
+            // ends, and only on a main road. Nobody paints a crossing on an alley or somebody's drive
+            const minor = (d) => [C.ALLEY, C.BAY].includes(at(cx + DX[d], cy + DY[d]));
+            if (n === 3) for (let d = 0; d < 4; d++) if (!solid || arms[(d + 2) % 4]) arms[d] = false;
+            for (let d = 0; d < 4; d++) if (minor(d)) arms[d] = false;
             if (arms[N]) { paint(1, 0, M.ZEBRA_V); paint(2, 0, M.ZEBRA_V); }
             if (arms[S]) { paint(1, 3, M.ZEBRA_V); paint(2, 3, M.ZEBRA_V); }
             if (arms[W]) { paint(0, 1, M.ZEBRA_H); paint(0, 2, M.ZEBRA_H); }
@@ -133,40 +139,62 @@ export function buildCity(seed = 7) {
         put(id, t.x * CT, (t.y + 1) * CT, 'downtown', { v: 0 });
     }
 
-    // ---- lamps and street furniture. Lamps are few and far apart, or there would be no dark between them
-    const lamp = (kind, x, y, extra) => { if (!lamps.some((l) => l.pool && Math.hypot(l.x - x, l.y - y) < 170)) prop(kind, x, y, extra); };
+    // ---- lamps and street furniture, the way a town council would set them out: a lamp on the same corner of every junction,
+    // more at equal steps along a long street, a bench and a bin under them, a hydrant at the start of the block
     const water = (x, y) => ground[T(Math.max(0, Math.min(WT - 1, x)), Math.max(0, Math.min(WT - 1, y)))] === G.WATER;
+    const paved = (x, y) => (at(x, y) === C.ROAD || at(x, y) === C.AVENUE) && !plan.wet[cellIndex(x, y)];
+    const armsOf = (x, y) => [0, 1, 2, 3].map((d) => linked(plan, x, y, d));
+    // The pavement ends at water on side d of a cell
+    const quayOf = (x, y, arms, d) => !arms[d] && water(x * CT + (d === E ? 4 : d === W ? -1 : 1), y * CT + (d === S ? 4 : d === N ? -1 : 1));
+    const through = (x, y) => { const a = armsOf(x, y); return paved(x, y) ? (a[E] && a[W] && !a[N] && !a[S] ? 'flat' : a[N] && a[S] && !a[E] && !a[W] ? 'up' : 'node') : null; };
+    const lit = (x, y) => lamps.some((l) => l.pool && Math.hypot(l.x - x, l.y - y) < 120);
+    const lamp = (cx, cy, dy) => { const x = cx * CELL + 7, y = cy * CELL + dy, region = lookOf(cx, cy); if (!lit(x, y)) prop(STYLE[region].lamp, x, y, { region }); };
     for (let cy = 0; cy < CELLS; cy++) for (let cx = 0; cx < CELLS; cx++) {
-        const c = at(cx, cy);
-        if ((c !== C.ROAD && c !== C.AVENUE) || plan.wet[cellIndex(cx, cy)]) continue;
-        const region = lookOf(cx, cy), st = STYLE[region], px = cx * CELL, py = cy * CELL;
-        const arms = [0, 1, 2, 3].map((d) => linked(plan, cx, cy, d));
-        const n = arms.reduce((a, b) => a + b, 0);
-        // A rail or a line of bollards wherever the pavement ends at water
-        const quay = [N, E, S, W].map((d) => !arms[d] && water(cx * CT + (d === E ? 4 : d === W ? -1 : 1), cy * CT + (d === S ? 4 : d === N ? -1 : 1)));
-        for (const d of [N, E, S, W]) if (quay[d]) for (let k = 0; k < 4; k++) {
+        if (!paved(cx, cy)) continue;
+        const region = lookOf(cx, cy), px = cx * CELL, py = cy * CELL, arms = armsOf(cx, cy);
+        // A rail or a line of bollards along the quay
+        for (const d of [N, E, S, W]) if (quayOf(cx, cy, arms, d)) for (let k = 0; k < 4; k++) {
             const flat = d === N || d === S, x = flat ? px + k * 16 + 8 : px + (d === E ? 61 : 3), y = flat ? py + (d === S ? 63 : 6) : py + k * 16 + 14;
             if (region !== 'docks') prop(flat ? 'fence_h' : 'fence_v', x, y, { region });
             else if (k % 2) prop('bollard', x, y - (d === S ? 3 : 0), { region });
         }
-        if (n >= 3) {
-            lamp(st.lamp, px + 7, py + 12, { region });
-            if (c === C.AVENUE && (region === 'downtown' || region === 'neon')) prop('traffic_light', px + CELL - 9, py + 12, { region });
-            continue;
-        }
-        // Between the corners: main roads are lined with trees, side streets have the odd thing standing about
-        const flat = arms[E] && arms[W], up = arms[N] && arms[S];
-        if (!flat && !up) continue;
-        if (c === C.AVENUE && st.avenue) {
-            // Not in front of a parking bay: the way in has to be seen
-            const bay = [-1, 0, 1].some((d) => at(cx + d, cy - 1) === C.BAY);
-            if (flat && !quay[N] && (cx & 1) && !bay) prop(st.avenue, px + 32, py + 12, { region });
-            if (up && (cy & 1)) for (const [side, d] of [[5, W], [CELL - 5, E]]) if (!quay[d]) prop(st.avenue, px + side, py + 40, { region });
-        } else if ((cx + cy) % 3 === 0) {
-            if (flat) lamp(st.lamp, px + 7, py + 12, { region }); else lamp(st.lamp, px + 7, py + 30, { region });
-        } else if (rng.chance(0.4)) {
-            const kind = rng.weighted(st.kerb);
-            if (flat && !quay[N]) prop(kind, px + 24, py + 12, { region }); else if (up && !quay[E]) prop(kind, px + CELL - 7, py + 34, { region });
+        if (through(cx, cy) !== 'node') continue;
+        lamp(cx, cy, 12);
+        if (at(cx, cy) === C.AVENUE && arms.filter(Boolean).length > 2 && (region === 'downtown' || region === 'neon')) prop('traffic_light', px + CELL - 9, py + 12, { region });
+    }
+    // Every straight piece of street between two corners
+    const zoneOf = new Map(plan.lots.flatMap((l) => l.cells.map((c) => [c, l.zone])));
+    let streets = 0, blocks = 0;
+    for (const way of ['flat', 'up']) for (let a = 0; a < CELLS; a++) for (let b = 0; b < CELLS; b++) {
+        const cell = (i) => (way === 'flat' ? [i, a] : [a, i]);
+        if (through(...cell(b)) !== way) continue;
+        const from = b;
+        while (b + 1 < CELLS && through(...cell(b + 1)) === way && lookOf(...cell(b + 1)) === lookOf(...cell(from))) b++;
+        const n = b - from + 1, [x0, y0] = cell(from), region = lookOf(x0, y0), st = STYLE[region], main = at(x0, y0) === C.AVENUE;
+        const lampsHere = Math.round((n + 1) / 4.5) - 1, step = (n + 1) / (lampsHere + 1);
+        const under = new Set(Array.from({ length: Math.max(0, lampsHere) }, (_, i) => from - 1 + Math.round(step * (i + 1))));
+        // Cars along the kerb of a side street where people live
+        const kerb = !main && way === 'up' && n >= 3 && st.cars && LIVED.has(zoneOf.get(cellIndex(x0 + 1, y0))) && streets++ % 2 === 0;
+        const rest = st.rest[blocks++ % st.rest.length];
+        for (let i = from; i <= b; i++) {
+            const [cx, cy] = cell(i), px = cx * CELL, py = cy * CELL, arms = armsOf(cx, cy), quay = (d) => quayOf(cx, cy, arms, d);
+            const bay = [-1, 0, 1].some((d) => at(cx + d, cy - 1) === C.BAY);          // the way in has to be seen
+            if (under.has(i)) lamp(cx, cy, way === 'flat' ? 12 : 30);
+            if (way === 'flat') {
+                if (quay(N) || bay) continue;
+                if (main && st.avenue) {
+                    // No tree in front of somebody's shop
+                    if (!under.has(i) && (i - from) % 2 && !height[T(cx * CT + 1, cy * CT - 1)] && !height[T(cx * CT + 2, cy * CT - 1)]) prop(st.avenue, px + 32, py + 12, { region });
+                    continue;
+                }
+                if (under.has(i) || (n < 4 && n > 1 && i === from + (n >> 1))) rest.forEach((kind, k) => prop(kind, px + 24 + k * 16, py + 12, { region }));
+                else if (i === from && n > 1) prop(st.kerb, px + 12, py + 12, { region });
+            } else if (main && st.avenue) {
+                if ((i - from) % 2) for (const [side, d] of [[5, W], [CELL - 5, E]]) if (!quay(d)) prop(st.avenue, px + side, py + 40, { region });
+            } else if (kerb && !quay(E)) {
+                for (let k = 0; k < 4; k++) ground[T(cx * CT + 3, cy * CT + k)] = G.PARKING;
+                for (const k of [16, 48]) if (rng.next() < 0.6) zones.car(region, (px + CELL - 8) / TILE, (py + k) / TILE);
+            }
         }
     }
     // Signals where a street crosses the railway

@@ -1,7 +1,7 @@
 import { TILE, GRID, blockAt } from '../core/constants.js';
 import { REGIONS, regionOfBlock } from '../content/regions.js';
 import PROPS from '../content/props.json';
-import BUILDINGS from '../content/buildings.json';
+import BUILDINGS from '../content/buildingList.js';
 import VEHICLES from '../content/vehicles.json';
 import { headingOf, vehicleFrame } from './atlas.js';
 

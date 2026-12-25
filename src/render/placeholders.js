@@ -1,4 +1,4 @@
-import BUILDINGS from '../content/buildings.json';
+import BUILDINGS from '../content/buildingList.js';
 import PROPS from '../content/props.json';
 
 // Plain boxes for art that hasn't been drawn yet. They carry normals, heights and
